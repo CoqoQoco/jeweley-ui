@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildBillPrintModel, computeBillTotals } from './bill-print-model-builder.js'
+import { estimateTextWidthInch } from './print-text.js'
 
 function makeItems(count) {
   return Array.from({ length: count }, (_, i) => ({
@@ -290,5 +291,69 @@ describe('buildBillPrintModel - customer address newlines', () => {
     const texts = buildBillPrintModel(inv, layout).pages[0].map((p) => p.text)
     expect(texts).toContain('a1')
     expect(texts).not.toContain('b2')
+    expect(buildBillPrintModel(inv, layout).pages[0].find((p) => p.text === 'a1').fontSize).toBe(layout.customerFontSize ?? 12)
+  })
+})
+
+describe('buildBillPrintModel - customer box width (TK202611280013)', () => {
+  const LONG_NAME = 'บริษัท เจมส์แกลอรี่อินเตอร์เนชั่นแนล แมนูแฟคเจอเร่อ จำกัด (สำนักงานใหญ่)'
+  const LONG_ADDR = '198/23-24  ถนนพระราม 6 แขวงพญาไท เขตพญาไท กรุงเทพมหานคร  10400'
+  const L9 = { ...LAYOUT, customerFontSize: 9, customerName: { x: 4, y: 1 }, customerAddress: { x: 4, y: 1.4 }, itemsStart: { x: 0, y: 2.5 } }
+  const nameOf = (inv, layout) => buildBillPrintModel(inv, layout).pages[0].find((p) => p.x === 4 && p.y === 1)
+
+  it('shrinks a long name below 9pt (>= 6) until it fits', () => {
+    const inv = { ...makeInvoice([]), customer: { name: LONG_NAME, address: 'a' } }
+    const p = nameOf(inv, L9)
+    expect(p.fontSize).toBeLessThan(9)
+    expect(p.fontSize).toBeGreaterThanOrEqual(6)
+    expect(estimateTextWidthInch(LONG_NAME, p.fontSize)).toBeLessThanOrEqual(3.8)
+  })
+
+  it('keeps a short name at 9pt', () => {
+    const inv = { ...makeInvoice([]), customer: { name: 'สมชาย', address: 'a' } }
+    expect(nameOf(inv, L9).fontSize).toBe(9)
+  })
+
+  it('empty or 0 customerMaxWidth falls back to 3.8', () => {
+    const inv = { ...makeInvoice([]), customer: { name: LONG_NAME, address: 'a' } }
+    const base = nameOf(inv, L9).fontSize
+    expect(nameOf(inv, { ...L9, customerMaxWidth: '' }).fontSize).toBe(base)
+    expect(nameOf(inv, { ...L9, customerMaxWidth: 0 }).fontSize).toBe(base)
+  })
+
+  it('wider customerMaxWidth keeps the font larger', () => {
+    const inv = { ...makeInvoice([]), customer: { name: LONG_NAME, address: 'a' } }
+    expect(nameOf(inv, { ...L9, customerMaxWidth: 6 }).fontSize).toBe(9)
+  })
+
+  it('wraps address by visual width and every line fits', () => {
+    const inv = { ...makeInvoice([]), customer: { name: 'C', address: LONG_ADDR } }
+    const lines = buildBillPrintModel(inv, L9).pages[0].filter((p) => p.x === 4 && p.y >= 1.4 - 1e-6 && p.y < 2.5)
+    expect(lines.length).toBeGreaterThanOrEqual(1)
+    lines.forEach((p) => expect(estimateTextWidthInch(p.text, p.fontSize)).toBeLessThanOrEqual(3.8 + 1e-6))
+  })
+
+  it('short address stays at customerFontSize on one line', () => {
+    const inv = { ...makeInvoice([]), customer: { name: 'C', address: 'กรุงเทพ 10400' } }
+    const lines = buildBillPrintModel(inv, L9).pages[0].filter((p) => p.x === 4 && p.y >= 1.4 - 1e-6 && p.y < 2.5)
+    expect(lines).toHaveLength(1)
+    expect(lines[0].fontSize).toBe(9)
+  })
+
+  it('does not shrink when explicit newlines exceed the slots; truncates at customerFontSize', () => {
+    const inv = { ...makeInvoice([]), customer: { name: 'C', address: 'a1\nb2\nc3\nd4' } }
+    const lines = buildBillPrintModel(inv, L9).pages[0].filter((p) => p.x === 4 && /^[a-d]\d$/.test(p.text))
+    expect(lines.map((p) => p.text)).toEqual(['a1', 'b2', 'c3'])
+    lines.forEach((p) => expect(p.fontSize).toBe(9))
+  })
+
+  it('name font never goes below 6 for fractional sizes', () => {
+    const inv = { ...makeInvoice([]), customer: { name: LONG_NAME.repeat(4), address: 'a' } }
+    expect(nameOf(inv, { ...L9, customerFontSize: 9.3 }).fontSize).toBe(6)
+  })
+
+  it('negative customerMaxWidth falls back to 3.8', () => {
+    const inv = { ...makeInvoice([]), customer: { name: LONG_NAME, address: 'a' } }
+    expect(nameOf(inv, { ...L9, customerMaxWidth: -1 }).fontSize).toBe(nameOf(inv, L9).fontSize)
   })
 })

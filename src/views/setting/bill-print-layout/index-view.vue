@@ -588,6 +588,13 @@
           </div>
 
           <div class="form-row">
+            <label class="form-label-col">{{ $t('view.sale.invoiceDetail.customerMaxWidthLabel') }}</label>
+            <div class="form-input-col single-input">
+              <InputTextGeneric v-model="form.customerMaxWidth" type="number" step="0.1" />
+            </div>
+          </div>
+
+          <div class="form-row">
             <label class="form-label-col">Item Font Size</label>
             <div class="form-input-col single-input">
               <InputTextGeneric v-model="form.itemFontSize" type="number" step="1" />
@@ -785,7 +792,9 @@ const DEFAULT_LAYOUT = {
   // Customer font size (separate from header)
   customerFontSize: 12,
   // Address word-wrap: max characters per line
-  customerAddressMaxChars: 70
+  customerAddressMaxChars: 70,
+  // Customer name/address box width (inch) — shrink font / wrap beyond this
+  customerMaxWidth: 3.8
 }
 
 function deepClone(obj) {
@@ -876,7 +885,7 @@ export default {
         'xPriceIncludingVat', 'itemQtyX', 'xGoldWeight', 'xStoneWeight', 'xDiamondWeight', 'xDiamondGrade',
         'itemPriceX', 'itemAmountX', 'xRemark', 'xSoNumber', 'ySoNumber', 'soIndent', 'soMaxChars', 'rowHeight', 'maxRowsPerPage',
         'headerFontSize', 'customerFontSize', 'itemFontSize', 'offsetX', 'offsetY', 'stockSecondLineDy',
-        'unitVatPercent', 'summaryVatPercent', 'customerAddressMaxChars'
+        'unitVatPercent', 'summaryVatPercent', 'customerAddressMaxChars', 'customerMaxWidth'
       ]
       const vatKeys = ['unitVatPercent', 'summaryVatPercent']
       const blankVat = vatKeys.filter(k => result[k] === '' || result[k] === null)

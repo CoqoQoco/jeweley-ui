@@ -1,6 +1,6 @@
 import { convertAmountToThaiText } from '@/services/utils/thai-baht-text.js'
 import { round2, computeInvoiceTotals, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
-import { wrapAddressLines } from '@/services/helper/print/print-text.js'
+import { wrapTextByVisualWidth, estimateTextWidthInch, VISUAL_CHARS_PER_INCH_AT_12PT } from '@/services/helper/print/print-text.js'
 
 const MM_TO_INCH = 1 / 25.4
 const RIGHT_ALIGN_WIDTH = 0.9
@@ -122,6 +122,31 @@ export function computeBillTotals(invoice, layout) {
   return computeTotalsFromResolved(invoice, L, rate)
 }
 
+const MIN_CUSTOMER_FONT = 6
+const FONT_STEP = 0.5
+
+function fitNameFontSize(text, startSize, maxWidth) {
+  let size = startSize
+  while (size > MIN_CUSTOMER_FONT && estimateTextWidthInch(text, size) > maxWidth) size = Math.max(MIN_CUSTOMER_FONT, size - FONT_STEP)
+  return size
+}
+
+function fitAddress(text, startSize, L, maxLines) {
+  const wrapAt = (size) => {
+    const budget = Math.floor(L.customerMaxWidth * VISUAL_CHARS_PER_INCH_AT_12PT * 12 / size)
+    return wrapTextByVisualWidth(text, Math.max(1, Math.min(budget, L.customerAddressMaxChars)))
+  }
+  const hardLines = String(text || '').split(/\r?\n/).filter(part => part.trim()).length
+  let size = startSize
+  let lines = wrapAt(size)
+  // explicit newlines can't be reduced by a smaller font — only shrink when shrinking can help
+  while (hardLines <= maxLines && lines.length > maxLines && size > MIN_CUSTOMER_FONT) {
+    size = Math.max(MIN_CUSTOMER_FONT, size - FONT_STEP)
+    lines = wrapAt(size)
+  }
+  return { lines: lines.slice(0, maxLines), fontSize: size }
+}
+
 function resolveLayout(layout) {
   const L = layout || {}
   return {
@@ -216,7 +241,9 @@ function resolveLayout(layout) {
     offsetXInch: (Number(L.offsetX ?? 0) || 0) * MM_TO_INCH,
     offsetYInch: (Number(L.offsetY ?? 0) || 0) * MM_TO_INCH,
 
-    customerAddressMaxChars: Number(L.customerAddressMaxChars ?? 70) || 70
+    // upper cap per address line, counted in visual chars (spacing chars only, Thai marks excluded)
+    customerAddressMaxChars: Number(L.customerAddressMaxChars ?? 70) || 70,
+    customerMaxWidth: Number(L.customerMaxWidth) > 0 ? Number(L.customerMaxWidth) : 3.8
   }
 }
 
@@ -274,16 +301,13 @@ export function buildBillPrintModel(invoice, layout, options = {}) {
     const customerName = invoice.customer?.name || ''
     const customerTaxId = invoice.customerTaxId || invoice.taxId || invoice.customer?.taxId || ''
     const customerAddress = invoice.customer?.address || ''
-    if (L.showCustomerName) left(customerName, L.xCustomerName, L.yCustomerName, cfs)
+    if (L.showCustomerName) left(customerName, L.xCustomerName, L.yCustomerName, fitNameFontSize(customerName, cfs, L.customerMaxWidth))
     if (L.showCustomerTaxId) left(customerTaxId, L.xCustomerTaxId, L.yCustomerTaxId, cfs)
     if (L.showCustomerAddress) {
-      const addressLines = wrapAddressLines(
-        customerAddress,
-        L.customerAddressMaxChars,
-        Math.min(3, Math.max(1, Math.floor((L.yItemsStart - L.yCustomerAddress) / L.rowHeight + 1e-6)))
-      )
+      const maxLines = Math.min(3, Math.max(1, Math.floor((L.yItemsStart - L.yCustomerAddress) / L.rowHeight + 1e-6)))
+      const { lines: addressLines, fontSize: addressFontSize } = fitAddress(customerAddress, cfs, L, maxLines)
       addressLines.forEach((line, i) => {
-        left(line, L.xCustomerAddress, L.yCustomerAddress + i * L.rowHeight, cfs)
+        left(line, L.xCustomerAddress, L.yCustomerAddress + i * L.rowHeight, addressFontSize)
       })
     }
 
