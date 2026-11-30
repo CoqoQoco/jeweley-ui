@@ -32,6 +32,22 @@ export default {
       colReceiveQty: 'Received Qty',
       colReceiveWeight: 'Received Weight',
       colCostPrice: 'Cost Price',
+      planLink: {
+        title: 'Remove from job {job}',
+        wholeRow: 'Whole row',
+        remain: 'Remaining {qty} / {weight}',
+        checkbox: 'Also remove these gems from the job (stock is not added twice)',
+        linkedMsg: 'Removed from job: {count} item(s)',
+        repriceWarn: 'If the job was already priced, it must be re-priced',
+        planIssueNotFound: 'Job not found, so gems cannot be removed from the job',
+        planIssueCompleted: 'This job is already completed. Please contact Admin',
+        planIssueNotReturnType: 'This receipt type does not support removing from a job',
+        planIssueNoJobRef: 'No job number specified',
+        resultNoRow: 'This gem code was not issued to the job',
+        resultMultipleRows: 'This gem code appears on several rows. Return it from the job page',
+        resultOverRow: 'Received qty or weight exceeds what was issued to the job',
+        resultPairMismatch: 'Qty and weight do not match (both must be whole row or both partial)'
+      },
       headerTitle: 'Material Receipt',
       headerSubtitle: 'Receive material into warehouse...',
       headerScan: 'Scan Code'

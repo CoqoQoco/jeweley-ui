@@ -83,6 +83,42 @@
             </div>
           </div>
 
+          <!-- plan link preview -->
+          <div v-if="preview && preview.plan && !preview.planIssue" class="plan-link-box mt-2" data-testid="plan-link-box">
+            <div class="plan-link-title">
+              {{ $t('view.receiptStock.gem.inbound.planLink.title', { job: planName }) }}
+            </div>
+            <template v-if="linkRows.length">
+              <ul class="plan-link-list">
+                <li v-for="item in linkRows" :key="item.itemNo">
+                  <span class="plan-link-code">{{ item.code }}</span>
+                  {{ fmt3(item.receiveQty) }} / {{ fmt3(item.receiveWeight) }}
+                  <span class="plan-link-sub">
+                    {{
+                      item.result === 'LINK_FULL'
+                        ? $t('view.receiptStock.gem.inbound.planLink.wholeRow')
+                        : $t('view.receiptStock.gem.inbound.planLink.remain', {
+                            qty: fmt3(item.remainQty),
+                            weight: fmt3(item.remainWeight)
+                          })
+                    }}
+                  </span>
+                </li>
+              </ul>
+              <CheckboxGeneric
+                v-model="linkPlan"
+                :label="$t('view.receiptStock.gem.inbound.planLink.checkbox')"
+              />
+            </template>
+            <div v-for="item in skipRows" :key="'skip-' + item.code" class="plan-link-hint">
+              {{ item.code }}: {{ $t('view.receiptStock.gem.inbound.planLink.' + resultKey(item)) }}
+            </div>
+          </div>
+          <div v-if="issueText" class="plan-link-box plan-link-issue mt-2" data-testid="plan-link-issue">
+            <i class="bi bi-info-circle"></i>
+            <span>{{ issueText }}</span>
+          </div>
+
           <!-- remark -->
           <div class="form-col-container mt-1">
             <div>
@@ -121,7 +157,7 @@
               <button class="btn btn-outline-main" type="button" @click="closeModal">
                 <span>{{ $t('common.btn.cancel') }}</span>
               </button>
-              <button class="btn btn-main ml-2" type="submit">
+              <button class="btn btn-main ml-2" type="submit" :disabled="previewPending">
                 <span>{{ $t('common.btn.confirm') }}</span>
               </button>
             </div>
@@ -141,6 +177,18 @@ import api from '@/axios/axios-helper.js'
 import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
 import CalendarGeneric from '@/components/prime-vue/CalendarGeneric.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
+import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
+import {
+  canPreview,
+  buildPreviewRequest,
+  linkableItems,
+  skippedItems,
+  buildExpectedLinks,
+  buildLinkFields,
+  planIssueKey,
+  resultKey,
+  planLabel
+} from '../inbound-plan-link-helpers.js'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
 
@@ -154,7 +202,8 @@ export default {
     modal,
     DropdownGeneric,
     CalendarGeneric,
-    InputTextGeneric
+    InputTextGeneric,
+    CheckboxGeneric
   },
   props: {
     isShow: {
@@ -172,6 +221,11 @@ export default {
       isShowModal: this.isShow,
       form: null,
       val: { ...interfaceIsVal },
+      preview: null,
+      linkPlan: false,
+      previewSeq: 0,
+      previewTimer: null,
+      previewPending: false,
       masterType: [
         { id: 1, description: 'พลอยใหม่' },
         { id: 2, description: 'พลอยนอกสต๊อก' },
@@ -183,6 +237,8 @@ export default {
     isShow: {
       handler(val) {
         this.isShowModal = val
+        if (val) this.schedulePreview()
+        else this.resetPreview()
       },
       immediate: true
     },
@@ -197,6 +253,10 @@ export default {
       if (this.form.type) {
         this.val.isType = false
       }
+      this.schedulePreview()
+    },
+    'form.poOrJob'() {
+      this.schedulePreview()
     },
     'form.requestDate'() {
       if (this.form.requestDate) {
@@ -204,7 +264,55 @@ export default {
       }
     }
   },
+  computed: {
+    planName() {
+      return planLabel(this.preview && this.preview.plan)
+    },
+    linkRows() {
+      return linkableItems(this.preview)
+    },
+    skipRows() {
+      return skippedItems(this.preview)
+    },
+    issueText() {
+      const key = planIssueKey(this.preview)
+      return key ? this.$t('view.receiptStock.gem.inbound.planLink.' + key) : ''
+    }
+  },
   methods: {
+    resultKey,
+    fmt3(val) {
+      return Number(val || 0).toFixed(3)
+    },
+
+    resetPreview() {
+      clearTimeout(this.previewTimer)
+      this.previewSeq++
+      this.previewPending = false
+      this.preview = null
+      this.linkPlan = false
+    },
+
+    schedulePreview() {
+      this.resetPreview()
+      if (!this.isShowModal || !this.form || !canPreview(this.form)) return
+      this.previewPending = true
+      this.previewTimer = setTimeout(() => this.fetchPreview(), 400)
+    },
+
+    async fetchPreview() {
+      const seq = ++this.previewSeq
+      const res = await api.jewelry
+        .post('ReceiptAndIssueStockGem/PreviewInboundPlanLink', buildPreviewRequest(this.form), {
+          skipLoading: true,
+          skipError: true
+        })
+        .catch(() => null)
+      if (seq !== this.previewSeq) return
+      this.previewPending = false
+      this.preview = res || null
+    },
+
     closeModal() {
       this.onClear()
       this.$emit('closeModal')
@@ -232,6 +340,7 @@ export default {
         remark: this.form.remark,
         pass: this.form.pass,
         requestDate: formatISOString(this.form.requestDate),
+        ...buildLinkFields(this.linkPlan, this.preview),
         gems: this.form.gems.map((gem) => {
           return {
             code: gem.code,
@@ -245,7 +354,11 @@ export default {
 
       const res = await api.jewelry.post('ReceiptAndIssueStockGem/InboundGem', params)
       if (res) {
-        success(`${this.$t('view.receiptStock.gem.inbound.successMsg')}: ${res}`, '', () => {
+        const linkedCount = params.linkPlan ? buildExpectedLinks(this.preview).length : 0
+        const linkedMsg = linkedCount
+          ? `<br/>${this.$t('view.receiptStock.gem.inbound.planLink.linkedMsg', { count: linkedCount })}<br/><br/><strong>${this.$t('view.receiptStock.gem.inbound.planLink.repriceWarn')}</strong>`
+          : ''
+        success(`${this.$t('view.receiptStock.gem.inbound.successMsg')}: ${res}${linkedMsg}`, '', () => {
           this.onClear()
           this.$emit('closeModal', 'confirm')
         })
@@ -254,6 +367,7 @@ export default {
 
     onClear() {
       this.val = { ...interfaceIsVal }
+      this.resetPreview()
     }
   }
 }
@@ -261,4 +375,39 @@ export default {
 
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
+
+.plan-link-box {
+  padding: var(--sp-md) var(--sp-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-highlight-bg);
+}
+
+.plan-link-issue {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  font-size: var(--fs-base);
+}
+
+.plan-link-title {
+  font-weight: 600;
+  margin-bottom: var(--sp-xs);
+}
+
+.plan-link-list {
+  margin: 0 0 var(--sp-sm);
+  padding-left: var(--sp-lg);
+}
+
+.plan-link-code {
+  font-weight: 600;
+  margin-right: var(--sp-xs);
+}
+
+.plan-link-sub,
+.plan-link-hint {
+  color: var(--base-sub-color);
+  font-size: var(--fs-sm);
+}
 </style>

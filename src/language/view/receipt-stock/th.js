@@ -32,6 +32,22 @@ export default {
       colReceiveQty: 'จำนวนรับเข้า',
       colReceiveWeight: 'น้ำหนักรับเข้า',
       colCostPrice: 'ราคาทุน',
+      planLink: {
+        title: 'เอาออกจากใบงาน {job}',
+        wholeRow: 'ทั้งแถว',
+        remain: 'เหลือ {qty} / {weight}',
+        checkbox: 'เอาพลอยรายการนี้ออกจากใบงานด้วย (ไม่บวกสต็อกซ้ำ)',
+        linkedMsg: 'เอาออกจากใบงานแล้ว {count} รายการ',
+        repriceWarn: 'ถ้าใบงานตีราคาไว้แล้ว ต้องตีราคาใหม่',
+        planIssueNotFound: 'ไม่พบใบงานตามเลขที่ระบุ จึงไม่สามารถเอาพลอยออกจากใบงานได้',
+        planIssueCompleted: 'ใบงานสำเร็จแล้ว ต้องแจ้ง Admin',
+        planIssueNotReturnType: 'ประเภทการรับนี้ไม่รองรับการเอาออกจากใบงาน',
+        planIssueNoJobRef: 'ไม่ได้ระบุเลขใบงาน',
+        resultNoRow: 'ไม่พบพลอยรหัสนี้ที่เบิกในใบงาน',
+        resultMultipleRows: 'มีพลอยรหัสนี้หลายแถว ไปคืนที่หน้าใบงาน',
+        resultOverRow: 'จำนวนหรือน้ำหนักที่รับมากกว่าที่เบิกในใบงาน',
+        resultPairMismatch: 'จำนวนและน้ำหนักไม่สอดคล้องกัน (ต้องรับทั้งแถวหรือบางส่วนทั้งคู่)'
+      },
       headerTitle: 'ใบรับวัถุดิบ',
       headerSubtitle: 'รับวัถุดิบเข้าคลัง...',
       headerScan: 'สเเกนรหัส'
