@@ -123,3 +123,21 @@ export async function getBridgeConfig() {
     return null
   }
 }
+
+// บัตรพลาสติก CR80 (Zebra ZC300) — images = PNG base64 (ไม่มี data: prefix) ใบละ 1 ภาพ แนวนอน 300 dpi
+// bridge เก่า (≤2.3) ไม่มี route นี้ (ตอบ 404)
+export async function printCard({ printerName, images, copies = 1 }) {
+  const res = await fetch(`${BRIDGE_BASE}/print/card`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ printerName, images, copies })
+  })
+  const data = await res.json().catch(() => ({}))
+  if (res.status === 404) {
+    throw new Error(i18n.global.t('view.sale.guaranteeCard.card.updateBridgeRequired'))
+  }
+  if (!res.ok || data.success === false) {
+    throw new Error(data.error || `Print failed (HTTP ${res.status})`)
+  }
+  return data
+}

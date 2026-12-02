@@ -34,7 +34,56 @@
             </div>
             <div class="d-flex align-items-start">
               <i class="bi bi-info-circle text-info mr-2 info-icon"></i>
-              <p class="mb-0 info-text">{{ $t('view.sale.guaranteeCard.hint') }}</p>
+              <p class="mb-0 info-text">
+                {{ $t(isCardMode ? 'view.sale.guaranteeCard.card.hint' : 'view.sale.guaranteeCard.hint') }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Container -->
+        <div class="filter-container mb-3">
+          <div class="p-3">
+            <FormFieldGeneric :label="$t('view.sale.guaranteeCard.card.outputLabel')">
+              <RadioGroupGeneric v-model="outputMode" :options="outputOptions" optionValue="value" inline />
+            </FormFieldGeneric>
+            <FormFieldGeneric
+              v-if="isCardMode"
+              ref="printerField"
+              :label="$t('view.sale.guaranteeCard.card.printerLabel')"
+              inputId="guarantee-card-printer"
+              :error="printerError"
+              class="mt-3"
+            >
+              <DropdownGeneric
+                v-model="printerName"
+                inputId="guarantee-card-printer"
+                :ariaLabel="$t('view.sale.guaranteeCard.card.printerLabel')"
+                :options="printerOptions"
+                optionLabel="label"
+                optionValue="value"
+                :placeholder="
+                  printersLoading
+                    ? $t('view.sale.guaranteeCard.card.printersLoading')
+                    : $t('view.sale.guaranteeCard.card.printerPlaceholder')
+                "
+              />
+            </FormFieldGeneric>
+            <div v-if="isCardMode && printerStatus !== 'ok'" class="printer-status mt-2">
+              <i class="bi bi-exclamation-triangle printer-status__icon"></i>
+              <span class="info-text printer-status__text">
+                {{ $t(`view.sale.guaranteeCard.card.printerStatus.${printerStatus}`) }}
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-main"
+                :title="$t('view.sale.guaranteeCard.card.recheck')"
+                :aria-label="$t('view.sale.guaranteeCard.card.recheck')"
+                :disabled="printersLoading"
+                @click="loadPrinters"
+              >
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -59,6 +108,8 @@
               <div class="print-history-item__date">{{ formatHistoryDate(entry.printedAt) }}</div>
               <div class="print-history-item__by">{{ entry.printedBy }}</div>
               <div class="print-history-item__mode">
+                {{ $t(entry.mode === 'card' ? 'view.sale.guaranteeCard.card.historyModeCard' : 'view.sale.guaranteeCard.card.historyModeA4') }}
+                ·
                 {{ $t('view.sale.guaranteeCard.historyItems', { count: entry.count }) }}
               </div>
               <div class="print-history-item__stocks">{{ entry.stockNumbers.join(', ') }}</div>
@@ -103,7 +154,7 @@
           <CheckboxGeneric
             v-model="card.selected"
             :label="$t('view.sale.guaranteeCard.printThisCard')"
-            class="mb-2"
+            class="mb-3"
           />
 
           <div
@@ -183,8 +234,13 @@
       </button>
 
       <button class="btn btn-green mr-2" type="button" :disabled="selectedCount === 0" @click="onDownload">
-        <i class="bi bi-download mr-1"></i>
-        {{ $t('view.sale.guaranteeCard.downloadBtnCount', { selected: selectedCount, total: cards.length }) }}
+        <i :class="isCardMode ? 'bi bi-printer mr-1' : 'bi bi-download mr-1'"></i>
+        {{
+          $t(isCardMode ? 'view.sale.guaranteeCard.card.printBtnCount' : 'view.sale.guaranteeCard.downloadBtnCount', {
+            selected: selectedCount,
+            total: cards.length
+          })
+        }}
       </button>
 
       <button class="btn btn-outline-main" type="button" @click="closeModal">
@@ -204,6 +260,16 @@ import SectionCardGeneric from '@/components/generic/SectionCardGeneric.vue'
 import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
+import RadioGroupGeneric from '@/components/prime-vue/RadioGroupGeneric.vue'
+import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
+import { fetchPrinterList } from '@/services/api/printer-config-service.js'
+import {
+  GUARANTEE_OUTPUT_MODES,
+  getCardPrinterName,
+  setCardPrinterName,
+  getGuaranteeOutputMode,
+  setGuaranteeOutputMode
+} from '@/services/api/card-printer-config.js'
 import {
   buildGuaranteeCardsFromItems,
   parseGuaranteeLogs,
@@ -218,7 +284,9 @@ export default {
     SectionCardGeneric,
     FormFieldGeneric,
     InputTextGeneric,
-    CheckboxGeneric
+    CheckboxGeneric,
+    RadioGroupGeneric,
+    DropdownGeneric
   },
 
   props: {
@@ -252,11 +320,32 @@ export default {
       cards: [],
       signerTitle: this.defaultSignerTitle,
       history: [],
-      historyLoading: false
+      historyLoading: false,
+      outputMode: getGuaranteeOutputMode(),
+      printerName: getCardPrinterName(),
+      printerList: [],
+      printerStatus: 'ok',
+      printersLoading: false,
+      printerError: ''
     }
   },
 
   computed: {
+    isCardMode() {
+      return this.outputMode === GUARANTEE_OUTPUT_MODES.CARD
+    },
+
+    outputOptions() {
+      return [
+        { value: GUARANTEE_OUTPUT_MODES.A4, label: this.$t('view.sale.guaranteeCard.card.outputA4') },
+        { value: GUARANTEE_OUTPUT_MODES.CARD, label: this.$t('view.sale.guaranteeCard.card.outputCard') }
+      ]
+    },
+
+    printerOptions() {
+      return this.printerList.map((p) => ({ label: p.label, value: p.name }))
+    },
+
     selectedCount() {
       return this.cards.filter((c) => c.selected === true).length
     },
@@ -276,10 +365,23 @@ export default {
         if (newVal) {
           this.cards = buildGuaranteeCardsFromItems(this.invoiceItems)
           this.signerTitle = this.defaultSignerTitle
+          this.outputMode = getGuaranteeOutputMode()
+          this.printerName = getCardPrinterName()
           this.loadHistory()
+          if (this.isCardMode) this.loadPrinters()
         }
       },
       immediate: true
+    },
+
+    outputMode(mode) {
+      setGuaranteeOutputMode(mode)
+      if (mode === GUARANTEE_OUTPUT_MODES.CARD && this.printerList.length === 0) this.loadPrinters()
+    },
+
+    printerName(name) {
+      setCardPrinterName(name)
+      if (name) this.printerError = ''
     },
 
     historyVersion() {
@@ -310,6 +412,17 @@ export default {
         this.history = []
       } finally {
         this.historyLoading = false
+      }
+    },
+
+    async loadPrinters() {
+      this.printersLoading = true
+      const result = await fetchPrinterList()
+      this.printersLoading = false
+      this.printerList = result.printers
+      this.printerStatus = result.status
+      if (!this.printerName && result.printers.length === 1) {
+        this.printerName = result.printers[0].name
       }
     },
 
@@ -355,7 +468,9 @@ export default {
       const selectedCards = this.cards.filter((c) => c.selected === true)
       return {
         cards: JSON.parse(JSON.stringify(selectedCards)),
-        signerTitle: this.signerTitle.trim() || 'General Manager'
+        signerTitle: this.signerTitle.trim() || 'General Manager',
+        mode: this.outputMode,
+        printerName: this.isCardMode ? this.printerName : ''
       }
     },
 
@@ -376,10 +491,22 @@ export default {
       this.$emit('preview-print', this.buildPayload())
     },
 
+    validatePrinter() {
+      if (!this.isCardMode || this.printerName) return true
+      this.printerError = this.$t('view.sale.guaranteeCard.card.notReady.noPrinter')
+      this.$nextTick(() => {
+        const root = this.$refs.printerField?.$el
+        root?.querySelector('[role="combobox"], input')?.focus()
+      })
+      return false
+    },
+
     onDownload() {
       if (!this.validateSelection()) return
+      if (!this.validatePrinter()) return
       this.$emit('confirm-print', this.buildPayload())
-      this.closeModal()
+      // โหมดบัตร: หน้ารายการเป็นคนปิด drawer เมื่อ bridge/เครื่องพิมพ์พร้อมแล้ว — ไม่ให้ผู้ใช้เสียข้อมูลที่แก้ไว้เมื่อเช็กไม่ผ่าน
+      if (!this.isCardMode) this.closeModal()
     }
   }
 }
@@ -493,7 +620,7 @@ export default {
   }
 
   &__mode {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     color: #6c757d;
     margin-top: 2px;
   }
@@ -503,6 +630,21 @@ export default {
     color: #6c757d;
     margin-top: 2px;
     word-break: break-word;
+  }
+}
+
+.printer-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+
+  &__icon {
+    color: var(--base-red);
+  }
+
+  &__text {
+    flex: 1;
+    margin: 0;
   }
 }
 

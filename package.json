@@ -36,6 +36,7 @@
     "jsbarcode": "^3.11.5",
     "lodash": "^4.17.21",
     "papaparse": "^5.4.1",
+    "pdfjs-dist": "4.10.38",
     "pdfmake": "^0.2.7",
     "pinia": "^2.1.4",
     "primevue": "^3.52.0",

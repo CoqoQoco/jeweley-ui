@@ -1527,6 +1527,38 @@ export const deliveryNote = {
 }
 
 export const guaranteeCard = {
+  card: {
+    outputLabel: 'Output format',
+    outputA4: 'A4 PDF (existing)',
+    outputCard: 'Card printer',
+    printerLabel: 'Card printer',
+    printerPlaceholder: 'Select card printer',
+    printerStatus: {
+      empty: 'No printer found on this computer',
+      blocked: 'The browser does not trust DK Print Bridge yet. Please accept the certificate at https://localhost:9443/health',
+      unreachable: 'DK Print Bridge was not found on this computer. Please start it first'
+    },
+    printersLoading: 'Loading…',
+    recheck: 'Check again',
+    printBtn: 'Print cards',
+    hint: 'Printed one by one on the card printer (1 card = 1 item)',
+    historyModeCard: 'Plastic card',
+    historyModeA4: 'A4 PDF',
+    printBtnCount: 'Print cards ({selected}/{total})',
+    updateBridgeRequired: 'DK Print Bridge on this computer is outdated and cannot print cards. Please update DK Print Bridge to the latest version.',
+    notReady: {
+      notFound: 'The selected card printer was not found on this computer. Please select another printer. The issue history was not saved',
+      updateBridge: 'DK Print Bridge on this computer is older than 2.4 and cannot print cards. Please update to 2.4 or newer. The issue history was not saved',
+      noPrinter: 'No card printer selected. Please select a printer first',
+      bridgeDown: 'Cannot connect to DK Print Bridge. Start it and try again. The issue history was not saved',
+      offline: 'The card printer is offline. Check cable and power. The issue history was not saved',
+      paused: 'The card printer is paused. The issue history was not saved',
+      error: 'The card printer reports an error. Please check it. The issue history was not saved'
+    },
+    success: 'Sent {count} card(s) to the printer',
+    partialFailed: 'History saved. Printed {done}/{total} card(s), then stopped: {message}',
+    printFailedAfterLog: 'History saved, but sending to the card printer failed: {message}'
+  },
   title: 'Guarantee Card',
   docInfo: 'Document Info',
   invoiceNumber: 'Invoice No.',

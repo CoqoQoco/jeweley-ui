@@ -23,6 +23,7 @@ export class GuaranteeCardPdfBuilder {
     this.cards = Array.isArray(cards) ? cards : []
     this.signerTitle = options.signerTitle || 'General Manager'
     this.invoiceNumber = options.invoiceNumber || ''
+    this.layout = options.layout === 'card' ? 'card' : 'a4'
 
     this.logoBase64 = null
 
@@ -221,7 +222,33 @@ export class GuaranteeCardPdfBuilder {
     return nodes
   }
 
+  // โหมดบัตร (CR80) — 1 การ์ด = 1 หน้า ขนาดหน้า = ขนาดการ์ด ไม่มีกรอบ/ช่องไฟ (เครื่องพิมพ์บัตรตัดขอบเอง)
+  getCardDocDefinition() {
+    const selectedCards = this.getSelectedCards()
+    const content = []
+
+    selectedCards.forEach((card, idx) => {
+      if (idx > 0) {
+        content.push({ text: '', pageBreak: 'before' })
+      }
+      content.push(...this.buildCardNodes(card, 0, 0))
+    })
+
+    return {
+      pageSize: { width: this.cardW, height: this.cardH },
+      pageMargins: [0, 0, 0, 0],
+      content,
+      defaultStyle: {
+        font: PDF_FONT,
+        fontSize: 7.5,
+        color: '#000000'
+      }
+    }
+  }
+
   getDocDefinition() {
+    if (this.layout === 'card') return this.getCardDocDefinition()
+
     const selectedCards = this.getSelectedCards()
     const totalPages = Math.max(1, Math.ceil(selectedCards.length / CARDS_PER_PAGE))
     const content = []
@@ -297,6 +324,13 @@ export class GuaranteeCardPdfBuilder {
       console.error('Error opening PDF:', error)
       throw error
     }
+  }
+
+  async getBlob() {
+    const pdf = await this.generatePDF()
+    return new Promise((resolve) => {
+      pdf.getBlob((blob) => resolve(blob))
+    })
   }
 
   async getPreviewUrl() {

@@ -12,8 +12,8 @@
 
     <template #footer>
       <button class="btn btn-sm btn-green mr-2" type="button" @click="$emit('download')">
-        <i class="bi bi-download mr-1"></i>
-        {{ $t('view.sale.invoiceDetail.downloadBtn') }}
+        <i :class="printAction ? 'bi bi-printer mr-1' : 'bi bi-download mr-1'"></i>
+        {{ printAction ? $t('view.sale.guaranteeCard.card.printBtn') : $t('view.sale.invoiceDetail.downloadBtn') }}
       </button>
       <button class="btn btn-sm btn-outline-main" type="button" @click="closeModal">
         <i class="bi bi-x-circle mr-1"></i>
@@ -45,6 +45,10 @@ export default {
     previewSource: {
       type: String,
       default: 'invoice'
+    },
+    printAction: {
+      type: Boolean,
+      default: false
     }
   },
 

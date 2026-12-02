@@ -198,6 +198,7 @@
         :isShowModal="isShowPreviewModal"
         :previewUrl="previewUrl"
         :previewSource="previewSource"
+        :printAction="previewSource === 'guarantee' && lastGuaranteeCards?.mode === 'card'"
         @close-modal="closePreviewModal"
         @download="handlePreviewDownload"
       />
@@ -324,6 +325,9 @@ import { invoiceSummaryPdfService } from '@/services/helper/pdf/invoice-summary/
 import { invoiceExcelService } from '@/services/helper/excel/invoice/invoice-excel-integration.js'
 import { deliveryPdfService } from '@/services/helper/pdf/delivery/delivery-pdf-integration.js'
 import { guaranteeCardPdfService } from '@/services/helper/pdf/guarantee-card/guarantee-card-pdf-integration.js'
+import { checkCardPrinterReady } from '@/services/helper/pdf/guarantee-card/guarantee-card-printer-check.js'
+import { useLoadingStore } from '@/stores/modules/master/loading-store.js'
+import { printCardsInBatches } from '@/services/helper/pdf/guarantee-card/guarantee-card-batch-print.js'
 import { certificatePdfService } from '@/services/helper/pdf/certificate/certificate-pdf-integration.js'
 import { useCertificateApiStore } from '@/stores/modules/api/sale/certificate-store.js'
 import { buildCertificateSnapshot, isWalkInCustomer } from '@/services/helper/pdf/certificate/certificate-data.js'
@@ -396,6 +400,7 @@ export default {
       previewUrl: '',
       previewSource: 'invoice',
       lastGuaranteeCards: null,
+      guaranteeCardBusy: false,
       lastCertificateData: null,
       isShowContinuousPreview: false,
       continuousPreviewModel: null,
@@ -1108,14 +1113,15 @@ export default {
       }
       this.showGuaranteeModal = true
     },
-    async handlePreviewGuarantee({ cards, signerTitle }) {
+    async handlePreviewGuarantee({ cards, signerTitle, mode = 'a4', printerName = '' }) {
       try {
         const res = await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
           preview: true,
           signerTitle,
-          invoiceNumber: this.invoiceData.invoiceNumber
+          invoiceNumber: this.invoiceData.invoiceNumber,
+          layout: mode === 'card' ? 'card' : undefined
         })
-        this.lastGuaranteeCards = { cards, signerTitle }
+        this.lastGuaranteeCards = { cards, signerTitle, mode, printerName }
         this.previewSource = 'guarantee'
         this.previewUrl = res.previewUrl
         this.isShowPreviewModal = true
@@ -1123,8 +1129,34 @@ export default {
         error(err.message, this.$t('view.sale.invoiceDetail.error.cannotCreatePDF'))
       }
     },
-    async handleConfirmGuaranteePrint({ cards, signerTitle }) {
+    async handleConfirmGuaranteePrint({ cards, signerTitle, mode = 'a4', printerName = '' }) {
+      const isCardMode = mode === 'card'
+      // โหมดบัตรใช้เวลา (เช็ก bridge + render + พิมพ์) — กันกดซ้ำจนบันทึกประวัติ/พิมพ์ซ้ำ และโชว์ loading ระหว่างรอ
+      if (isCardMode) {
+        if (this.guaranteeCardBusy) return
+        this.guaranteeCardBusy = true
+        useLoadingStore().showLoading()
+      }
       try {
+        // โหมดบัตร: เช็ก bridge + เครื่องพิมพ์ แล้ว render PNG ให้เสร็จก่อนบันทึกประวัติ — พิมพ์ไม่ได้/render ล้มต้องไม่นับว่าออกใบรับประกันแล้ว
+        let cardImages = null
+        if (isCardMode) {
+          const ready = await checkCardPrinterReady(printerName)
+          if (!ready.ok) {
+            error(this.$t(`view.sale.guaranteeCard.card.notReady.${ready.reason}`), this.$t('view.sale.guaranteeCard.title'))
+            return
+          }
+          // เช็กผ่านแล้วค่อยปิด drawer — ถ้าเช็กไม่ผ่านผู้ใช้ยังอยู่หน้าเดิมพร้อมข้อมูลที่แก้ไว้
+          this.showGuaranteeModal = false
+          const rendered = await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
+            renderImages: true,
+            layout: 'card',
+            signerTitle,
+            invoiceNumber: this.invoiceData.invoiceNumber
+          })
+          cardImages = rendered.images
+        }
+
         let logFailed = false
         try {
           await this.invoiceStore.createPrintLog({
@@ -1133,6 +1165,7 @@ export default {
             paperType: 'guarantee-card',
             data: JSON.stringify({
               signerTitle,
+              ...(isCardMode ? { mode: 'card' } : {}),
               count: cards.length,
               stockNumbers: cards.map((c) => c.stockNumber),
               cards: cards.map((c) => ({
@@ -1158,22 +1191,50 @@ export default {
 
         // ปกติ log บันทึกก่อนสร้าง PDF (เลือกนับเกินดีกว่านับขาด จึงเพิ่ม version แม้ PDF ล้มเหลว) — แต่ถ้า network/5xx (logFailed) ยังสร้าง PDF ต่อโดยไม่มี log แล้วเตือนผู้ใช้
         try {
-          await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
-            download: true,
-            signerTitle,
-            invoiceNumber: this.invoiceData.invoiceNumber
-          })
+          if (isCardMode) {
+            // axios ซ่อน loading เมื่อ createPrintLog จบ — เปิดใหม่ระหว่างส่งพิมพ์
+            useLoadingStore().showLoading()
+            try {
+              await printCardsInBatches(printerName, cardImages)
+            } catch (printErr) {
+              // log บันทึกไปแล้ว — แจ้งผลพิมพ์ไม่สำเร็จ (รวมกรณี bridge เก่า 404) พร้อมจำนวนใบที่พิมพ์ไปแล้วถ้าล้มกลางทาง
+              const printed = printErr.printed || 0
+              const key = printed > 0 ? 'partialFailed' : 'printFailedAfterLog'
+              error(
+                this.$t(`view.sale.guaranteeCard.card.${key}`, {
+                  message: printErr.message,
+                  done: printed,
+                  total: cardImages.length
+                }),
+                this.$t('view.sale.guaranteeCard.title')
+              )
+              return
+            }
+          } else {
+            await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
+              download: true,
+              signerTitle,
+              invoiceNumber: this.invoiceData.invoiceNumber
+            })
+          }
         } finally {
           this.guaranteeHistoryVersion++
         }
 
         if (logFailed) {
           warning(this.$t('view.sale.guaranteeCard.warn.logFailed'), this.$t('view.sale.guaranteeCard.title'))
+        } else if (isCardMode) {
+          success(this.$t('view.sale.guaranteeCard.card.success', { count: cards.length }), this.$t('view.sale.guaranteeCard.title'))
         } else {
           success(this.$t('view.sale.guaranteeCard.success.generated'), this.$t('view.sale.guaranteeCard.title'))
         }
       } catch (err) {
         error(err.message, this.$t('view.sale.invoiceDetail.error.cannotCreatePDF'))
+      } finally {
+        if (isCardMode) {
+          this.guaranteeCardBusy = false
+          useLoadingStore().hideLoading()
+        }
       }
     },
     // ใช้กับ call ที่ส่ง skipError: true — axios ไม่แสดง popup จึงแสดงข้อความ 4xx ของ API เองครั้งเดียว (401 axios จัดการ logout เอง)

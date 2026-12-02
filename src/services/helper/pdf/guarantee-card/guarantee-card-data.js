@@ -90,7 +90,8 @@ export function parseGuaranteeLogs(logs) {
       round: index + 1,
       stockNumbers,
       count: parsed.count ?? stockNumbers.length,
-      signerTitle: parsed.signerTitle || ''
+      signerTitle: parsed.signerTitle || '',
+      mode: parsed.mode === 'card' ? 'card' : 'a4'
     }
   })
 }

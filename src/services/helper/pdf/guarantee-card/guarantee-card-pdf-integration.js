@@ -1,4 +1,5 @@
 import { GuaranteeCardPdfBuilder } from './guarantee-card-pdf-builder.js'
+import { renderPdfBlobToPngs } from './guarantee-card-png-renderer.js'
 
 export class GuaranteeCardPdfIntegration {
   constructor() {
@@ -8,7 +9,8 @@ export class GuaranteeCardPdfIntegration {
   /**
    * สร้าง PDF ใบรับประกันสินค้า (Guarantee Card)
    * @param {Array} cards - รายการการ์ดที่จะพิมพ์
-   * @param {Object} options - { preview, download, signerTitle, invoiceNumber }
+   * @param {Object} options - { preview, download, signerTitle, invoiceNumber, layout, renderImages }
+   *   layout 'card' = หน้าละ 1 การ์ดขนาด CR80 · renderImages = คืน PNG base64 ต่อการ์ด (ส่งเครื่องพิมพ์บัตร)
    */
   async generateGuaranteeCardPDF(cards, options = {}) {
     const selectedCards = Array.isArray(cards) ? cards.filter((c) => c.selected !== false) : []
@@ -19,8 +21,15 @@ export class GuaranteeCardPdfIntegration {
 
     this.pdfBuilder = new GuaranteeCardPdfBuilder(selectedCards, {
       signerTitle: options.signerTitle,
-      invoiceNumber: options.invoiceNumber
+      invoiceNumber: options.invoiceNumber,
+      layout: options.layout
     })
+
+    if (options.renderImages) {
+      const blob = await this.pdfBuilder.getBlob()
+      const images = await renderPdfBlobToPngs(blob)
+      return { success: true, images }
+    }
 
     // Preview mode — return blob URL instead of downloading
     if (options.preview) {
