@@ -563,6 +563,7 @@ export default {
     errorGoldRequired: 'Please select gold type',
     errorGoldSizeRequired: 'Please select gold %',
     errorMissingWoRows: 'Row {rows} has not selected WO',
+    warnZeroQtyRows: 'Row {rows} has no piece quantity (spare part) — confirm save?',
     validationTitle: 'Please check the information',
 
     balanceMeltTitle: 'Melt Gold Balance',

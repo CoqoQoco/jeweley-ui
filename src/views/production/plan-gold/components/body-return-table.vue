@@ -67,7 +67,7 @@
         <template #body="{ data }">
           <InputTextGeneric
             type="number"
-            min="1"
+            min="0"
             step="any"
             class="text-right"
             :aria-label="$t('view.production.planGold.colReturnQty')"

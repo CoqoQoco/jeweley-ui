@@ -211,8 +211,15 @@ export default {
     },
     onSubmit() {
       if (this.validateForm()) {
+        const zeroQtyRows = (this.form.items || [])
+          .map((item, index) => (item.productionPlan && !Number(item.returnQTY) ? index + 1 : null))
+          .filter((rowNo) => rowNo !== null)
+        const zeroQtyWarning =
+          zeroQtyRows.length > 0
+            ? `<div style="margin-top: 1em; font-size: 1.15em; font-weight: 800;">${this.$t('view.production.planGold.warnZeroQtyRows', { rows: zeroQtyRows.join(', ') })}</div>`
+            : ''
         confirmThenSubmit(
-          `${this.$t('view.production.planGold.labelNo')}${this.form.no} | ${this.$t('view.production.planGold.labelBookNo')}${this.form.bookNo}`,
+          `${this.$t('view.production.planGold.labelNo')}${this.form.no} | ${this.$t('view.production.planGold.labelBookNo')}${this.form.bookNo}${zeroQtyWarning}`,
           this.$t('view.production.planGold.confirmSave'),
           async () => {
             await this.submit()
@@ -265,6 +272,7 @@ export default {
         .filter((x) => x.productionPlan)
         .map((x) => ({
           ...x,
+          returnQTY: Number(x.returnQTY) || 0,
           id: x.productionPlan.id,
           productionPlanId: `${x.productionPlan.wo}-${x.productionPlan.woNumber}`
         }))

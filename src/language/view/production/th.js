@@ -563,6 +563,7 @@ export default {
     errorGoldRequired: 'กรุณาเลือกประเภททอง',
     errorGoldSizeRequired: 'กรุณาเลือกเปอร์เซ็นทอง',
     errorMissingWoRows: 'แถวที่ {rows} ยังไม่ได้เลือก WO',
+    warnZeroQtyRows: 'แถวที่ {rows} ไม่ระบุจำนวนชิ้น (อะไหล่) — ยืนยันบันทึก?',
     validationTitle: 'กรุณาตรวจสอบข้อมูล',
 
     balanceMeltTitle: 'สมดุลทองหลอม',
