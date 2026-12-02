@@ -1,4 +1,5 @@
 import { classifyMaterial, isSilverItem } from '@/services/helper/sale-material-columns.js'
+import { expandGoodsSpecify } from './goods-specify-expand.js'
 
 // เตรียมข้อมูลใบรับประกันสินค้า (Guarantee Card) จากรายการสินค้าใน Invoice
 // silver lot: 1 บรรทัด qty N → พิมพ์ N การ์ด (1 การ์ด = 1 ชิ้นเสมอ), ทองยัง qty 1 = 1 การ์ด
@@ -30,7 +31,8 @@ function buildGemRows(materials) {
   }))
 }
 
-export function buildGuaranteeCardsFromItems(items) {
+export function buildGuaranteeCardsFromItems(items, opts = {}) {
+  const { style = 'short', gems = [], golds = [] } = opts || {}
   if (!items || !Array.isArray(items)) return []
 
   return items.flatMap((item) => {
@@ -46,9 +48,14 @@ export function buildGuaranteeCardsFromItems(items) {
 
     const qty = Math.max(1, Math.floor(Number(item.qty) || 1))
 
+    const goodsSpecifyRaw = item.productNameEn || item.description || ''
+    const goodsSpecify = expandGoodsSpecify(goodsSpecifyRaw, { style, gems, golds })
+
     return Array.from({ length: qty }, () => ({
       code: item.mold || item.productNumber || '',
-      goodsSpecify: item.productNameEn || item.description || '',
+      goodsSpecify,
+      goodsSpecifyRaw,
+      goodsSpecifyDirty: false,
       goldWeight,
       isSilver: isSilverItem(item),
       gemRows: buildGemRows(materials),

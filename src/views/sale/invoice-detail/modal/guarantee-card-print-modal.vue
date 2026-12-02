@@ -47,6 +47,19 @@
             <FormFieldGeneric :label="$t('view.sale.guaranteeCard.card.outputLabel')">
               <RadioGroupGeneric v-model="outputMode" :options="outputOptions" optionValue="value" inline />
             </FormFieldGeneric>
+            <FormFieldGeneric :label="$t('view.sale.guaranteeCard.card.goodsStyleLabel')" class="mt-3">
+              <RadioGroupGeneric
+                v-model="goodsSpecifyStyle"
+                role="radiogroup"
+                :aria-label="$t('view.sale.guaranteeCard.card.goodsStyleLabel')"
+                :options="goodsStyleOptions"
+                optionValue="value"
+                inline
+              />
+            <small class="goods-style-hint d-block mt-1">
+                {{ $t('view.sale.guaranteeCard.card.goodsStyleHint') }}
+              </small>
+            </FormFieldGeneric>
             <FormFieldGeneric
               v-if="isCardMode"
               ref="printerField"
@@ -179,7 +192,28 @@
               <InputTextGeneric v-model="card.code" :disabled="!card.selected" />
             </FormFieldGeneric>
             <FormFieldGeneric :label="$t('view.sale.guaranteeCard.goodsSpecify')">
-              <InputTextGeneric v-model="card.goodsSpecify" :disabled="!card.selected" />
+              <div v-if="card.goodsSpecifyDirty" class="goods-label mb-1">
+                <span class="goods-edited-tag">{{ $t('view.sale.guaranteeCard.card.goodsEdited') }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-main goods-reset-btn"
+                  :disabled="!card.selected"
+                  :title="$t('view.sale.guaranteeCard.card.goodsReset')"
+                  :aria-label="$t('view.sale.guaranteeCard.card.goodsReset')"
+                  @click="resetGoodsSpecify(card)"
+                >
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+              </div>
+              <InputTextGeneric
+                :modelValue="card.goodsSpecify"
+                :disabled="!card.selected"
+                @update:modelValue="onGoodsSpecifyInput(card, $event)"
+              />
+              <small v-if="isCardOverflow(card)" class="goods-overflow-warning d-block mt-1" role="status">
+                <i class="bi bi-exclamation-triangle-fill goods-overflow-warning__icon"></i>
+                {{ $t('view.sale.guaranteeCard.card.goodsOverflow') }}
+              </small>
             </FormFieldGeneric>
             <FormFieldGeneric :label="$t('view.sale.guaranteeCard.goldWeight')">
               <InputTextGeneric v-model="card.goldWeight" :disabled="!card.selected" />
@@ -268,8 +302,13 @@ import {
   getCardPrinterName,
   setCardPrinterName,
   getGuaranteeOutputMode,
-  setGuaranteeOutputMode
+  setGuaranteeOutputMode,
+  getGoodsSpecifyStyle,
+  setGoodsSpecifyStyle
 } from '@/services/api/card-printer-config.js'
+import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
+import { expandGoodsSpecify } from '@/services/helper/pdf/guarantee-card/goods-specify-expand.js'
+import { isGuaranteeCardOverflow } from '@/services/helper/pdf/guarantee-card/guarantee-card-pdf-builder.js'
 import {
   buildGuaranteeCardsFromItems,
   parseGuaranteeLogs,
@@ -317,6 +356,11 @@ export default {
   data() {
     return {
       invoiceStore: useInvoiceApiStore(),
+      masterStore: useMasterApiStore(),
+      mastersRequestId: 0,
+      gemMaster: [],
+      goldMaster: [],
+      goodsSpecifyStyle: getGoodsSpecifyStyle(),
       cards: [],
       signerTitle: this.defaultSignerTitle,
       history: [],
@@ -342,6 +386,13 @@ export default {
       ]
     },
 
+    goodsStyleOptions() {
+      return [
+        { value: 'short', label: this.$t('view.sale.guaranteeCard.card.goodsStyleShort') },
+        { value: 'withGems', label: this.$t('view.sale.guaranteeCard.card.goodsStyleWithGems') },
+        { value: 'raw', label: this.$t('view.sale.guaranteeCard.card.goodsStyleRaw') }
+      ]
+    },
     printerOptions() {
       return this.printerList.map((p) => ({ label: p.label, value: p.name }))
     },
@@ -362,18 +413,35 @@ export default {
   watch: {
     isShowModal: {
       handler(newVal) {
-        if (newVal) {
-          this.cards = buildGuaranteeCardsFromItems(this.invoiceItems)
-          this.signerTitle = this.defaultSignerTitle
-          this.outputMode = getGuaranteeOutputMode()
-          this.printerName = getCardPrinterName()
-          this.loadHistory()
-          if (this.isCardMode) this.loadPrinters()
+        if (!newVal) {
+          this.mastersRequestId += 1
+          return
         }
+        this.goodsSpecifyStyle = getGoodsSpecifyStyle()
+        this.mastersRequestId += 1
+        const requestId = this.mastersRequestId
+        this.gemMaster = []
+        this.goldMaster = []
+        this.cards = buildGuaranteeCardsFromItems(this.invoiceItems, { style: this.goodsSpecifyStyle })
+        this.loadMasters().then((masters) => {
+          if (requestId !== this.mastersRequestId || !this.isShowModal) return
+          this.gemMaster = masters.gems
+          this.goldMaster = masters.golds
+          this.reexpandCards()
+        })
+        this.signerTitle = this.defaultSignerTitle
+        this.outputMode = getGuaranteeOutputMode()
+        this.printerName = getCardPrinterName()
+        this.loadHistory()
+        if (this.isCardMode) this.loadPrinters()
       },
       immediate: true
     },
 
+    goodsSpecifyStyle(style) {
+      setGoodsSpecifyStyle(style)
+      this.reexpandCards()
+    },
     outputMode(mode) {
       setGuaranteeOutputMode(mode)
       if (mode === GUARANTEE_OUTPUT_MODES.CARD && this.printerList.length === 0) this.loadPrinters()
@@ -396,6 +464,46 @@ export default {
       this.$emit('close-modal')
     },
 
+    async loadMasters() {
+      let gems = []
+      let golds = []
+      try {
+        gems = await this.masterStore.fetchGem()
+      } catch {
+        gems = []
+      }
+      try {
+        golds = await this.masterStore.fetchGold()
+      } catch {
+        golds = []
+      }
+      return { gems: Array.isArray(gems) ? gems : [], golds: Array.isArray(golds) ? golds : [] }
+    },
+    reexpandCards() {
+      this.cards.forEach((card) => {
+        if (card.goodsSpecifyDirty) return
+        card.goodsSpecify = expandGoodsSpecify(card.goodsSpecifyRaw, {
+          style: this.goodsSpecifyStyle,
+          gems: this.gemMaster,
+          golds: this.goldMaster
+        })
+      })
+    },
+    onGoodsSpecifyInput(card, value) {
+      card.goodsSpecify = value
+      card.goodsSpecifyDirty = true
+    },
+    resetGoodsSpecify(card) {
+      card.goodsSpecify = expandGoodsSpecify(card.goodsSpecifyRaw, {
+        style: this.goodsSpecifyStyle,
+        gems: this.gemMaster,
+        golds: this.goldMaster
+      })
+      card.goodsSpecifyDirty = false
+    },
+    isCardOverflow(card) {
+      return isGuaranteeCardOverflow(card)
+    },
     async loadHistory() {
       if (!this.invoiceData || !this.invoiceData.invoiceNumber) {
         this.history = []
@@ -630,6 +738,41 @@ export default {
     color: #6c757d;
     margin-top: 2px;
     word-break: break-word;
+  }
+}
+
+.goods-style-hint {
+  color: var(--base-font-color);
+  opacity: 0.75;
+}
+
+.goods-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+
+.goods-edited-tag {
+  padding: 0 var(--sp-sm);
+  border-radius: var(--radius-sm);
+  background: var(--status-open-bg);
+  color: var(--base-font-color);
+  font-size: var(--fs-xs);
+}
+
+.goods-reset-btn {
+  padding: 0 var(--sp-sm);
+}
+
+.goods-overflow-warning {
+  padding: var(--sp-xs) var(--sp-sm);
+  border-radius: var(--radius-sm);
+  background: var(--status-open-bg);
+  color: var(--base-font-color);
+
+  &__icon {
+    color: var(--base-warning);
+    margin-right: var(--sp-xs);
   }
 }
 

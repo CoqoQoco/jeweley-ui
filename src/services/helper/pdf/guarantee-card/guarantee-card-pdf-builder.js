@@ -18,6 +18,98 @@ const COMPANY_NAME = 'Duang Kaew Jewelry Manufacturer Co.,Ltd.'
 const GUARANTEE_TEXT =
   'WE HEREBY GUARANTEE THAT DESCRIPTION STATED ABOVE IS TRUE AND CORRECT.'
 
+const LABEL_COL_WIDTH = 70
+const LABEL_GAP_WIDTH = 5
+const FONT_STEPS = [7.5, 7, 6.5, 6, 5.5, 5]
+const VALUE_CHAR_WIDTH_RATIO = 0.56
+const LABEL_CHAR_WIDTH_RATIO = 0.6
+const LINE_HEIGHT_RATIO = 1.3
+const ROW_PADDING = 1
+const LOGO_SIZE = 20
+const COMPANY_FONT_SIZE = 15
+const COMPANY_MARGIN_TOP = 2
+const HEADER_MARGIN_BOTTOM = 4
+// ความสูง header = max(โลโก้, ชื่อบริษัท + margin บน) + margin ล่าง ตรงกับ headerRow ใน buildCardNodes
+const HEADER_HEIGHT =
+  Math.max(LOGO_SIZE, COMPANY_MARGIN_TOP + COMPANY_FONT_SIZE * LINE_HEIGHT_RATIO) + HEADER_MARGIN_BOTTOM
+const FOOTER_GAP = 4
+
+const CARD_W_PT = CARD_WIDTH_MM * PT_PER_MM
+const CARD_H_PT = CARD_HEIGHT_MM * PT_PER_MM
+const VALUE_COL_WIDTH = CARD_W_PT - CARD_PAD * 2 - RIGHT_COL_WIDTH - LABEL_COL_WIDTH - LABEL_GAP_WIDTH - 1
+// พื้นที่ตัวเนื้อหา = จาก (ท้าย header) ถึง (ต้น footer ที่ cardH - PAD - 8) หักช่องไฟ
+const BODY_HEIGHT = CARD_H_PT - CARD_PAD - 8 - FOOTER_GAP - (CARD_PAD + HEADER_HEIGHT)
+
+export function getGuaranteeInfoRows(card) {
+  const rows = []
+  const push = (label, value) => {
+    if (value === '' || value === null || value === undefined) return
+    rows.push({ label, value })
+  }
+
+  push('Code', card.code)
+  push('Goods Specify', card.goodsSpecify)
+  push(card.isSilver ? 'Silver Weight' : 'Gold Weight', card.goldWeight ? `${card.goldWeight} g.` : '')
+  ;(card.gemRows || []).forEach((g) => {
+    if (!g || !g.name || g.weight === '' || g.weight === null || g.weight === undefined) return
+    push(`${g.name} Weight`, `${g.weight} cts.`)
+  })
+  push('Diamond Weight', card.diamondWeight ? `${card.diamondWeight} cts.` : '')
+  push('Quality of Diamond', card.diamondQuality)
+
+  return rows
+}
+
+function estimateLines(text, width, fontSize, charRatio) {
+  const charsPerLine = Math.max(1, Math.floor(width / (fontSize * charRatio)))
+  let lines = 1
+  let used = 0
+  String(text)
+    .split(/\s+/)
+    .filter(Boolean)
+    .forEach((word) => {
+      const len = word.length
+      if (used === 0) {
+        used = len
+      } else if (used + 1 + len <= charsPerLine) {
+        used += 1 + len
+      } else {
+        lines += 1
+        used = len
+      }
+      while (used > charsPerLine) {
+        lines += 1
+        used -= charsPerLine
+      }
+    })
+  return lines
+}
+
+function estimateRowsHeight(rows, fontSize) {
+  return rows.reduce((sum, row) => {
+    const lines = Math.max(
+      estimateLines(row.label, LABEL_COL_WIDTH, fontSize, LABEL_CHAR_WIDTH_RATIO),
+      estimateLines(row.value, VALUE_COL_WIDTH, fontSize, VALUE_CHAR_WIDTH_RATIO)
+    )
+    return sum + lines * fontSize * LINE_HEIGHT_RATIO + ROW_PADDING
+  }, 0)
+}
+
+// เลือกขนาดฟอนต์ใหญ่สุด (ไม่เกิน maxFont) ที่ข้อความทุกแถวห่อบรรทัดแล้วไม่ล้นเขตเหนือข้อความ footer
+// ใช้ char-width heuristic (ChakraPetch กว้างประมาณ 0.56-0.6 ของขนาดฟอนต์) — ใช้ร่วมกันทั้ง PDF และคำเตือนใน modal
+export function fitGuaranteeCardFont(card, maxFont = FONT_STEPS[0]) {
+  const rows = getGuaranteeInfoRows(card)
+  const steps = FONT_STEPS.filter((f) => f <= maxFont)
+  const candidates = steps.length ? steps : [FONT_STEPS[FONT_STEPS.length - 1]]
+  const found = candidates.find((f) => estimateRowsHeight(rows, f) <= BODY_HEIGHT)
+  if (found) return { fontSize: found, fits: true }
+  return { fontSize: candidates[candidates.length - 1], fits: false }
+}
+
+export function isGuaranteeCardOverflow(card) {
+  return !fitGuaranteeCardFont(card).fits
+}
+
 export class GuaranteeCardPdfBuilder {
   constructor(cards, options = {}) {
     this.cards = Array.isArray(cards) ? cards : []
@@ -96,26 +188,11 @@ export class GuaranteeCardPdfBuilder {
   }
 
   buildInfoTableBody(card, fontSize = 7.5) {
-    const rows = []
-
-    const pushRow = (label, value) => {
-      if (value === '' || value === null || value === undefined) return
-      rows.push([
-        { text: label, bold: true, fontSize, margin: [0, 0, 0, 0] },
-        { text: ':', fontSize, margin: [0, 0, 0, 0] },
-        { text: value, fontSize, margin: [0, 0, 0, 0] }
-      ])
-    }
-
-    pushRow('Code', card.code)
-    pushRow('Goods Specify', card.goodsSpecify)
-    pushRow(card.isSilver ? 'Silver Weight' : 'Gold Weight', card.goldWeight ? `${card.goldWeight} g.` : '')
-    ;(card.gemRows || []).forEach((g) => {
-      if (!g || !g.name || g.weight === '' || g.weight === null || g.weight === undefined) return
-      pushRow(`${g.name} Weight`, `${g.weight} cts.`)
-    })
-    pushRow('Diamond Weight', card.diamondWeight ? `${card.diamondWeight} cts.` : '')
-    pushRow('Quality of Diamond', card.diamondQuality)
+    const rows = getGuaranteeInfoRows(card).map(({ label, value }) => [
+      { text: label, bold: true, fontSize, margin: [0, 0, 0, 0] },
+      { text: ':', fontSize, margin: [0, 0, 0, 0] },
+      { text: value, fontSize, margin: [0, 0, 0, 0] }
+    ])
 
     return rows.length ? rows : [[{ text: '', border: [false, false, false, false] }, '', '']]
   }
@@ -128,34 +205,33 @@ export class GuaranteeCardPdfBuilder {
     const headerRow = {
       columns: [
         this.logoBase64
-          ? { image: this.logoBase64, width: 20, height: 20 }
-          : { text: '', width: 20 },
+          ? { image: this.logoBase64, width: LOGO_SIZE, height: LOGO_SIZE }
+          : { text: '', width: LOGO_SIZE },
         {
           text: COMPANY_NAME,
           font: 'AngsanaNew',
           bold: true,
-          fontSize: 15,
+          fontSize: COMPANY_FONT_SIZE,
           color: PDF_COLORS.primary,
-          margin: [4, 2, 0, 0]
+          margin: [4, COMPANY_MARGIN_TOP, 0, 0]
         }
       ],
       columnGap: 0,
-      margin: [0, 0, 0, 4]
+      margin: [0, 0, 0, HEADER_MARGIN_BOTTOM]
     }
 
-    // จำนวนแถวเยอะ (รายการพลอยหลายแถว) → ลดขนาดฟอนต์เป็นขั้นบันไดเพื่อไม่ให้ล้นออกนอกการ์ด
-    // (label column กว้างคงที่ 70pt — ต้องลดฟอนต์ให้พอสำหรับ label ยาวสุด เช่น "Yellow Sapphire Weight")
-    const initialRows = this.buildInfoTableBody(card)
-    const rowCount = initialRows.length
-    const bodyFont = rowCount >= 8 ? 6 : rowCount > 6 ? 6.5 : 7.5
-    const tableBody = bodyFont === 7.5 ? initialRows : this.buildInfoTableBody(card, bodyFont)
+    // จำนวนแถวเยอะหรือข้อความยาว → ลดขนาดฟอนต์เป็นขั้นบันไดเพื่อไม่ให้ล้นทับ footer/ลายเซ็น
+    const rowCount = getGuaranteeInfoRows(card).length
+    const rowFont = rowCount >= 8 ? 6 : rowCount > 6 ? 6.5 : 7.5
+    const bodyFont = fitGuaranteeCardFont(card, rowFont).fontSize
+    const tableBody = this.buildInfoTableBody(card, bodyFont)
 
     const bodyRow = {
       columns: [
         {
           width: leftColW,
           table: {
-            widths: [70, 5, '*'],
+            widths: [LABEL_COL_WIDTH, LABEL_GAP_WIDTH, '*'],
             body: tableBody
           },
           layout: this.noBorderLayout()

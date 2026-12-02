@@ -29,3 +29,15 @@ export function setGuaranteeOutputMode(mode) {
     mode === GUARANTEE_OUTPUT_MODES.CARD ? GUARANTEE_OUTPUT_MODES.CARD : GUARANTEE_OUTPUT_MODES.A4
   )
 }
+
+export const GOODS_SPECIFY_STYLE_STORAGE_KEY = 'guarantee-goods-specify-style'
+const GOODS_SPECIFY_STYLES_LIST = ['short', 'withGems', 'raw']
+
+export function getGoodsSpecifyStyle() {
+  const raw = storage.getItem(GOODS_SPECIFY_STYLE_STORAGE_KEY, 'short')
+  return GOODS_SPECIFY_STYLES_LIST.includes(raw) ? raw : 'short'
+}
+
+export function setGoodsSpecifyStyle(style) {
+  storage.setItem(GOODS_SPECIFY_STYLE_STORAGE_KEY, GOODS_SPECIFY_STYLES_LIST.includes(style) ? style : 'short')
+}

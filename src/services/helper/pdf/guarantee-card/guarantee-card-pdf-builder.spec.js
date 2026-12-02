@@ -55,3 +55,30 @@ describe('GuaranteeCardPdfBuilder default A4', () => {
     expect(countRects(def)).toBe(3)
   })
 })
+
+describe('Goods Specify fit', () => {
+  const longest = '18K NECKLACE WG D/RU/SA/EM/YS'
+
+  it('ข้อความสั้น → ฟอนต์เต็ม 7.5 และพอดี', async () => {
+    const { fitGuaranteeCardFont } = await import('./guarantee-card-pdf-builder.js')
+    expect(fitGuaranteeCardFont({ code: 'C', goodsSpecify: 'Ring', goldWeight: '3.2', gemRows: [] })).toEqual({
+      fontSize: 7.5,
+      fits: true
+    })
+  })
+
+  it('withGems ยาวสุด → ลดฟอนต์และ fits', async () => {
+    const { expandGoodsSpecify } = await import('./goods-specify-expand.js')
+    const { fitGuaranteeCardFont } = await import('./guarantee-card-pdf-builder.js')
+    const goodsSpecify = expandGoodsSpecify(longest, { style: 'withGems' })
+    const res = fitGuaranteeCardFont({ code: 'C', goodsSpecify, goldWeight: '3.2', gemRows: [] })
+    expect(res.fits).toBe(true)
+  })
+
+  it('ยาวเกินจริง → fits=false และ PDF ยังใช้ฟอนต์เล็กสุด', async () => {
+    const { fitGuaranteeCardFont, isGuaranteeCardOverflow } = await import('./guarantee-card-pdf-builder.js')
+    const card = { code: 'C', goodsSpecify: 'Very Long Words '.repeat(40), gemRows: [] }
+    expect(fitGuaranteeCardFont(card)).toEqual({ fontSize: 5, fits: false })
+    expect(isGuaranteeCardOverflow(card)).toBe(true)
+  })
+})

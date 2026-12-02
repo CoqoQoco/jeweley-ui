@@ -1528,6 +1528,14 @@ export const deliveryNote = {
 
 export const guaranteeCard = {
   card: {
+    goodsStyleLabel: 'Goods name format',
+    goodsStyleShort: 'Short',
+    goodsStyleWithGems: 'With gems',
+    goodsStyleRaw: 'Original abbreviation',
+    goodsOverflow: 'Text is too long for the card — shorten it or choose the short format',
+    goodsStyleHint: 'Applies to cards you have not edited by hand · the choice is remembered on this computer',
+    goodsEdited: 'Edited',
+    goodsReset: 'Reset to selected format',
     outputLabel: 'Output format',
     outputA4: 'A4 PDF (existing)',
     outputCard: 'Card printer',

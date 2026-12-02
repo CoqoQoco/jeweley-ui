@@ -11,3 +11,23 @@ describe('parseGuaranteeLogs mode', () => {
     expect(entries.map((e) => e.mode)).toEqual(['a4', 'card'])
   })
 })
+
+describe('buildGuaranteeCardsFromItems goodsSpecify style', () => {
+  const items = [{ productNameEn: '9K RING YG DI', qty: 1, materials: [] }]
+
+  it('ค่าเริ่มต้น = short + เก็บ raw ไว้ในการ์ด', async () => {
+    const { buildGuaranteeCardsFromItems } = await import('./guarantee-card-data.js')
+    const [card] = buildGuaranteeCardsFromItems(items)
+    expect(card.goodsSpecify).toBe('9K Yellow Gold Ring')
+    expect(card.goodsSpecifyRaw).toBe('9K RING YG DI')
+    expect(card.goodsSpecifyDirty).toBe(false)
+  })
+
+  it('style raw/withGems', async () => {
+    const { buildGuaranteeCardsFromItems } = await import('./guarantee-card-data.js')
+    expect(buildGuaranteeCardsFromItems(items, { style: 'raw' })[0].goodsSpecify).toBe('9K RING YG DI')
+    expect(buildGuaranteeCardsFromItems(items, { style: 'withGems' })[0].goodsSpecify).toBe(
+      '9K Yellow Gold Ring with Diamond'
+    )
+  })
+})

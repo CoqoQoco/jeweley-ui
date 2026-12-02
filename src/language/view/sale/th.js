@@ -1521,6 +1521,14 @@ export const deliveryNote = {
 
 export const guaranteeCard = {
   card: {
+    goodsStyleLabel: 'รูปแบบชื่อสินค้า',
+    goodsStyleShort: 'แบบสั้น (ไม่มีพลอย)',
+    goodsStyleWithGems: 'แบบมีพลอย',
+    goodsStyleRaw: 'ตัวย่อเดิม',
+    goodsOverflow: 'ข้อความยาวเกินการ์ด — ลดข้อความหรือเลือกแบบสั้น',
+    goodsStyleHint: 'ใช้กับการ์ดที่ยังไม่ได้แก้ข้อความเอง · ระบบจำรูปแบบไว้ในเครื่องนี้',
+    goodsEdited: 'แก้เอง',
+    goodsReset: 'คืนค่าตามรูปแบบ',
     outputLabel: 'รูปแบบการออกใบรับประกัน',
     outputA4: 'PDF A4 (เดิม)',
     outputCard: 'เครื่องพิมพ์บัตร',
