@@ -1,10 +1,11 @@
 <template>
-  <span :class="['type-badge', type === 1 ? 'type-bug' : 'type-feature']">
-    {{ type === 1 ? $t('view.ticket.type.bug') : $t('view.ticket.type.feature') }}
-  </span>
+  <span v-if="meta" :class="['type-badge', meta.cssClass]">{{ $t(meta.i18nKey) }}</span>
+  <span v-else>-</span>
 </template>
 
 <script>
+import { getTicketTypeMeta } from '../constants/ticket-type.js'
+
 export default {
   name: 'TicketTypeBadge',
 
@@ -12,6 +13,12 @@ export default {
     type: {
       type: [Number, String],
       default: null
+    }
+  },
+
+  computed: {
+    meta() {
+      return getTicketTypeMeta(this.type)
     }
   }
 }
@@ -33,6 +40,11 @@ export default {
   &.type-feature {
     background: var(--color-green-bg);
     color: var(--base-green);
+  }
+
+  &.type-audit {
+    background: var(--color-red-bg);
+    color: var(--color-red-text);
   }
 }
 </style>

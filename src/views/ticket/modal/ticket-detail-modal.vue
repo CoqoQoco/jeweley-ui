@@ -99,6 +99,7 @@ import { useTicketStore } from '@/stores/modules/api/ticket-store.js'
 import { success } from '@/services/alert/sweetAlerts.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import dayjs from 'dayjs'
+import { getTicketTypeMeta } from '../constants/ticket-type.js'
 
 import ImagePreview from '@/components/prime-vue/ImagePreview.vue'
 import TicketThread from '../components/ticket-thread.vue'
@@ -155,9 +156,8 @@ export default {
     },
 
     typeLabel() {
-      if (this.localTicket.type === 1) return this.$t('view.ticket.type.bug')
-      if (this.localTicket.type === 2) return this.$t('view.ticket.type.feature')
-      return '-'
+      const meta = getTicketTypeMeta(this.localTicket.type)
+      return meta ? this.$t(meta.i18nKey) : '-'
     },
 
     statusLabel() {

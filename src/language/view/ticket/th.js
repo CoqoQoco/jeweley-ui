@@ -33,7 +33,8 @@ export default {
 
   type: {
     bug: 'แจ้งปัญหา (Bug)',
-    feature: 'ขอฟีเจอร์ใหม่'
+    feature: 'ขอฟีเจอร์ใหม่',
+    audit: 'Audit (ความปลอดภัย)'
   },
 
   status: {
@@ -175,7 +176,8 @@ export default {
     },
     type: {
       bug: 'Bug',
-      feature: 'Feature'
+      feature: 'Feature',
+      audit: 'Audit'
     },
     aging: {
       today: 'วันนี้',

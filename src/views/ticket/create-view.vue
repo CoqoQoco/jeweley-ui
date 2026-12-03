@@ -118,6 +118,7 @@ import { useTicketStore } from '@/stores/modules/api/ticket-store.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { success, warning } from '@/services/alert/sweetAlerts.js'
 import { useMenuTopics } from '@/composables/useMenuTopics.js'
+import { getTypeOptions } from './constants/ticket-type.js'
 
 import manualView from './modal/manual-view.vue'
 import TicketMyView from '@/views/ticket/my-ticket-view.vue'
@@ -177,10 +178,7 @@ export default {
     },
 
     typeOptions() {
-      return [
-        { value: 1, label: this.$t('view.ticket.type.bug') },
-        { value: 2, label: this.$t('view.ticket.type.feature') }
-      ]
+      return getTypeOptions(this.$t, true)
     }
   },
 

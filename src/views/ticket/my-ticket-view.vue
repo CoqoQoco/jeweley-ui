@@ -55,9 +55,7 @@
         </template>
 
         <template #typeTemplate="{ data }">
-          <span :class="['type-badge', data.type === 1 ? 'type-bug' : 'type-feature']">
-            {{ data.type === 1 ? $t('view.ticket.type.bug') : $t('view.ticket.type.feature') }}
-          </span>
+          <ticketTypeBadge :type="data.type" />
         </template>
 
         <template #statusTemplate="{ data }">
@@ -90,6 +88,8 @@ import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import MultiSelectGeneric from '@/components/prime-vue/MultiSelectGeneric.vue'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import ticketDetailModal from './modal/ticket-detail-modal.vue'
+import ticketTypeBadge from './components/ticket-type-badge.vue'
+import { getTypeOptions } from './constants/ticket-type.js'
 
 // Default is empty: the unread badge counts system comments on every status (incl. closed/cancelled), so every ticket must stay visible
 function defaultFilter() {
@@ -104,7 +104,8 @@ export default {
     ButtonGeneric,
     MultiSelectGeneric,
     BaseDataTable,
-    ticketDetailModal
+    ticketDetailModal,
+    ticketTypeBadge
   },
 
   mixins: [dataTablePaging],
@@ -127,10 +128,7 @@ export default {
 
   computed: {
     typeOptions() {
-      return [
-        { value: 1, label: this.$t('view.ticket.type.bug') },
-        { value: 2, label: this.$t('view.ticket.type.feature') }
-      ]
+      return getTypeOptions(this.$t)
     },
 
     statusOptions() {
@@ -267,21 +265,4 @@ export default {
   border-radius: var(--radius-sm);
 }
 
-.type-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-
-  &.type-bug {
-    background: #fde8e8;
-    color: var(--base-font-color);
-  }
-
-  &.type-feature {
-    background: #e8f4fd;
-    color: #0066a1;
-  }
-}
 </style>

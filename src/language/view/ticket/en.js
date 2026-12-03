@@ -33,7 +33,8 @@ export default {
 
   type: {
     bug: 'Bug Report',
-    feature: 'Feature Request'
+    feature: 'Feature Request',
+    audit: 'Audit (Security)'
   },
 
   status: {
@@ -175,7 +176,8 @@ export default {
     },
     type: {
       bug: 'Bug',
-      feature: 'Feature'
+      feature: 'Feature',
+      audit: 'Audit'
     },
     aging: {
       today: 'Today',

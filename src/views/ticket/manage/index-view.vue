@@ -125,6 +125,7 @@
 import { useTicketStore } from '@/stores/modules/api/ticket-store.js'
 import dataTablePaging from '@/composables/useDataTablePaging.js'
 import { getStatusOptions } from '../constants/ticket-status.js'
+import { getTypeOptions } from '../constants/ticket-type.js'
 
 import SearchBarGeneric from '@/components/generic/SearchBarGeneric.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
@@ -187,10 +188,7 @@ export default {
 
   computed: {
     typeOptions() {
-      return [
-        { value: 1, label: this.$t('view.ticket.type.bug') },
-        { value: 2, label: this.$t('view.ticket.type.feature') }
-      ]
+      return getTypeOptions(this.$t)
     },
 
     statusOptions() {

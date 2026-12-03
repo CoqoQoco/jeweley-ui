@@ -96,6 +96,10 @@
             <i class="bi bi-stars"></i>
             {{ $t('view.ticket.dashboard.type.feature') }}: {{ summary.feature }}
           </span>
+          <span v-if="summary.audit > 0" class="type-chip chip-audit">
+            <i class="bi bi-shield-check"></i>
+            {{ $t('view.ticket.dashboard.type.audit') }}: {{ summary.audit }}
+          </span>
         </div>
       </SectionCardGeneric>
 
@@ -210,6 +214,7 @@ export default {
         closed: 0,
         cancelled: 0,
         bug: 0,
+        audit: 0,
         feature: 0,
         unanalyzed: 0,
         resolvedRate: 0
@@ -596,6 +601,11 @@ export default {
     background: var(--color-card-bg);
     color: var(--base-green);
     border: 1px solid var(--color-border);
+  }
+
+  &.chip-audit {
+    background: var(--color-red-bg);
+    color: var(--color-red-text);
   }
 }
 
