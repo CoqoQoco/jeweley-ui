@@ -12,16 +12,19 @@
 
       <template #content>
         <div>
-          <div class="search-row mb-3">
-            <div class="input-group">
-              <InputTextGeneric
-                v-model="searchText"
-                :placeholder="$t('view.catalog.placeholder.searchProduct')"
-                @keyup.enter="fetchProducts"
+          <form class="mb-3" @submit.prevent="onSearch">
+            <StockSearchFields v-model="form" :fields="searchFields" />
+            <div class="btn-submit-container-no-line">
+              <ButtonGeneric variant="green" icon="bi-search" type="submit" :label="$t('common.btn.search')" />
+              <ButtonGeneric
+                variant="dark"
+                icon="bi-x-circle"
+                class="ml-2"
+                :label="$t('common.btn.clear')"
+                @click="onClearSearch"
               />
-              <ButtonGeneric variant="green" icon="bi-search" class="ml-2" @click="fetchProducts" />
             </div>
-          </div>
+          </form>
 
           <BaseDataTable
             scrollHeight="350px"
@@ -58,8 +61,9 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
-import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 import dataTablePaging from '@/composables/useDataTablePaging.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { success } from '@/services/alert/sweetAlerts.js'
@@ -76,8 +80,8 @@ export default {
   components: {
     modal,
     BaseDataTable,
-    InputTextGeneric,
-    ButtonGeneric
+    ButtonGeneric,
+    StockSearchFields
   },
 
   mixins: [dataTablePaging],
@@ -140,7 +144,8 @@ export default {
 
   data() {
     return {
-      searchText: null,
+      form: createStockSearchForm(),
+      searchFields: ['productNumber', 'mold', 'productNameEn', 'productNameTh', 'productType'],
       productData: { data: [], total: 0 },
       selectedItems: []
     }
@@ -148,7 +153,7 @@ export default {
 
   methods: {
     onOpen() {
-      this.searchText = null
+      this.form = createStockSearchForm()
       this.selectedItems = []
       this.productData = { data: [], total: 0 }
       this.skip = 0
@@ -161,9 +166,19 @@ export default {
     },
 
     onClear() {
-      this.searchText = null
+      this.form = createStockSearchForm()
       this.selectedItems = []
       this.productData = { data: [], total: 0 }
+    },
+
+    onSearch() {
+      this.skip = 0
+      this.fetchProducts()
+    },
+
+    onClearSearch() {
+      this.form = createStockSearchForm()
+      this.onSearch()
     },
 
     updateSelection(newSelection) {
@@ -175,10 +190,7 @@ export default {
         take: this.take,
         skip: this.skip,
         sort: this.sort,
-        formValue: {
-          productNumber: this.searchText,
-          productName: this.searchText
-        }
+        formValue: this.form
       })
 
       this.productData = {
@@ -225,12 +237,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+@import '@/assets/scss/custom-style/standard-search-bar';
 @import '@/assets/scss/responsive-style/web';
-
-.search-row {
-  .input-group {
-    display: flex;
-    align-items: center;
-  }
-}
 </style>

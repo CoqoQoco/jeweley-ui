@@ -12,6 +12,8 @@ export default {
     wo: 'W.O.',
     woExactLabel: 'ค้นเลขแผนผลิตตรงตัว',
     woPlaceholder: '6911010 หรือ 6911010-3',
+    keyword: 'คำค้นหาทั่วไป',
+    keywordPlaceholder: 'ค้นจากชื่อ/รหัส/เลขที่ต่างๆ',
     size: 'ขนาด',
     productType: 'ประเภทสินค้า',
     goldColor: 'สีของทอง/เงิน',

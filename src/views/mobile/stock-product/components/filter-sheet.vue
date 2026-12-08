@@ -77,7 +77,12 @@
 
           <div class="filter-field">
             <label>{{ $t('view.stock.product.wo') }}</label>
-            <InputTextGeneric v-model.trim="form.woText" placeholder="EX: 6802017XX" />
+            <InputTextGeneric v-model.trim="form.woText" :placeholder="$t('view.stock.product.woPlaceholder')" />
+            <CheckboxGeneric
+              v-model="form.woTextExact"
+              class="mt-2"
+              :label="$t('view.stock.product.woExactLabel')"
+            />
           </div>
 
           <div class="filter-field">
@@ -170,30 +175,15 @@
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 import { useStockLocationApiStore } from '@/stores/modules/api/stock/stock-location-api.js'
 
-import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 
-export const defaultFilterForm = {
-  stockNumber: null,
-  stockNumberOrigin: null,
-  productNumber: null,
-  locationCodes: [],
-  receiptType: [],
-  mold: null,
-  productNameEn: null,
-  productNameTh: null,
-  woText: null,
-  size: null,
-  productType: [],
-  gold: [],
-  goldSize: [],
-  hasCostDetail: null,
-  pieceStatus: null
-}
+import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
+import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
 
 export default {
   name: 'FilterSheet',
 
-  components: { InputTextGeneric },
+  components: { InputTextGeneric, CheckboxGeneric },
 
   setup() {
     const masterStore = useMasterApiStore()
@@ -216,7 +206,7 @@ export default {
 
   data() {
     return {
-      form: { ...defaultFilterForm, ...this.modelForm },
+      form: createStockSearchForm(this.modelForm),
       receiptTypeOptions: [{ value: 'production', label: 'Production' }]
     }
   },
@@ -241,7 +231,7 @@ export default {
   watch: {
     isShow(val) {
       if (val) {
-        this.form = { ...defaultFilterForm, ...this.modelForm }
+        this.form = createStockSearchForm(this.modelForm)
       }
     }
   },
@@ -265,7 +255,7 @@ export default {
     },
 
     onClear() {
-      this.form = { ...defaultFilterForm }
+      this.form = createStockSearchForm()
       this.$emit('clear')
       this.$emit('close')
     },

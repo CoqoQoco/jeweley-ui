@@ -7,56 +7,19 @@
     </template>
     <template #content>
       <div>
-        <!-- Search Form -->
-        <div class="form-col-container mb-3">
-          <div>
-            <span class="title-text">Stock Number</span>
-            <InputTextGeneric
-              v-model="searchForm.stockNumber"
-              :trim="true"
-              placeholder="Stock Number"
-              @keypress.enter="onSearch"
+        <form class="mb-3" @submit.prevent="onSearch">
+          <StockSearchFields v-model="form" :fields="searchFields" />
+          <div class="btn-submit-container-no-line">
+            <ButtonGeneric variant="green" icon="bi-search" type="submit" :label="$t('common.btn.search')" />
+            <ButtonGeneric
+              variant="dark"
+              icon="bi-x-circle"
+              class="ml-2"
+              :label="$t('common.btn.clear')"
+              @click="onClear"
             />
           </div>
-          <div>
-            <span class="title-text">{{ $t('view.sale.stockBasket.productName') }}</span>
-            <InputTextGeneric
-              v-model="searchForm.productName"
-              :trim="true"
-              :placeholder="$t('view.sale.stockBasket.productName')"
-              @keypress.enter="onSearch"
-            />
-          </div>
-          <div>
-            <span class="title-text">{{ $t('view.sale.stockBasket.productType') }}</span>
-            <InputTextGeneric
-              v-model="searchForm.productType"
-              :trim="true"
-              :placeholder="$t('view.sale.stockBasket.productType')"
-              @keypress.enter="onSearch"
-            />
-          </div>
-          <div>
-            <span class="title-text">{{ $t('view.sale.stockBasket.goldSize') }}</span>
-            <InputTextGeneric
-              v-model="searchForm.productionTypeSize"
-              :trim="true"
-              :placeholder="$t('view.sale.stockBasket.placeholder.karat')"
-              @keypress.enter="onSearch"
-            />
-          </div>
-        </div>
-
-        <div class="mb-3">
-          <button class="btn btn-sm btn-green" @click="onSearch">
-            <i class="bi bi-search"></i>
-            <span class="ml-1">{{ $t('common.btn.search') }}</span>
-          </button>
-          <button class="btn btn-sm btn-outline-main ml-2" @click="onClear">
-            <i class="bi bi-x-circle"></i>
-            <span class="ml-1">{{ $t('common.btn.clear') }}</span>
-          </button>
-        </div>
+        </form>
 
         <!-- Results Table -->
         <BaseDataTable
@@ -69,22 +32,22 @@
           @sort="handleSortChange"
         >
           <template #actionTemplate="{ data }">
-            <button
-              class="btn btn-sm btn-green"
+            <ButtonGeneric
+              variant="green"
+              icon="bi-plus-circle"
+              :label="$t('common.btn.add')"
               @click="onSelectStock(data)"
-              :title="$t('common.btn.add')"
-            >
-              <i class="bi bi-plus-circle"></i>
-              <span class="ml-1">{{ $t('common.btn.add') }}</span>
-            </button>
+            />
           </template>
         </BaseDataTable>
 
         <div class="d-flex justify-content-end mt-3">
-          <button class="btn btn-sm btn-outline-main" @click="$emit('closeModal')">
-            <i class="bi bi-x-circle"></i>
-            <span class="ml-1">{{ $t('common.btn.close') }}</span>
-          </button>
+          <ButtonGeneric
+            variant="outline"
+            icon="bi-x-circle"
+            :label="$t('common.btn.close')"
+            @click="$emit('closeModal')"
+          />
         </div>
       </div>
     </template>
@@ -94,17 +57,13 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
-import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
+import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
 import { usrStockProductApiStore } from '@/stores/modules/api/stock/product-api.js'
+import { warning } from '@/services/alert/sweetAlerts.js'
+import { createStockSearchForm, shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
-
-const interfaceSearchForm = {
-  stockNumber: null,
-  productName: null,
-  productType: null,
-  productionTypeSize: null
-}
 
 export default {
   name: 'StockSearchModal',
@@ -112,7 +71,8 @@ export default {
   components: {
     modal,
     BaseDataTable,
-    InputTextGeneric
+    ButtonGeneric,
+    StockSearchFields
   },
 
   props: {
@@ -131,7 +91,17 @@ export default {
 
   data() {
     return {
-      searchForm: { ...interfaceSearchForm },
+      form: createStockSearchForm(),
+      searchFields: [
+        'stockNumber',
+        'stockNumberOrigin',
+        'productNumber',
+        'productNameTh',
+        'productNameEn',
+        'woText',
+        'productType',
+        'goldSize'
+      ],
       stockData: { data: [], total: 0 },
       take: 10,
       skip: 0,
@@ -164,13 +134,16 @@ export default {
 
   methods: {
     async fetchStockData() {
-      await this.stockStore.fetchDataSearch({
+      const res = await this.stockStore.fetchDataSearch({
         take: this.take,
         skip: this.skip,
         sort: this.sort,
-        formValue: this.searchForm
+        formValue: this.form
       })
       this.stockData = this.stockStore.dataSearch || { data: [], total: 0 }
+      if (shouldShowWoExactHint(this.form, res)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
     },
 
     async onSearch() {
@@ -179,7 +152,7 @@ export default {
     },
 
     onClear() {
-      this.searchForm = { ...interfaceSearchForm }
+      this.form = createStockSearchForm()
       this.skip = 0
       this.fetchStockData()
     },
@@ -190,7 +163,7 @@ export default {
     },
 
     resetForm() {
-      this.searchForm = { ...interfaceSearchForm }
+      this.form = createStockSearchForm()
       this.skip = 0
       this.sort = []
       this.stockData = { data: [], total: 0 }
@@ -219,5 +192,6 @@ export default {
 
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
+@import '@/assets/scss/custom-style/standard-search-bar';
 @import '@/assets/scss/responsive-style/web';
 </style>

@@ -47,9 +47,28 @@ import { useStockLocationApiStore } from '@/stores/modules/api/stock/stock-locat
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 
 import searchBar from './components/search-bar.vue'
-import filterSheet, { defaultFilterForm } from './components/filter-sheet.vue'
+import filterSheet from './components/filter-sheet.vue'
 import stockCard from './components/stock-card.vue'
+import { warning } from '@/services/alert/sweetAlerts.js'
+import { createStockSearchForm, countActiveFilters, shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 import { normalizeStockNumber } from '@/services/helper/stock-number.js'
+
+const FILTER_KEYS = [
+  'stockNumberOrigin',
+  'productNumber',
+  'locationCodes',
+  'receiptType',
+  'mold',
+  'productNameEn',
+  'productNameTh',
+  'woText',
+  'size',
+  'productType',
+  'gold',
+  'goldSize',
+  'hasCostDetail',
+  'pieceStatus'
+]
 
 export default {
   name: 'MobileStockProductIndex',
@@ -70,7 +89,7 @@ export default {
 
   data() {
     return {
-      filterForm: { ...defaultFilterForm },
+      filterForm: createStockSearchForm(),
       items: [],
       total: 0,
       skip: 0,
@@ -82,10 +101,7 @@ export default {
 
   computed: {
     activeFilterCount() {
-      return Object.entries(this.filterForm)
-        .filter(([key]) => key !== 'stockNumber')
-        .filter(([, val]) => (Array.isArray(val) ? val.length > 0 : val !== null && val !== ''))
-        .length
+      return countActiveFilters(this.filterForm, FILTER_KEYS)
     }
   },
 
@@ -99,12 +115,16 @@ export default {
 
   methods: {
     async fetchData(append = false) {
-      await this.productStore.fetchDataSearch({
+      const searchRes = await this.productStore.fetchDataSearch({
         skip: this.skip,
         take: this.take,
         sort: [],
         formValue: this.filterForm
       })
+
+      if (!append && shouldShowWoExactHint(this.filterForm, searchRes)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
 
       const res = this.productStore.dataSearch || {}
       const data = res.data || []
@@ -169,7 +189,7 @@ export default {
 
     onClearFilter() {
       const quickSearch = this.filterForm.stockNumber
-      this.filterForm = { ...defaultFilterForm, stockNumber: quickSearch }
+      this.filterForm = createStockSearchForm({ stockNumber: quickSearch })
       this.resetAndFetch()
     },
 

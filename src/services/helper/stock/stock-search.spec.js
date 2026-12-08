@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { createStockSearchForm, countActiveFilters, shouldShowWoExactHint } from './stock-search.js'
+import { STOCK_SEARCH_FIELDS, createStockSearchForm, countActiveFilters, shouldShowWoExactHint } from './stock-search.js'
 import { buildSearchParam } from '@/stores/modules/api/stock/product-api.js'
 
 describe('createStockSearchForm', () => {
@@ -10,6 +10,14 @@ describe('createStockSearchForm', () => {
     a.materials.push('X')
     expect(createStockSearchForm().materials).toEqual([])
     expect(createStockSearchForm({ lastMoveBy: null }).lastMoveBy).toBeNull()
+  })
+
+  it('มี receiptNumber / keyword เป็น null และ registry มี field ทั้งสอง', () => {
+    const f = createStockSearchForm()
+    expect(f.receiptNumber).toBeNull()
+    expect(f.keyword).toBeNull()
+    expect(STOCK_SEARCH_FIELDS.receiptNumber.type).toBe('input')
+    expect(STOCK_SEARCH_FIELDS.keyword.type).toBe('input')
   })
 })
 

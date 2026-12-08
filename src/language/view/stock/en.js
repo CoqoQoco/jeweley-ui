@@ -12,6 +12,8 @@ export default {
     wo: 'W.O.',
     woExactLabel: 'Exact plan number',
     woPlaceholder: '6911010 or 6911010-3',
+    keyword: 'General keyword',
+    keywordPlaceholder: 'Search by name, code or number',
     size: 'Size',
     productType: 'Product Type',
     goldColor: 'Gold/Silver Color',

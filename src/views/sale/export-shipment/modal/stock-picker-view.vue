@@ -5,44 +5,17 @@
     </template>
     <template #content>
       <div>
-        <form class="filter-row mb-3" @submit.prevent="onSearch">
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.stockNumber')">
-            <InputTextGeneric v-model.trim="form.stockNumber" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.stockNumberOrigin')">
-            <InputTextGeneric v-model.trim="form.stockNumberOrigin" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.productNumber')">
-            <InputTextGeneric v-model.trim="form.productNumber" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.productNameEn')">
-            <InputTextGeneric v-model.trim="form.productNameEn" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.productNameTh')">
-            <InputTextGeneric v-model.trim="form.productNameTh" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.productType')">
-            <MultiSelectGeneric v-model="form.productType" :options="masterProductType" optionLabel="description" optionValue="code" :filter="true" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.goldColor')">
-            <MultiSelectGeneric v-model="form.gold" :options="masterGold" optionLabel="nameTh" optionValue="nameEn" :filter="true" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.karat')">
-            <MultiSelectGeneric v-model="form.goldSize" :options="masterGoldSize" optionLabel="nameTh" optionValue="nameEn" :filter="true" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.location')">
-            <MultiSelectGeneric v-model="form.locationCodes" :options="locationOptions" optionLabel="label" optionValue="value" :filter="true" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.receiptNumber')">
-            <InputTextGeneric v-model.trim="form.receiptNumber" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.sale.exportShipment.stockPicker.keyword')">
-            <InputTextGeneric v-model.trim="form.keyword" :placeholder="$t('view.sale.exportShipment.stockPicker.keywordHint')" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-
-          <div class="filter-action">
+        <form class="mb-3" @submit.prevent="onSearch">
+          <StockSearchFields v-model="form" :fields="searchFields" />
+          <div class="btn-submit-container-no-line">
             <ButtonGeneric variant="green" icon="bi-search" type="submit" :title="$t('common.btn.search')" />
-            <ButtonGeneric variant="dark" icon="bi-x-circle" class="ml-2" :title="$t('common.btn.clear')" @click="onClear" />
+            <ButtonGeneric
+              variant="dark"
+              icon="bi-x-circle"
+              class="ml-2"
+              :title="$t('common.btn.clear')"
+              @click="onClear"
+            />
           </div>
         </form>
 
@@ -94,30 +67,29 @@ import api from '@/axios/axios-helper.js'
 import { warning, success } from '@/services/alert/sweetAlerts.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { useExportShipmentStore } from '@/stores/modules/api/sale/export-shipment-store.js'
-import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
-import { useStockLocationApiStore } from '@/stores/modules/api/stock/stock-location-api.js'
+import { buildSearchParam } from '@/stores/modules/api/stock/product-api.js'
+import { createStockSearchForm, shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
-import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
-import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
-import MultiSelectGeneric from '@/components/prime-vue/MultiSelectGeneric.vue'
+import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
 
-const interfaceForm = {
-  stockNumber: null,
-  stockNumberOrigin: null,
-  productNumber: null,
-  productNameEn: null,
-  productNameTh: null,
-  productType: [],
-  gold: [],
-  goldSize: [],
-  locationCodes: [],
-  receiptNumber: null,
-  keyword: null
-}
+const SEARCH_FIELDS = [
+  'stockNumber',
+  'stockNumberOrigin',
+  'productNumber',
+  'productNameEn',
+  'productNameTh',
+  'woText',
+  'productType',
+  'gold',
+  'goldSize',
+  'locationCodes',
+  'receiptNumber',
+  'keyword'
+]
 
 export default {
   name: 'ExportShipmentStockPickerView',
@@ -125,10 +97,8 @@ export default {
   components: {
     modal,
     BaseDataTable,
-    FormFieldGeneric,
-    InputTextGeneric,
     ButtonGeneric,
-    MultiSelectGeneric
+    StockSearchFields
   },
 
   props: {
@@ -146,37 +116,23 @@ export default {
 
   setup() {
     const exportShipmentStore = useExportShipmentStore()
-    const masterStore = useMasterApiStore()
-    const locationStore = useStockLocationApiStore()
-    return { exportShipmentStore, masterStore, locationStore }
+    return { exportShipmentStore }
   },
 
   data() {
     return {
-      form: { ...interfaceForm },
+      form: createStockSearchForm(),
+      searchFields: SEARCH_FIELDS,
       dataList: [],
       total: 0,
       take: 20,
       skip: 0,
-      selectedItems: []
+      selectedItems: [],
+      lastSearch: null
     }
   },
 
   computed: {
-    masterProductType() {
-      return this.masterStore.productType
-    },
-    masterGold() {
-      return this.masterStore.gold
-    },
-    masterGoldSize() {
-      return this.masterStore.goldSize
-    },
-    locationOptions() {
-      return this.locationStore.all
-        .filter((item) => item.isActive)
-        .map((item) => ({ value: item.code, label: `${item.code} — ${item.nameTh}` }))
-    },
     columns() {
       return [
         { field: 'stockNumber', header: this.$t('view.sale.exportShipment.stockPicker.stockNumber'), minWidth: '130px' },
@@ -194,23 +150,29 @@ export default {
   watch: {
     isShow(val) {
       if (val) {
-        this.form = { ...interfaceForm }
+        this.form = createStockSearchForm()
         this.selectedItems = []
         this.skip = 0
-        this.fetchMasterData()
         this.fetchList()
       }
     }
   },
 
   methods: {
-    async fetchMasterData() {
-      await Promise.all([
-        this.masterStore.fetchGold(),
-        this.masterStore.fetchGoldSize(),
-        this.masterStore.fetchProductType(),
-        this.locationStore.fetchAllForMap()
-      ])
+    buildSearch() {
+      return JSON.parse(JSON.stringify(buildSearchParam({ ...this.form, pieceStatus: 'IN_STOCK' })))
+    },
+
+    buildLegacyFilter(search) {
+      return {
+        locationCodes: search.locationCodes || [],
+        productType: search.productType || [],
+        productionType: search.gold || [],
+        productionTypeSize: search.goldSize || [],
+        receiptNumber: search.receiptNumber || null,
+        keyword: search.keyword || null,
+        stockNumberOrigin: search.stockNumberOrigin || null
+      }
     },
 
     async fetchList() {
@@ -218,24 +180,15 @@ export default {
         take: this.take,
         skip: this.skip,
         sort: [],
-        search: {
-          stockNumber: this.form.stockNumber || null,
-          stockNumberOrigin: this.form.stockNumberOrigin || null,
-          productNumber: this.form.productNumber || null,
-          productNameEn: this.form.productNameEn || null,
-          productNameTh: this.form.productNameTh || null,
-          productType: this.form.productType?.length ? this.form.productType : null,
-          gold: this.form.gold?.length ? this.form.gold : null,
-          goldSize: this.form.goldSize?.length ? this.form.goldSize : null,
-          locationCodes: this.form.locationCodes?.length ? this.form.locationCodes : null,
-          receiptNumber: this.form.receiptNumber || null,
-          keyword: this.form.keyword || null,
-          pieceStatus: 'IN_STOCK'
-        }
+        search: this.buildSearch()
       }
       const res = await api.jewelry.post('StockProduct/List', param)
       this.dataList = res?.data || []
       this.total = res?.total || 0
+      this.lastSearch = param.search
+      if (shouldShowWoExactHint(this.form, res)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
     },
 
     onSearch() {
@@ -244,7 +197,7 @@ export default {
     },
 
     onClear() {
-      this.form = { ...interfaceForm }
+      this.form = createStockSearchForm()
       this.skip = 0
       this.fetchList()
     },
@@ -276,16 +229,13 @@ export default {
         this.$t('view.sale.exportShipment.stockPicker.confirmAddAllMsg', { count: this.total }),
         this.$t('view.sale.exportShipment.stockPicker.confirmAddAllTitle'),
         async () => {
-          const filter = {
-            locationCodes: this.form.locationCodes?.length ? this.form.locationCodes : [],
-            productType: this.form.productType?.length ? this.form.productType : [],
-            productionType: this.form.gold?.length ? this.form.gold : [],
-            productionTypeSize: this.form.goldSize?.length ? this.form.goldSize : [],
-            receiptNumber: this.form.receiptNumber || null,
-            keyword: this.form.keyword || null,
-            stockNumberOrigin: this.form.stockNumberOrigin || null
-          }
-          const res = await this.exportShipmentStore.addItems({ running: this.running, stockNumbers: [], filter })
+          const search = this.lastSearch || this.buildSearch()
+          const res = await this.exportShipmentStore.addItems({
+            running: this.running,
+            stockNumbers: [],
+            search,
+            filter: this.buildLegacyFilter(search)
+          })
           if (res) {
             success(this.$t('view.sale.exportShipment.addAllSuccess', { count: res.added ?? 0 }))
             this.$emit('added', res.items || [])
@@ -304,23 +254,8 @@ export default {
 
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
+@import '@/assets/scss/custom-style/standard-search-bar';
 @import '@/assets/scss/responsive-style/web';
-
-.filter-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--sp-md);
-  align-items: end;
-
-  @media (max-width: 1200px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.filter-action {
-  display: flex;
-  align-items: flex-end;
-}
 
 .picker-table-container {
   border: 1px solid var(--color-border);

@@ -2316,7 +2316,6 @@ export const exportShipment = {
     location: 'Location',
     receiptNumber: 'Receipt No.',
     keyword: 'General Keyword',
-    keywordHint: 'Used only for "Add All by Filter" mode',
     foundCount: 'Found {count} item(s)',
     addAllByFilter: 'Add All by Filter',
     addSelected: 'Add Selected Items',

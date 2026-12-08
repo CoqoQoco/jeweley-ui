@@ -2309,7 +2309,6 @@ export const exportShipment = {
     location: 'คลัง',
     receiptNumber: 'เลขที่ใบรับสินค้า',
     keyword: 'คำค้นหาทั่วไป',
-    keywordHint: 'ใช้เฉพาะโหมด "เพิ่มทั้งหมดตามเงื่อนไข"',
     foundCount: 'พบ {count} รายการ',
     addAllByFilter: 'เพิ่มทั้งหมดตามเงื่อนไขที่ค้น',
     addSelected: 'เพิ่มรายการที่เลือก',

@@ -5,26 +5,17 @@
     </template>
     <template #content>
       <div>
-        <form class="filter-row mb-3" @submit.prevent="onSearch">
-          <FormFieldGeneric :label="$t('view.stock.convert.picker.stockNumber')">
-            <InputTextGeneric v-model.trim="form.stockNumber" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.stock.convert.picker.stockNumberOrigin')">
-            <InputTextGeneric v-model.trim="form.stockNumberOrigin" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.stock.convert.picker.productNumber')">
-            <InputTextGeneric v-model.trim="form.productNumber" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.stock.convert.picker.location')">
-            <MultiSelectGeneric v-model="form.locationCodes" :options="locationOptions" optionLabel="label" optionValue="value" :filter="true" />
-          </FormFieldGeneric>
-          <FormFieldGeneric :label="$t('view.stock.convert.picker.keyword')">
-            <InputTextGeneric v-model.trim="form.keyword" @keyup.enter="onSearch" />
-          </FormFieldGeneric>
-
-          <div class="filter-action">
+        <form class="mb-3" @submit.prevent="onSearch">
+          <StockSearchFields v-model="form" :fields="searchFields" />
+          <div class="btn-submit-container-no-line">
             <ButtonGeneric variant="green" icon="bi-search" type="submit" :title="$t('common.btn.search')" />
-            <ButtonGeneric variant="dark" icon="bi-x-circle" class="ml-2" :title="$t('common.btn.clear')" @click="onClear" />
+            <ButtonGeneric
+              variant="dark"
+              icon="bi-x-circle"
+              class="ml-2"
+              :title="$t('common.btn.clear')"
+              @click="onClear"
+            />
           </div>
         </form>
 
@@ -72,23 +63,14 @@ import { defineAsyncComponent } from 'vue'
 import api from '@/axios/axios-helper.js'
 import { warning } from '@/services/alert/sweetAlerts.js'
 import { formatDecimal } from '@/services/utils/decimal.js'
-import { useStockLocationApiStore } from '@/stores/modules/api/stock/stock-location-api.js'
+import { buildSearchParam } from '@/stores/modules/api/stock/product-api.js'
+import { createStockSearchForm, shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
-import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
-import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
-import MultiSelectGeneric from '@/components/prime-vue/MultiSelectGeneric.vue'
+import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
-
-const interfaceForm = {
-  stockNumber: null,
-  stockNumberOrigin: null,
-  productNumber: null,
-  locationCodes: [],
-  keyword: null
-}
 
 export default {
   name: 'StockConvertSourcePickerModal',
@@ -96,10 +78,8 @@ export default {
   components: {
     modal,
     BaseDataTable,
-    FormFieldGeneric,
-    InputTextGeneric,
     ButtonGeneric,
-    MultiSelectGeneric
+    StockSearchFields
   },
 
   props: {
@@ -116,14 +96,10 @@ export default {
 
   emits: ['closeModal', 'confirm'],
 
-  setup() {
-    const locationStore = useStockLocationApiStore()
-    return { locationStore }
-  },
-
   data() {
     return {
-      form: { ...interfaceForm },
+      form: createStockSearchForm(),
+      searchFields: ['stockNumber', 'stockNumberOrigin', 'productNumber', 'woText', 'locationCodes', 'keyword'],
       dataList: [],
       total: 0,
       take: 20,
@@ -133,11 +109,6 @@ export default {
   },
 
   computed: {
-    locationOptions() {
-      return this.locationStore.all
-        .filter((item) => item.isActive)
-        .map((item) => ({ value: item.code, label: `${item.code} — ${item.nameTh}` }))
-    },
     columns() {
       return [
         { field: 'stockNumber', header: this.$t('view.stock.convert.picker.stockNumber'), minWidth: '130px' },
@@ -154,10 +125,9 @@ export default {
   watch: {
     isShow(val) {
       if (val) {
-        this.form = { ...interfaceForm }
+        this.form = createStockSearchForm()
         this.selectedItems = []
         this.skip = 0
-        this.locationStore.fetchAllForMap()
         this.fetchList()
       }
     }
@@ -171,19 +141,15 @@ export default {
         take: this.take,
         skip: this.skip,
         sort: [],
-        search: {
-          stockNumber: this.form.stockNumber || null,
-          stockNumberOrigin: this.form.stockNumberOrigin || null,
-          productNumber: this.form.productNumber || null,
-          locationCodes: this.form.locationCodes?.length ? this.form.locationCodes : null,
-          keyword: this.form.keyword || null,
-          pieceStatus: 'IN_STOCK'
-        }
+        search: buildSearchParam({ ...this.form, pieceStatus: 'IN_STOCK' })
       }
       const res = await api.jewelry.post('StockProduct/List', param)
       const exclude = new Set(this.excludeStockNumbers || [])
       this.dataList = (res?.data || []).filter((item) => !exclude.has(item.stockNumber))
       this.total = res?.total || 0
+      if (shouldShowWoExactHint(this.form, res)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
     },
 
     onSearch() {
@@ -192,7 +158,7 @@ export default {
     },
 
     onClear() {
-      this.form = { ...interfaceForm }
+      this.form = createStockSearchForm()
       this.skip = 0
       this.fetchList()
     },
@@ -222,23 +188,8 @@ export default {
 
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
+@import '@/assets/scss/custom-style/standard-search-bar';
 @import '@/assets/scss/responsive-style/web';
-
-.filter-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-md);
-  align-items: end;
-
-  @media (max-width: 1200px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.filter-action {
-  display: flex;
-  align-items: flex-end;
-}
 
 .picker-table-container {
   border: 1px solid var(--color-border);

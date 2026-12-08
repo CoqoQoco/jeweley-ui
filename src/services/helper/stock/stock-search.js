@@ -68,6 +68,8 @@ export const STOCK_SEARCH_FIELDS = {
   },
   woText: { type: 'input', labelKey: `${P}.wo`, placeholderKey: `${P}.woPlaceholder`, exactKey: 'woTextExact' },
   size: { type: 'input', labelKey: `${P}.size`, placeholder: 'EX: #66' },
+  receiptNumber: { type: 'input', labelKey: `${P}.receiptNumber`, placeholder: 'EX: RC2502XX' },
+  keyword: { type: 'input', labelKey: `${P}.keyword`, placeholderKey: `${P}.keywordPlaceholder` },
   hasCostDetail: {
     type: 'dropdown',
     labelKey: `${P}.costStatus`,
@@ -105,6 +107,8 @@ export const createStockSearchForm = (overrides = {}) => ({
   productNameTh: null,
   woText: null,
   woTextExact: true,
+  receiptNumber: null,
+  keyword: null,
   size: null,
   productType: [],
   gold: null,

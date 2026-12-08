@@ -5,34 +5,19 @@
     </template>
     <template #content>
       <div>
-        <div class="search-row mb-3">
-          <div class="form-row four-col">
-            <div class="form-field">
-              <span class="title-text">{{ $t('view.sale.document.productNumber') }}</span>
-              <input class="form-control" v-model="searchForm.productNumber" :placeholder="$t('view.sale.document.placeholder.productNumber')" @keyup.enter="onSearch" />
-            </div>
-            <div class="form-field">
-              <span class="title-text">{{ $t('view.sale.document.productNameEn') }}</span>
-              <input class="form-control" v-model="searchForm.productNameEn" :placeholder="$t('view.sale.document.placeholder.productNameEn')" @keyup.enter="onSearch" />
-            </div>
-            <div class="form-field">
-              <span class="title-text">{{ $t('view.sale.document.productNameTh') }}</span>
-              <input class="form-control" v-model="searchForm.productNameTh" :placeholder="$t('view.sale.document.placeholder.productNameTh')" @keyup.enter="onSearch" />
-            </div>
-            <div class="form-field">
-              <span class="title-text">{{ $t('view.sale.document.productType') }}</span>
-              <input class="form-control" v-model="searchForm.productType" :placeholder="$t('view.sale.document.placeholder.productType')" @keyup.enter="onSearch" />
-            </div>
+        <form class="mb-3" @submit.prevent="onSearch">
+          <StockSearchFields v-model="form" :fields="searchFields" />
+          <div class="btn-submit-container-no-line">
+            <ButtonGeneric variant="green" icon="bi-search" type="submit" :label="$t('common.btn.search')" />
+            <ButtonGeneric
+              variant="dark"
+              icon="bi-x-circle"
+              class="ml-2"
+              :label="$t('common.btn.clear')"
+              @click="onClear"
+            />
           </div>
-          <div class="mt-2">
-            <button class="btn btn-sm btn-green" @click="onSearch">
-              <i class="bi bi-search mr-1"></i> {{ $t('common.btn.search') }}
-            </button>
-            <button class="btn btn-sm btn-outline-main ml-2" @click="onClear">
-              <i class="bi bi-x-circle"></i>
-            </button>
-          </div>
-        </div>
+        </form>
 
         <BaseDataTable
           :items="dataList"
@@ -45,9 +30,12 @@
           @page="onPageChange"
         >
           <template #actionTemplate="{ data }">
-            <button class="btn btn-sm btn-main" @click="onSelect(data)">
-              <i class="bi bi-plus-circle mr-1"></i> {{ $t('common.btn.select') }}
-            </button>
+            <ButtonGeneric
+              variant="main"
+              icon="bi-plus-circle"
+              :label="$t('common.btn.select')"
+              @click="onSelect(data)"
+            />
           </template>
         </BaseDataTable>
       </div>
@@ -58,21 +46,17 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
-import api from '@/axios/axios-helper.js'
+import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
+import { usrStockProductApiStore } from '@/stores/modules/api/stock/product-api.js'
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
-
-const interfaceSearch = {
-  productNumber: null,
-  productNameEn: null,
-  productNameTh: null,
-  productType: null
-}
 
 export default {
   name: 'StockPickerView',
 
-  components: { modal, BaseDataTable },
+  components: { modal, BaseDataTable, ButtonGeneric, StockSearchFields },
 
   props: {
     isShow: {
@@ -83,9 +67,15 @@ export default {
 
   emits: ['closeModal', 'select'],
 
+  setup() {
+    const productStore = usrStockProductApiStore()
+    return { productStore }
+  },
+
   data() {
     return {
-      searchForm: { ...interfaceSearch },
+      form: createStockSearchForm(),
+      searchFields: ['productNumber', 'mold', 'productNameEn', 'productNameTh', 'productType'],
       dataList: [],
       total: 0,
       pageSize: 10,
@@ -121,18 +111,17 @@ export default {
     },
 
     onClear() {
-      this.searchForm = { ...interfaceSearch }
+      this.form = createStockSearchForm()
       this.onSearch()
     },
 
     async fetchList() {
-      const param = {
+      const res = await this.productStore.fetchDataSearch({
         take: this.pageSize,
         skip: this.currentSkip,
         sort: null,
-        search: { ...this.searchForm }
-      }
-      const res = await api.jewelry.post('StockProduct/List', param)
+        formValue: this.form
+      })
       if (res) {
         this.dataList = res.data || []
         this.total = res.total || 0
@@ -185,39 +174,6 @@ export default {
 
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
+@import '@/assets/scss/custom-style/standard-search-bar';
 @import '@/assets/scss/responsive-style/web';
-
-.form-row {
-  margin-bottom: 0;
-
-  &.four-col {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-  }
-
-  @media (max-width: 1024px) {
-    &.four-col {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-}
-
-.form-field {
-  width: 100%;
-}
-
-input.form-control {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #e0e0e0;
-  border-radius: 6px;
-  font-size: 0.875rem;
-
-  &:focus {
-    border-color: var(--base-font-color);
-    box-shadow: none;
-    outline: none;
-  }
-}
 </style>
