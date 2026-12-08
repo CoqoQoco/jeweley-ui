@@ -83,6 +83,7 @@ import {
   sumCostLines,
   summarizeSelection
 } from '@/services/helper/barcode/print-batch.js'
+import { shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 import { getPieceQty } from '@/services/utils/stock-piece-qty.js'
 import {
   getBarcodeProfile,
@@ -259,14 +260,13 @@ export default {
     },
 
     async searchByFilter(form) {
-      const formValue = { pieceStatus: form.pieceStatus || undefined }
-      if (form.mode === 'sku') {
-        formValue.productNumber = form.productNumber || undefined
-        formValue.mold = form.mold || undefined
-      } else if (form.mode === 'wo') {
-        formValue.woText = form.woText || undefined
-      } else if (form.mode === 'location') {
-        formValue.locationCodes = form.locationCodes
+      const formValue = {
+        pieceStatus: form.pieceStatus || 'IN_STOCK',
+        woText: form.woText || undefined,
+        woTextExact: form.woTextExact,
+        productNumber: form.productNumber || undefined,
+        mold: form.mold || undefined,
+        locationCodes: form.locationCodes
       }
 
       const res = await this.productStore.fetchDataSearch({
@@ -277,6 +277,10 @@ export default {
       })
 
       this.rows = (res?.data || []).map(this.decorateRow)
+
+      if (shouldShowWoExactHint(form, res)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
 
       if ((res?.total || 0) > MAX_LIST_ROWS) {
         warning(
@@ -297,7 +301,7 @@ export default {
       }
 
       const results = await runWithConcurrency(codes, LOOKUP_CONCURRENCY, (code) =>
-        this.lookupCode(code, form.pieceStatus)
+        this.lookupCode(code, form.pieceStatus || 'IN_STOCK')
       )
 
       const missing = []

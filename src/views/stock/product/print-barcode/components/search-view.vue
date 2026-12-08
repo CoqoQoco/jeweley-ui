@@ -15,51 +15,20 @@
         />
       </div>
 
-      <template v-if="form.mode === 'sku'">
-        <div>
-          <span class="title-text">{{ $t('view.stock.product.productNumber') }}</span>
-          <InputTextGeneric v-model="form.productNumber" :trim="true" :bgInput="true" placeholder="EX: R08X50XXXL" />
+      <div v-if="form.mode === 'filter'" class="fields-row">
+        <StockSearchFields v-model="form" :fields="filterFields" :nonClearable="nonClearable" />
+      </div>
+
+      <template v-else>
+        <div class="scan-row">
+          <span class="title-text">{{ $t('view.stock.printBarcode.scanLabel') }}</span>
+          <TextareaGeneric v-model="form.codesText" :rows="5" :placeholder="$t('view.stock.printBarcode.scanPlaceholder')" />
+          <span class="scan-hint">{{ $t('view.stock.printBarcode.scanHint') }}</span>
         </div>
-        <div>
-          <span class="title-text">{{ $t('view.stock.product.mold') }}</span>
-          <InputTextGeneric v-model="form.mold" :trim="true" :bgInput="true" placeholder="EX: CN-2400XX" />
+        <div class="fields-row">
+          <StockSearchFields v-model="form" :fields="scanFields" :nonClearable="nonClearable" />
         </div>
       </template>
-
-      <div v-else-if="form.mode === 'wo'">
-        <span class="title-text">{{ $t('view.stock.product.wo') }}</span>
-        <InputTextGeneric v-model="form.woText" :trim="true" :bgInput="true" placeholder="EX: WO12345" />
-      </div>
-
-      <div v-else-if="form.mode === 'location'">
-        <span class="title-text">{{ $t('view.stock.product.locationFilterLabel') }}</span>
-        <MultiSelectGeneric
-          v-model="form.locationCodes"
-          :options="locationOptions"
-          optionLabel="label"
-          optionValue="value"
-          :placeholder="$t('view.stock.product.locationFilterLabel')"
-          :showClear="true"
-        />
-      </div>
-
-      <div v-else class="scan-row">
-        <span class="title-text">{{ $t('view.stock.printBarcode.scanLabel') }}</span>
-        <TextareaGeneric v-model="form.codesText" :rows="5" :placeholder="$t('view.stock.printBarcode.scanPlaceholder')" />
-        <span class="scan-hint">{{ $t('view.stock.printBarcode.scanHint') }}</span>
-      </div>
-
-      <div>
-        <span class="title-text">{{ $t('view.stock.product.pieceStatus') }}</span>
-        <DropdownGeneric
-          v-model="form.pieceStatus"
-          inputId="print-barcode-piece-status"
-          :ariaLabel="$t('view.stock.product.pieceStatus')"
-          :options="pieceStatusOptions"
-          optionLabel="description"
-          optionValue="value"
-        />
-      </div>
     </template>
 
     <template #actions-right>
@@ -81,84 +50,50 @@
 </template>
 
 <script>
-import { useStockLocationApiStore } from '@/stores/modules/api/stock/stock-location-api.js'
 import { warning } from '@/services/alert/sweetAlerts.js'
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 
 import SearchBarGeneric from '@/components/generic/SearchBarGeneric.vue'
 import ToggleGroupGeneric from '@/components/generic/ToggleGroupGeneric.vue'
-import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import TextareaGeneric from '@/components/generic/TextareaGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
-import MultiSelectGeneric from '@/components/prime-vue/MultiSelectGeneric.vue'
-import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
+import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
 
-const interfaceForm = {
-  mode: 'sku',
-  productNumber: '',
-  mold: '',
-  woText: '',
-  locationCodes: [],
-  codesText: '',
-  pieceStatus: 'IN_STOCK'
-}
+const createForm = () => createStockSearchForm({ mode: 'filter', codesText: '', pieceStatus: 'IN_STOCK' })
 
 export default {
   components: {
     SearchBarGeneric,
     ToggleGroupGeneric,
-    InputTextGeneric,
     TextareaGeneric,
     ButtonGeneric,
-    MultiSelectGeneric,
-    DropdownGeneric
+    StockSearchFields
   },
 
   emits: ['search', 'clear'],
 
-  setup() {
-    const locationStore = useStockLocationApiStore()
-    return { locationStore }
-  },
-
   data() {
     return {
-      form: { ...interfaceForm, locationCodes: [] }
+      form: createForm(),
+      filterFields: ['woText', 'productNumber', 'mold', 'locationCodes', 'pieceStatus'],
+      scanFields: ['pieceStatus'],
+      nonClearable: ['pieceStatus']
     }
   },
 
   computed: {
     modeOptions() {
       return [
-        { value: 'sku', label: this.$t('view.stock.printBarcode.modeSku') },
-        { value: 'wo', label: this.$t('view.stock.printBarcode.modeWo') },
-        { value: 'location', label: this.$t('view.stock.printBarcode.modeLocation') },
+        { value: 'filter', label: this.$t('view.stock.printBarcode.modeFilter') },
         { value: 'scan', label: this.$t('view.stock.printBarcode.modeScan') }
-      ]
-    },
-    locationOptions() {
-      return this.locationStore.all
-        .filter((item) => item.isActive)
-        .map((item) => ({ value: item.code, label: `${item.code} — ${item.nameTh}` }))
-    },
-    pieceStatusOptions() {
-      return [
-        { value: 'IN_STOCK', description: this.$t('view.stock.product.inStock') },
-        { value: 'RESERVED', description: this.$t('view.stock.product.reserved') },
-        { value: 'SOLD', description: this.$t('view.stock.product.sold') }
       ]
     },
     hasCondition() {
       const f = this.form
-      switch (f.mode) {
-        case 'sku':
-          return !!(f.productNumber || f.mold)
-        case 'wo':
-          return !!f.woText
-        case 'location':
-          return f.locationCodes.length > 0
-        default:
-          return !!String(f.codesText || '').trim()
+      if (f.mode === 'filter') {
+        return !!(f.woText || f.productNumber || f.mold || f.locationCodes?.length)
       }
+      return !!String(f.codesText || '').trim()
     }
   },
 
@@ -168,17 +103,13 @@ export default {
         warning(this.$t('view.stock.printBarcode.needInput'), this.$t('alert.alertTitle.warning'))
         return
       }
-      this.$emit('search', { ...this.form, locationCodes: [...this.form.locationCodes] })
+      this.$emit('search', { ...this.form, locationCodes: [...(this.form.locationCodes || [])] })
     },
 
     onClear() {
-      this.form = { ...interfaceForm, locationCodes: [] }
+      this.form = createForm()
       this.$emit('clear')
     }
-  },
-
-  async created() {
-    await this.locationStore.fetchAllForMap()
   }
 }
 </script>
@@ -186,8 +117,15 @@ export default {
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
 
+.mode-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+}
+
 .mode-row,
-.scan-row {
+.scan-row,
+.fields-row {
   grid-column: 1 / -1;
 }
 

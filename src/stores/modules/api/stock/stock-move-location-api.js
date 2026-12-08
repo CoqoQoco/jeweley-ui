@@ -3,6 +3,7 @@ import api from '@/axios/axios-helper.js'
 import { formatDate, formatDateTime, formatISOString } from '@/services/utils/dayjs.js'
 import { formatDecimal } from '@/services/utils/decimal.js'
 import { ExcelHelper } from '@/services/utils/excel-js.js'
+import { buildSearchParam } from '@/stores/modules/api/stock/product-api.js'
 
 export const useStockMoveLocationApiStore = defineStore('stockMoveLocationApi', {
   state: () => ({
@@ -17,7 +18,7 @@ export const useStockMoveLocationApiStore = defineStore('stockMoveLocationApi', 
         skip,
         sort,
         search: {
-          ...formValue,
+          ...buildSearchParam(formValue),
           lastMoveDateFrom: formValue.lastMoveDateFrom ? formatISOString(formValue.lastMoveDateFrom) : undefined,
           lastMoveDateTo: formValue.lastMoveDateTo ? formatISOString(formValue.lastMoveDateTo) : undefined
         }
@@ -27,6 +28,7 @@ export const useStockMoveLocationApiStore = defineStore('stockMoveLocationApi', 
       } else {
         this.dataSearch = { data: [], total: 0 }
       }
+      return res
     },
 
     async moveLocation({ stockNumbers, targetLocationCode, remark }) {
@@ -122,7 +124,7 @@ export const useStockMoveLocationApiStore = defineStore('stockMoveLocationApi', 
           skip: 0,
           sort: sort,
           search: {
-            ...formValue,
+            ...buildSearchParam(formValue),
             includeLastMovement: true,
             lastMoveDateFrom: formValue.lastMoveDateFrom ? formatISOString(formValue.lastMoveDateFrom) : undefined,
             lastMoveDateTo: formValue.lastMoveDateTo ? formatISOString(formValue.lastMoveDateTo) : undefined

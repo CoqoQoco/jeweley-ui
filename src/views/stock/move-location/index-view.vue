@@ -40,28 +40,16 @@ import moveLocationView from './modal/move-location-view.vue'
 import manualView from './modal/manual-view.vue'
 import historyView from './modal/history-view.vue'
 import { warning } from '@/services/alert/sweetAlerts.js'
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 
-const interfaceForm = {
-  stockNumber: null,
-  productNumber: null,
-  locationCodes: [],
-  stockNumberOrigin: null,
-  mold: null,
-  productNameEn: null,
-  productNameTh: null,
-  woText: null,
-  size: null,
-  productType: [],
-  gold: null,
-  goldSize: null,
-  hasCostDetail: null,
-  pieceStatus: null,
-  lastMoveFromLocations: [],
-  lastMoveBy: null,
-  lastMoveDateFrom: null,
-  lastMoveDateTo: null
-}
+const createForm = () =>
+  createStockSearchForm({
+    lastMoveFromLocations: [],
+    lastMoveBy: null,
+    lastMoveDateFrom: null,
+    lastMoveDateTo: null
+  })
 
 export default {
   name: 'MoveLocationIndexView',
@@ -81,9 +69,9 @@ export default {
 
   data() {
     return {
-      form: { ...interfaceForm },
-      search: { ...interfaceForm },
-      formExport: { ...interfaceForm },
+      form: createForm(),
+      search: createForm(),
+      formExport: createForm(),
       selectedItems: [],
       isShowMove: false,
       isShowManual: false,
@@ -98,8 +86,8 @@ export default {
     },
 
     onClearFilter() {
-      this.form = { ...interfaceForm }
-      this.search = { ...interfaceForm }
+      this.form = createForm()
+      this.search = createForm()
       this.selectedItems = []
     },
 

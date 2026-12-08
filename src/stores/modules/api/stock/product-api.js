@@ -15,12 +15,16 @@ import { getPieceQty, getPieceQtyReserved, getPieceQtyAvailable } from '@/servic
 // ใช้ร่วมกันระหว่าง fetchDataSearch และ fetchDataSearchReceiptExport
 // materials/materialMatchAll/priceMin/priceMax เป็น filter ใหม่ของ StockProduct/List (ดู jeweley-ui plan)
 export const buildSearchParam = (formValue) => {
-  const { materialMatch, ...rest } = formValue
+  const { materialMatch, woTextExact, ...raw } = formValue
+  const rest = Object.fromEntries(
+    Object.entries(raw).map(([key, val]) => [key, typeof val === 'string' ? val.trim() : val])
+  )
   const materials = formValue.materials?.length ? formValue.materials : undefined
   const isBlank = (val) => val === null || val === undefined || val === ''
 
   return {
     ...rest,
+    woTextExact: rest.woText ? woTextExact : undefined,
     locationCodes: formValue.locationCodes?.length ? formValue.locationCodes : undefined,
     materials,
     materialMatchAll: materials ? materialMatch !== 'any' : undefined,

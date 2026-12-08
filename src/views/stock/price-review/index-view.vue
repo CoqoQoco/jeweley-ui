@@ -194,7 +194,8 @@ import dataTablePaging from '@/composables/useDataTablePaging.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { ExcelHelper } from '@/services/utils/excel-js.js'
 import { formatDateTime } from '@/services/utils/dayjs.js'
-import { success } from '@/services/alert/sweetAlerts.js'
+import { success, warning } from '@/services/alert/sweetAlerts.js'
+import { shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 import { hasQuickPriceAccess } from '@/services/permission/quick-price-access.js'
 import { formatReasons, formatPriceNumber } from '@/services/helper/price-check/price-check.js'
 import {
@@ -370,6 +371,9 @@ export default {
         this.items = res.data || []
         this.total = res.total || 0
         this.selected = []
+        if (shouldShowWoExactHint(this.stockFilter, res)) {
+          warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+        }
       }
     },
 

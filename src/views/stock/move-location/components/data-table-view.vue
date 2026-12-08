@@ -64,6 +64,8 @@ import { formatDecimal } from '@/services/utils/decimal.js'
 import { getPieceQtyAvailable } from '@/services/utils/stock-piece-qty.js'
 import { formatWoText } from '@/views/stock/price-review/price-review-helpers.js'
 
+import { warning } from '@/services/alert/sweetAlerts.js'
+import { shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 import { useStockMoveLocationApiStore } from '@/stores/modules/api/stock/stock-move-location-api.js'
 
 export default {
@@ -155,12 +157,15 @@ export default {
     },
 
     async fetchData() {
-      await this.moveStore.fetchDataSearch({
+      const res = await this.moveStore.fetchDataSearch({
         take: this.take,
         skip: this.skip,
         sort: this.sort,
         formValue: this.modelForm
       })
+      if (shouldShowWoExactHint(this.modelForm, res)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
     }
   }
 }

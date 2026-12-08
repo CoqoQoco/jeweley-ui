@@ -1,3 +1,4 @@
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 import { formatReasons } from '@/services/helper/price-check/price-check.js'
 
 export const REASON_CODES = ['COST_RATIO', 'TYPE_CEILING', 'PREVIOUS_PRICE', 'SAME_WO', 'SAME_DESIGN']
@@ -11,28 +12,7 @@ export const REVIEW_STATUSES = ['PENDING', 'ACKED', 'ALL']
 export const ACK_NOTE_MAX = 500
 
 // ค่าเริ่มต้นของตัวกรองสต็อก (ชุดเดียวกับหน้า stock-product-list)
-export const createStockFilter = () => ({
-  receiptType: null,
-  stockNumberOriginal: null,
-  stockNumber: null,
-  mold: null,
-  productNumber: null,
-  productNameEn: null,
-  productNameTh: null,
-  woText: null,
-  size: null,
-  productType: [],
-  gold: null,
-  goldSize: null,
-  hasCostDetail: null,
-  pieceStatus: null,
-  priceStatus: null,
-  locationCodes: [],
-  materials: [],
-  materialMatch: 'all',
-  priceMin: null,
-  priceMax: null
-})
+export const createStockFilter = () => createStockSearchForm()
 
 // ตัวกรองหน้าจอ → search ของ StockProduct/PriceOutlierList (ค่าว่างไม่ส่ง)
 // filter = ผลของ buildSearchParam(stockFilter) — ออบเจ็กต์เดียวกับที่หน้า stock-product-list ส่งไป StockProduct/List

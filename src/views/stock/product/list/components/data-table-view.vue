@@ -156,6 +156,8 @@ import { usrStockProductApiStore } from '@/stores/modules/api/stock/product-api.
 import { useStockBalanceApiStore } from '@/stores/modules/api/stock/stock-balance-api.js'
 import { useStockLocationApiStore } from '@/stores/modules/api/stock/stock-location-api.js'
 
+import { warning } from '@/services/alert/sweetAlerts.js'
+import { shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
 import dataExpand from './data-expand-view.vue'
 import update from '../modal/update-view.vue'
 
@@ -450,7 +452,7 @@ export default {
     },
 
     async fetchData() {
-      await this.productStore.fetchDataSearch({
+      const res = await this.productStore.fetchDataSearch({
         skip: this.skip,
         take: this.take,
         sort: this.sort,
@@ -458,6 +460,9 @@ export default {
         // โหมดอ่านแท็กยิงซ้ำระหว่างอ่าน — ไม่บังจอด้วย loading overlay
         skipLoading: !!this.form.pieces
       })
+      if (shouldShowWoExactHint(this.form, res)) {
+        warning(this.$t('view.stock.printBarcode.woNotFoundHint'), this.$t('alert.alertTitle.warning'))
+      }
       await this.mergeBalanceIntoItems()
     },
 

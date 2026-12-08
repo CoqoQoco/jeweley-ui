@@ -64,6 +64,7 @@ import dataTable from './components/data-table-view.vue'
 import ReaderBar from '../../rfid-basket/components/reader-bar.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 
+import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 import { useStockRfidApiStore } from '@/stores/modules/api/stock/rfid-api.js'
 import { useTrayReader } from '@/composables/useTrayReader.js'
@@ -76,36 +77,6 @@ import {
 } from '../../rfid-basket/rfid-basket-logic.js'
 import { CHECK_BACKOFF_MS, epcsOutsideBackoff } from '../../rfid-bind/rfid-bind-logic.js'
 import { MAX_TAG_PIECES, piecesFromEntries, piecesSignature, summarizeTagReads } from './stock-tag-logic.js'
-
-const interfaceForm = {
-  //receiptDateStart: new Date(new Date().setDate(new Date().getDate())),
-  //receiptDateEnd: new Date(),
-  receiptType: null,
-  stockNumberOriginal: null,
-
-  stockNumber: null,
-  mold: null,
-
-  productNumber: null,
-  productNameEn: null,
-  productNameTh: null,
-
-  woText: null,
-  size: null,
-
-  productType: [],
-  gold: null,
-  goldSize: null,
-  hasCostDetail: null,
-  pieceStatus: null,
-  priceStatus: null,
-  locationCodes: [],
-  materials: [],
-  materialMatch: 'all',
-  priceMin: null,
-  priceMax: null,
-  tagStatus: null
-}
 
 export default {
   name: 'ReportGr',
@@ -152,8 +123,8 @@ export default {
     return {
       isLoading: false,
       isExport: false,
-      form: { ...interfaceForm },
-      formExport: { ...interfaceForm },
+      form: createStockSearchForm(),
+      formExport: createStockSearchForm(),
       search: {},
       tagMode: false,
       tagEntries: []
@@ -168,7 +139,7 @@ export default {
     },
 
     onClearFilter() {
-      this.form = { ...interfaceForm }
+      this.form = createStockSearchForm()
     },
 
     enterTagMode() {
