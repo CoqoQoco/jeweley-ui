@@ -563,6 +563,7 @@ export default {
     errorGoldRequired: 'กรุณาเลือกประเภททอง',
     errorGoldSizeRequired: 'กรุณาเลือกเปอร์เซ็นทอง',
     errorMissingWoRows: 'แถวที่ {rows} ยังไม่ได้เลือก WO',
+    warnWoLoadFailed: 'ไม่สามารถโหลดแผนผลิตเดิมได้: {wo} — กรุณาเลือก WO ใหม่ในแถวนั้นก่อนบันทึก',
     warnZeroQtyRows: 'แถวที่ {rows} ไม่ระบุจำนวนชิ้น (อะไหล่) — ยืนยันบันทึก?',
     validationTitle: 'กรุณาตรวจสอบข้อมูล',
 

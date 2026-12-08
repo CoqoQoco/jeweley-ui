@@ -6,6 +6,7 @@
     "invoice-money.spec.js",
     "invoice-tax-vat.spec.js",
     "plan-gold-return-weight.spec.js",
+    "plan-gold-tracking-edit.spec.js",
     "plan-update-process-editable.spec.js",
     "production/plan-gem-return.spec.js",
     "receipt-gem-inbound-plan-link.spec.js",

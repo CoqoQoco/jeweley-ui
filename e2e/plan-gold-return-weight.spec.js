@@ -85,3 +85,39 @@ test('แถวจำนวนชิ้น 0 (อะไหล่) น้ำห�
 
   api.assertNoLeak()
 })
+
+test('แถว WO ที่พิมพ์แต่ไม่ได้เลือกจากรายการ → บันทึกไม่ได้ ขึ้นเลขแถว และไม่ยิง CreateGoldCost', async ({ page }) => {
+  const api = await installApiMocks(page, {
+    'Master/MasterGold': [{ code: 'YG', description: 'ทองเหลือง E2E' }],
+    'Master/MasterGoldSize': [{ code: '90', description: '90%' }],
+    'ProductionPlan/ProductionPlanSearchByProductionPlanId': { data: [WO], total: 1 },
+    'ProductionPlanCost/CreateGoldCost': { success: true }
+  })
+  await seedAuth(page, { permissions: ['dashboard', 'production:create'] })
+  await page.goto('/plan-gold-order')
+
+  await page.locator('#gold-book-no').fill('1')
+  await page.locator('#gold-no').fill('1')
+  await page.locator('#gold-cost').fill('100')
+  await page.locator('#gold-receipt').fill('E2E')
+
+  await page.locator('#gold-type').click()
+  await page.getByRole('option', { name: 'ทองเหลือง E2E' }).click()
+  await page.locator('#gold-size').click()
+  await page.getByRole('option', { name: '90%' }).click()
+
+  await page.getByRole('button', { name: 'เพิ่ม' }).click()
+  const row = page.locator('.p-datatable-tbody tr').first()
+  await row.locator('.p-autocomplete-input').fill('WO99-001')
+  await row.locator('input[type="number"]').nth(0).fill('1')
+  await row.locator('input[type="number"]').nth(1).fill('0.15')
+
+  await page.locator('form button[type="submit"]').click()
+  await expect(page.locator('.swal2-html-container')).toContainText('แถวที่ 1 ยังไม่ได้เลือก WO')
+  await page.locator('.swal2-confirm').click()
+
+  await expect(row.locator('.p-autocomplete.cell-invalid')).toHaveCount(1)
+  await expect(row.locator('.p-autocomplete-input')).toBeFocused()
+  expect(api.callsTo('ProductionPlanCost/CreateGoldCost')).toHaveLength(0)
+  api.assertNoLeak()
+})

@@ -48,6 +48,7 @@
             optionLabel="woText"
             :aria-label="$t('view.production.planGold.colWoBody')"
             :placeholder="$t('view.production.planGold.placeholderWoBody')"
+            :customClass="isInvalid(data) ? 'cell-invalid' : ''"
             :forceSelection="true"
             :minLength="2"
             @complete="onSearchProductionPlanId"
@@ -118,6 +119,7 @@
 import api from '@/axios/axios-helper.js'
 import { fmt2 } from '@/services/utils/gold-loss-tang-calc.js'
 import { toNullableNumber } from '@/services/utils/decimal.js'
+import { hasSelectedPlan } from '@/services/utils/gold-slip-rows.js'
 import { GOLD_SLIP_SELECTABLE_STATUSES } from '@/constants/production-plan-status.js'
 
 // Local components
@@ -153,6 +155,10 @@ export default {
     items: {
       type: Array,
       default: () => []
+    },
+    invalidRowIds: {
+      type: Array,
+      default: () => []
     }
   },
 
@@ -173,6 +179,9 @@ export default {
   methods: {
     fmt2(val) {
       return fmt2(val)
+    },
+    isInvalid(row) {
+      return this.invalidRowIds.includes(row.id) && !hasSelectedPlan(row)
     },
     toNum(val) {
       return toNullableNumber(val)

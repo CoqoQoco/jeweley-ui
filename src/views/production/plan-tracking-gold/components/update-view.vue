@@ -15,7 +15,7 @@
               mode="edit"
             />
             <MeltSection v-model="form" />
-            <CastSection v-model="form" />
+            <CastSection v-model="form" :invalidRowIds="invalidRowIds" />
           </div>
         </form>
       </template>
@@ -34,6 +34,7 @@ import { defineAsyncComponent } from 'vue'
 import api from '@/axios/axios-helper.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { success, warning } from '@/services/alert/sweetAlerts.js'
+import { hasSelectedPlan, findMissingPlanRows, focusFirstInvalidWo } from '@/services/utils/gold-slip-rows.js'
 import { formatISOString } from '@/services/utils/dayjs'
 
 // Local components
@@ -123,6 +124,7 @@ export default {
   data() {
     return {
       autoId: 0,
+      invalidRowIds: [],
 
       form: {
         ...interfaceForm
@@ -183,6 +185,8 @@ export default {
         items: []
       }
       // per-item recovery: one failed lookup must not blank the whole slip
+      const lostWo = []
+      const lostIds = []
       this.form.items = await Promise.all(
         (value.items ?? []).map(async (x) => {
           let res = null
@@ -191,15 +195,27 @@ export default {
           } catch {
             res = null
           }
+          const rowId = ++this.autoId
+          if (!res) {
+            lostWo.push(x.productionPlanId)
+            lostIds.push(rowId)
+          }
           return {
-            id: ++this.autoId,
-            productionPlan: { ...(res ?? {}) },
+            id: rowId,
+            productionPlan: res ? { ...res } : null,
             returnWeight: x.returnWeight,
             returnQTY: x.returnQTY,
             remark: x.remark
           }
         })
       )
+      this.invalidRowIds = lostIds
+      if (lostWo.length > 0) {
+        warning(
+          this.$t('view.production.planGold.warnWoLoadFailed', { wo: lostWo.join(', ') }),
+          this.$t('view.production.planGold.validationTitle')
+        )
+      }
     }
   },
 
@@ -207,12 +223,13 @@ export default {
     closeModal() {
       this.form = { ...interfaceForm }
       this.errors = { ...interfaceErrors }
+      this.invalidRowIds = []
       this.$emit('closeModal')
     },
     onSubmit() {
       if (this.validateForm()) {
         const zeroQtyRows = (this.form.items || [])
-          .map((item, index) => (item.productionPlan && !Number(item.returnQTY) ? index + 1 : null))
+          .map((item, index) => (hasSelectedPlan(item) && !Number(item.returnQTY) ? index + 1 : null))
           .filter((rowNo) => rowNo !== null)
         const zeroQtyWarning =
           zeroQtyRows.length > 0
@@ -244,9 +261,11 @@ export default {
         messages.push(errors.goldSize)
       }
 
+      const missingRows = findMissingPlanRows(this.form.items)
       const missingWoRows = (this.form.items || [])
-        .map((item, index) => (!item.productionPlan ? index + 1 : null))
+        .map((item, index) => (!hasSelectedPlan(item) ? index + 1 : null))
         .filter((rowNo) => rowNo !== null)
+      this.invalidRowIds = missingRows.map((x) => x.id)
 
       if (missingWoRows.length > 0) {
         messages.push(
@@ -259,7 +278,8 @@ export default {
       if (messages.length > 0) {
         warning(
           messages.map((m) => `• ${m}`).join('<br/>'),
-          this.$t('view.production.planGold.validationTitle')
+          this.$t('view.production.planGold.validationTitle'),
+          () => focusFirstInvalidWo()
         )
         return false
       }
@@ -269,7 +289,7 @@ export default {
 
     async submit() {
       const items = this.form.items
-        .filter((x) => x.productionPlan)
+        .filter((x) => hasSelectedPlan(x))
         .map((x) => ({
           ...x,
           returnQTY: Number(x.returnQTY) || 0,

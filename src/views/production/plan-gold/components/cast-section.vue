@@ -51,7 +51,7 @@
       </div>
     </SectionCardGeneric>
 
-    <BodyReturnTable :items="modelValue.items" @update:items="update('items', $event)" />
+    <BodyReturnTable :items="modelValue.items" :invalidRowIds="invalidRowIds" @update:items="update('items', $event)" />
 
     <BalancePanel :title="$t('view.production.planGold.balanceCastTitle')" :balance="castBalance" @apply="applyCastBalance" />
   </SectionCardGeneric>
@@ -87,6 +87,10 @@ export default {
     modelValue: {
       type: Object,
       required: true
+    },
+    invalidRowIds: {
+      type: Array,
+      default: () => []
     }
   },
 
