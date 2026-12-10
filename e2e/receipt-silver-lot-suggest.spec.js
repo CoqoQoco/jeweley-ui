@@ -24,8 +24,8 @@ const lot = (stockNumber, extra = {}) => ({
 
 const MASTERS = {
   'Master/MasterGold': [
-    { code: 'SV', description: 'Silver' },
-    { code: 'YG', description: 'Yellow Gold' }
+    { code: 'SV', nameEn: 'Silver', description: 'Silver' },
+    { code: 'YG', nameEn: 'Yellow Gold', description: 'Yellow Gold' }
   ],
   'Master/MasterGoldSize': [],
   'Master/MasterGem': [],
@@ -211,12 +211,13 @@ const planStock = (extra = {}) => ({
   ...extra
 })
 
-async function openPlan(page, { lots, stocks = [planStock()] }) {
+async function openPlan(page, { lots, stocks = [planStock()], plan = {} }) {
   const api = await installApiMocks(page, {
     ...MASTERS,
     'StockLocation/List': { data: [{ code: 'MAIN', nameTh: 'หลัก', isActive: true }] },
     'ReceiptProduction/GetPlan': {
       gold: 'SV',
+      qtyRunning: 0,
       wo: 'WO1',
       woNumber: 1,
       receiptNumber: 'RC1',
@@ -224,7 +225,8 @@ async function openPlan(page, { lots, stocks = [planStock()] }) {
       mold: 'M1',
       breakDown: [],
       gems: [],
-      stocks
+      stocks,
+      ...plan
     },
     'ReceiptLot/SuggestByProduct': (_req, { body }) =>
       body.productNumbers.map((productNumber) => ({ productNumber, lots })),
@@ -363,6 +365,77 @@ test.describe('แนะนำล็อตเงินเดิมตอนร�
     await expect(page.getByText('ขนาด/แป้น/ก้านต่างหูไม่ตรงกับแถวนี้')).toBeVisible()
     await page.getByRole('button', { name: 'เติมเข้าล็อตนี้' }).click()
     await expect(page.locator('.topup-badge').first()).toContainText('DK20S001')
+    api.assertNoLeak()
+  })
+})
+
+test.describe('แผนเก่าที่ไม่ระบุโลหะ (งานผลิต)', () => {
+  test('เลือกโลหะ = เงิน -> ใส่จำนวน > 1 ได้ ตัด suffix รหัส และ payload มี productionType', async ({ page }) => {
+    const api = await openPlan(page, {
+      lots: [],
+      plan: { gold: null },
+      stocks: [planStock({ productNumber: 'RG-100-3' })]
+    })
+    await expect(page.getByText('แผนนี้ยังไม่ระบุโลหะ')).toBeVisible()
+    await page.locator('.production-item .p-dropdown').click()
+    await page.getByRole('option', { name: 'Silver', exact: true }).click()
+
+    const productInput = page.locator('tbody tr').first().locator('input[type=text]').first()
+    await expect(productInput).toHaveValue('RG-100')
+
+    await page.locator('.production-item .p-dropdown').click()
+    await page.getByRole('option', { name: 'Yellow Gold', exact: true }).click()
+    await expect(productInput).toHaveValue('RG-100-3')
+
+    await page.locator('.production-item .p-dropdown').click()
+    await page.getByRole('option', { name: 'Silver', exact: true }).click()
+    await expect(productInput).toHaveValue('RG-100')
+
+    await selectFirstRow(page)
+    await page.locator('.p-row-toggler').first().click()
+    await page.locator('input[type=number]:not([step=any])').first().fill('10')
+
+    const stock = await confirmProduction(page, api)
+    expect(stock.qty).toBe(10)
+    expect(stock.productNumber).toBe('RG-100')
+    expect(api.callsTo('ReceiptProduction/Confirm').at(-1).body.productionType).toBe('Silver')
+    api.assertNoLeak()
+  })
+})
+
+test.describe('สลับโลหะหลังเติมล็อตอัตโนมัติ (งานผลิต)', () => {
+  test('เงิน (เติมล็อตอัตโนมัติ) -> ทอง -> คืนรหัสเดิม และไม่มี top-up', async ({ page }) => {
+    const api = await openPlan(page, {
+      lots: [lot('DK20S001', { productNumber: 'RG-100', size: '52' })],
+      plan: { gold: null },
+      stocks: [planStock({ productNumber: 'RG-100-3' })]
+    })
+    const productInput = page.locator('tbody tr').first().locator('input[type=text]').first()
+    await page.locator('.production-item .p-dropdown').click()
+    await page.getByRole('option', { name: 'Silver', exact: true }).click()
+    await expect(productInput).toHaveValue('RG-100')
+    await expect(page.locator('.topup-badge')).toContainText('DK20S001')
+
+    await page.locator('.production-item .p-dropdown').click()
+    await page.getByRole('option', { name: 'Yellow Gold', exact: true }).click()
+    await expect(productInput).toHaveValue('RG-100-3')
+    await expect(page.locator('.topup-badge')).toHaveCount(0)
+    api.assertNoLeak()
+  })
+})
+
+test.describe('บังคับเลือกโลหะ (งานผลิต แผนไม่ระบุโลหะ)', () => {
+  test('บันทึกโดยไม่เลือกโลหะ -> ขึ้น error ใต้ช่อง ไม่ยิง Confirm และหายเมื่อเลือก', async ({ page }) => {
+    const api = await openPlan(page, { lots: [], plan: { gold: null } })
+    await selectFirstRow(page)
+    await page.getByRole('button', { name: 'บันทึกเข้าคลัง' }).click()
+    await page.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'กรุณาเลือกโลหะ' })).toBeVisible()
+    expect(api.callsTo('ReceiptProduction/Confirm')).toHaveLength(0)
+
+    await page.locator('.production-item .p-dropdown').click()
+    await page.getByRole('option', { name: 'Silver', exact: true }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'กรุณาเลือกโลหะ' })).toHaveCount(0)
     api.assertNoLeak()
   })
 })

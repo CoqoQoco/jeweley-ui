@@ -29,7 +29,7 @@
           v-model="slotProps.data.qty"
           :required="isRequiredField(slotProps.data)"
         />
-        <small v-if="qtyWarning" class="text-danger">{{ qtyWarning }}</small>
+        <small v-if="qtyWarning" class="text-danger d-block text-wrap text-break">{{ qtyWarning }}</small>
       </div>
 
       <div>
@@ -166,6 +166,10 @@ export default {
       type: Boolean,
       default: false
     },
+    needsMetalSelect: {
+      type: Boolean,
+      default: false
+    },
     locationOptions: {
       type: Array,
       default: () => []
@@ -192,7 +196,7 @@ export default {
         isSilver: this.isSilverPlan,
         qty: this.slotProps.data.qty
       })
-      if (error === 'goldQty') return this.$t('view.receiptStock.product.receiptLot.goldQtyWarn')
+      if (error === 'goldQty') return this.$t(`view.receiptStock.product.receiptLot.${this.needsMetalSelect ? 'goldQtyWarnProduction' : 'goldQtyWarnPlain'}`)
       if (error === 'silverQty') return this.$t('view.receiptStock.product.receiptLot.silverQtyWarn')
       return ''
     }

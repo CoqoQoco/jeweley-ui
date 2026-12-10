@@ -14,6 +14,7 @@
           :masterStud="masterStud"
           :requiredStud="requiredStud"
           :isSilverPlan="isSilverPlan"
+          :needsMetalSelect="needsMetalSelect"
           :getBgColor="getBgColor"
           :isRequiredField="isRequiredField"
           :locationOptions="locationOptions"
@@ -132,6 +133,10 @@ export default {
       required: true
     },
     isSilverPlan: {
+      type: Boolean,
+      default: false
+    },
+    needsMetalSelect: {
       type: Boolean,
       default: false
     },

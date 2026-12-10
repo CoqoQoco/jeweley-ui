@@ -13,6 +13,11 @@ export function isSilverPlanData(plan) {
 
 export const SILVER_PRODUCTION_TYPE = 'SV'
 
+// ใบทองต่อท้ายเลขผลิตด้วย -{running} — เมื่อเปลี่ยนเป็นงานเงิน (1 รหัส = ล็อต) ต้องตัดส่วนนี้ออก
+export function stripGoldRunningSuffix(productNumber) {
+  return String(productNumber ?? '').replace(/-\d+$/, '')
+}
+
 export function hasSilverMaterial(materials) {
   return Array.isArray(materials) && materials.some((m) => String(m?.type ?? '').trim().toUpperCase() === 'SILVER')
 }

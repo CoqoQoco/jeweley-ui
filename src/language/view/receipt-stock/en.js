@@ -384,9 +384,14 @@ export default {
       reasonMetal: 'Metal type mismatch (gold/silver). Please create a new number',
       goldDuplicateWarn: 'This production number already exists in stock. Receiving will be a duplicate receipt',
       goldQtyWarn: 'Gold: 1 code = 1 piece. Please add a new row (for silver items, set gold color = Silver)',
+      goldQtyWarnProduction: 'Gold: 1 code = 1 piece · for silver, set metal = Silver at the header',
+      goldQtyWarnPlain: 'Gold: 1 code = 1 piece. Please add a new row',
+      metalSelectPlaceholder: 'Select metal',
       silverQtyWarn: 'Silver quantity must be a whole number of 1 or more',
       qtyInvalidTitle: 'Invalid quantity',
-      qtyRequired: 'Please enter the quantity'
+      qtyRequired: 'Please enter the quantity',
+      metalSelectHint: 'This plan has no metal set. Please select one before receiving',
+      metalSelectRequired: 'Please select the metal of this plan before receiving'
     },
     productionReceiptList: {
       title: 'Receive Production Goods',

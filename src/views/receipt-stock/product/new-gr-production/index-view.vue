@@ -1,6 +1,17 @@
 <template>
   <div class="app-container">
-    <headerView :model="data" :modelHeader="header" :modelGem="gems" @onFetch="onFetch" />
+    <headerView
+      ref="header"
+      :model="data"
+      :modelHeader="header"
+      :modelGem="gems"
+      :showMetalSelect="needsMetalSelect"
+      :selectedMetal="selectedProductionType"
+      :metalError="metalError"
+      :masterGold="masterGold"
+      @update:selectedMetal="onSelectMetal"
+      @onFetch="onFetch"
+    />
 
     <div class="form-col-container mt-2">
       <form @submit.prevent="onSubmit">
@@ -22,6 +33,8 @@
           :masterGem="masterGem"
           :requiredStud="requiredStud"
           :isOnDraft="isOnDraft"
+          :isSilverPlan="isSilverPlan"
+          :needsMetalSelect="needsMetalSelect"
           :data="data"
           @searchProductName="onSearchProductName"
           @selectImage="onSelectImage"
@@ -118,7 +131,7 @@ import modalBarcodePrint from './modal/barcode-print-view.vue'
 import modalSearchProductName from './modal/search-product-name-view.vue'
 import modalEditAllMaterials from './modal/edit-all-materials-view.vue'
 import modalAdjustBreakdown from './modal/adjust-breakdown-view.vue'
-import { isSilverPlanData, validateReceiptQty } from '@/services/helper/receipt-lot/receipt-lot.js'
+import { isSilverMetal, stripGoldRunningSuffix, validateReceiptQty } from '@/services/helper/receipt-lot/receipt-lot.js'
 import { isGoldOrSilverMaterial } from './gold-barcode-text.js'
 import { buildMaterialBarcodeText } from './material-barcode-text.js'
 
@@ -165,8 +178,11 @@ export default {
   },
 
   computed: {
+    needsMetalSelect() {
+      return !!this.data?.wo && !this.data.gold && !(this.data.qtyRunning > 0)
+    },
     isSilverPlan() {
-      return isSilverPlanData(this.data)
+      return isSilverMetal(this.data?.gold || this.selectedProductionType)
     },
     masterGold() {
       return this.masterStore.gold
@@ -334,6 +350,9 @@ export default {
   data() {
     return {
       isOnDraft: false,
+      selectedProductionType: '',
+      goldProductNumbers: {},
+      metalError: '',
 
       isShow: { ...interfaceIsShow },
       stockUpdate: {},
@@ -398,6 +417,12 @@ export default {
       let duplicateProductNumbers = []
       let qtyErrorKey = null
 
+      if (this.needsMetalSelect && !this.selectedProductionType) {
+        this.metalError = this.$t('view.receiptStock.product.receiptLot.metalSelectRequired')
+        swAlert.warning(this.metalError, '', () => this.$refs.header?.focusMetal())
+        return false
+      }
+
       for (const item of formValue) {
         const formItem = this.form.find((f) => f.stockReceiptNumber === item.stockReceiptNumber)
 
@@ -443,7 +468,7 @@ export default {
 
       if (!isValid) {
         if (qtyErrorKey) {
-          const msgKey = qtyErrorKey === 'goldQty' ? 'goldQtyWarn' : 'silverQtyWarn'
+          const msgKey = qtyErrorKey === 'goldQty' ? (this.needsMetalSelect ? 'goldQtyWarnProduction' : 'goldQtyWarnPlain') : 'silverQtyWarn'
           swAlert.warning(
             this.$t(`view.receiptStock.product.receiptLot.${msgKey}`),
             this.$t('view.receiptStock.product.receiptLot.qtyInvalidTitle')
@@ -783,6 +808,7 @@ export default {
         receiptNumber: this.data.receiptNumber,
         Stocks: stocksWithMaterials
       }
+      if (this.needsMetalSelect) formValue.productionType = this.selectedProductionType
 
       if (!(await this.checkPrices(confirm))) return
 
@@ -818,6 +844,38 @@ export default {
           })
         }
       })
+    },
+
+    onSelectMetal(value) {
+      this.selectedProductionType = value || ''
+      if (value) this.metalError = ''
+      const isSilver = this.isSilverPlan
+      this.form.forEach((row) => {
+        if (row.isReceipt || (row.topUpStockNumber && !row.suggestAuto)) return
+        const key = row.stockReceiptNumber
+        if (isSilver) {
+          if (!(key in this.goldProductNumbers)) {
+            this.goldProductNumbers[key] = {
+              productNumber: row.productNumber,
+              typeBarcodes: row.materials.map((m) => m.typeBarcode)
+            }
+          }
+          row.productNumber = stripGoldRunningSuffix(this.goldProductNumbers[key].productNumber)
+          row.materials.forEach((m) => {
+            if (isGoldOrSilverMaterial(m)) m.typeBarcode = this.getBarcode(m)
+          })
+        } else if (key in this.goldProductNumbers) {
+          const saved = this.goldProductNumbers[key]
+          row.productNumber = saved.productNumber
+          row.materials.forEach((m, idx) => {
+            if (idx in saved.typeBarcodes) m.typeBarcode = saved.typeBarcodes[idx]
+          })
+          delete this.goldProductNumbers[key]
+        }
+      })
+      this.formBarcode.type = isSilver ? 'silver' : 'gem'
+      this.updateFormBarcodeAll()
+      this.runSuggest()
     },
 
     onFetch() {
@@ -951,6 +1009,8 @@ export default {
       })
 
       if (response) {
+        this.selectedProductionType = ''
+        this.goldProductNumbers = {}
         this.res = [...response.stocks]
         await this.fetchData(true)
 

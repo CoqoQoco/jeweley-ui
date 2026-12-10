@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import {
   isSilverMetal,
+  stripGoldRunningSuffix,
   isSilverPlanData,
   hasSilverMaterial,
   resolveProductionType,
@@ -223,5 +224,19 @@ describe('size matching for auto-pick', () => {
   it('does not auto-pick when the product has lots of different sizes', () => {
     expect(pick([lot('50', { stockNumber: 'X' }), lot('52')], { rowSize: '52' })).toBeNull()
     expect(pick([lot('#52', { stockNumber: 'X', status: 'SOLD' }), lot('52')], { rowSize: '52' })?.stockNumber).toBe('A')
+  })
+})
+
+describe('stripGoldRunningSuffix', () => {
+  it('strips trailing -digits only', () => {
+    expect(stripGoldRunningSuffix('RG-100-3')).toBe('RG-100')
+    expect(stripGoldRunningSuffix('RG100-12')).toBe('RG100')
+  })
+
+  it('keeps numbers without a numeric running suffix', () => {
+    expect(stripGoldRunningSuffix('RG-100A')).toBe('RG-100A')
+    expect(stripGoldRunningSuffix('RG100')).toBe('RG100')
+    expect(stripGoldRunningSuffix('')).toBe('')
+    expect(stripGoldRunningSuffix(null)).toBe('')
   })
 })

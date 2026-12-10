@@ -60,7 +60,27 @@
             </div>
 
             <div class="detail-row">
-              <div class="detail-item">
+              <div v-if="showMetalSelect && !item.gold" ref="metalField" class="detail-item">
+                <FormFieldGeneric
+                  :label="$t('view.receiptStock.product.grProduction.goldColorLabel')"
+                  :required="true"
+                  :error="metalError"
+                >
+                  <DropdownGeneric
+                    :modelValue="selectedMetal"
+                    :options="masterGold"
+                    optionLabel="description"
+                    optionValue="nameEn"
+                    class="w-full"
+                    :placeholder="$t('view.receiptStock.product.receiptLot.metalSelectPlaceholder')"
+                    @update:modelValue="$emit('update:selectedMetal', $event)"
+                  />
+                </FormFieldGeneric>
+                <span v-if="!selectedMetal" class="detail-label mt-1">
+                  {{ $t('view.receiptStock.product.receiptLot.metalSelectHint') }}
+                </span>
+              </div>
+              <div v-else class="detail-item">
                 <span class="detail-label">{{ $t('view.receiptStock.product.grProduction.goldColorLabel') }}</span>
                 <span class="detail-value">{{ item.gold || '-' }}</span>
               </div>
@@ -86,10 +106,13 @@
 
 <script>
 import { formatDate, formatDateTime } from '@/services/utils/dayjs'
+import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
+import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
 
 export default {
   name: 'production-header-view',
-  emits: ['onFetch'],
+  components: { DropdownGeneric, FormFieldGeneric },
+  emits: ['onFetch', 'update:selectedMetal'],
 
   props: {
     model: {
@@ -105,6 +128,22 @@ export default {
     modelGem: {
       type: Array,
       required: true,
+      default: () => []
+    },
+    showMetalSelect: {
+      type: Boolean,
+      default: false
+    },
+    metalError: {
+      type: String,
+      default: ''
+    },
+    selectedMetal: {
+      type: String,
+      default: ''
+    },
+    masterGold: {
+      type: Array,
       default: () => []
     }
   },
@@ -126,6 +165,12 @@ export default {
   },
 
   methods: {
+    focusMetal() {
+      const el = [].concat(this.$refs.metalField || [])[0]
+      if (!el) return
+      el.scrollIntoView({ block: 'center' })
+      el.querySelector('[role="combobox"]')?.focus()
+    },
     onFetch() {
       this.$emit('onFetch')
     },

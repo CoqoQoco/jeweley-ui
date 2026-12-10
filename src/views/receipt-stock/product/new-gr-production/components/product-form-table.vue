@@ -117,6 +117,7 @@
         :materialColumns="materialColumns"
         :requiredStud="requiredStud"
         :isSilverPlan="isSilverPlan"
+        :needsMetalSelect="needsMetalSelect"
         :getBgColor="getBgColor"
         :isRequiredField="isRequiredField"
         :breakdownData="data.breakDown || []"
@@ -154,7 +155,7 @@ import MoldDesignField from './fields/mold-design-field.vue'
 import ProductNameField from './fields/product-name-field.vue'
 import ProductExpansion from './product-expansion.vue'
 import TableFooter from './table-footer.vue'
-import { isSilverPlanData, normalizeProductNumber } from '@/services/helper/receipt-lot/receipt-lot.js'
+import { normalizeProductNumber } from '@/services/helper/receipt-lot/receipt-lot.js'
 import { isSuggestDismissed } from '../../components/lot-suggest-mixin.js'
 
 const imagePreview = defineAsyncComponent(() => import('@/components/prime-vue/ImagePreview.vue'))
@@ -217,6 +218,14 @@ export default {
       type: Array,
       default: () => []
     },
+    isSilverPlan: {
+      type: Boolean,
+      default: false
+    },
+    needsMetalSelect: {
+      type: Boolean,
+      default: false
+    },
     masterGold: {
       type: Array,
       default: () => []
@@ -262,12 +271,6 @@ export default {
     'adjustBreakdown',
     'productNumberChange'
   ],
-
-  computed: {
-    isSilverPlan() {
-      return isSilverPlanData(this.data)
-    }
-  },
 
   methods: {
     onFieldUpdate(row, field, value) {
