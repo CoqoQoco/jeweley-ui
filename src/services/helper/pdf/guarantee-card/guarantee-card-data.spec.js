@@ -10,6 +10,11 @@ describe('parseGuaranteeLogs mode', () => {
     const entries = parseGuaranteeLogs(logs)
     expect(entries.map((e) => e.mode)).toEqual(['a4', 'card'])
   })
+
+  it('log mode=card-pdf ต้องคง card-pdf ไม่ถูกแปลงเป็น a4', () => {
+    const logs = [{ paperType: 'guarantee-card', printedAt: '2026-01-01', data: JSON.stringify({ mode: 'card-pdf' }) }]
+    expect(parseGuaranteeLogs(logs)[0].mode).toBe('card-pdf')
+  })
 })
 
 describe('buildGuaranteeCardsFromItems goodsSpecify style', () => {

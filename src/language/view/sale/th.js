@@ -1530,7 +1530,6 @@ export const guaranteeCard = {
     goodsEdited: 'แก้เอง',
     goodsReset: 'คืนค่าตามรูปแบบ',
     outputLabel: 'รูปแบบการออกใบรับประกัน',
-    outputA4: 'PDF A4 (เดิม)',
     outputCard: 'เครื่องพิมพ์บัตร',
     printerLabel: 'เครื่องพิมพ์บัตร',
     printerPlaceholder: 'เลือกเครื่องพิมพ์บัตร',
@@ -1544,6 +1543,12 @@ export const guaranteeCard = {
     printBtn: 'พิมพ์บัตร',
     hint: 'พิมพ์ทีละใบลงเครื่องพิมพ์บัตร (1 การ์ด = 1 ใบ)',
     historyModeCard: 'บัตรพลาสติก',
+    outputCardPdf: 'PDF ขนาดบัตร (พิมพ์เอง)',
+    pdfHintIntro: 'ดาวน์โหลด PDF ขนาดบัตร แล้วพิมพ์เองจากหน้าต่างพิมพ์ของเครื่อง ตั้งค่าดังนี้',
+    pdfHintPrinter: 'เครื่องพิมพ์: Zebra ZC300',
+    pdfHintPaper: 'ขนาดกระดาษ: CR80 (85.6x54 มม.)',
+    pdfHintScale: 'มาตราส่วน: 100% (Actual size)',
+    pdfHintOrientation: 'แนวกระดาษ: แนวนอน',
     historyModeA4: 'PDF A4',
     printBtnCount: 'พิมพ์บัตร ({selected}/{total})',
     updateBridgeRequired: 'DK Print Bridge ที่เครื่องนี้เป็นเวอร์ชันเก่า พิมพ์บัตรไม่ได้ กรุณาอัปเดต DK Print Bridge เป็นเวอร์ชันล่าสุดครับ',
@@ -1557,6 +1562,7 @@ export const guaranteeCard = {
       error: 'เครื่องพิมพ์บัตรแจ้งข้อผิดพลาด กรุณาตรวจสอบเครื่อง ระบบยังไม่ได้บันทึกประวัติการออกใบรับประกันครับ'
     },
     success: 'ส่งพิมพ์บัตรรับประกัน {count} ใบแล้วครับ',
+    historyModeCardPdf: 'PDF ขนาดบัตร',
     partialFailed: 'บันทึกประวัติแล้ว พิมพ์บัตรสำเร็จ {done}/{total} ใบ แล้วหยุด: {message}',
     printFailedAfterLog: 'บันทึกประวัติแล้ว แต่ส่งพิมพ์บัตรไม่สำเร็จ: {message}'
   },
@@ -1565,7 +1571,6 @@ export const guaranteeCard = {
   invoiceNumber: 'เลขที่ Invoice',
   customer: 'ลูกค้า',
   itemsCount: 'จำนวนการ์ด',
-  hint: '1 การ์ด = 1 ชิ้นสินค้า พิมพ์ได้ 8 การ์ดต่อหน้ากระดาษ A4',
   copiesPerItem: 'สำเนาที่ {index}/{total}',
   signerTitle: 'ตำแหน่งผู้เซ็น',
   printThisCard: 'พิมพ์การ์ดนี้',
@@ -1603,6 +1608,19 @@ export const guaranteeCard = {
 }
 
 export const certificate = {
+  brand: {
+    title: 'ตราสินค้าบนใบรับประกัน',
+    modeDk: 'ดวงแก้ว (ค่าเริ่มต้น)',
+    modeCustomer: 'ตราสินค้าลูกค้า',
+    companyName: 'ชื่อบริษัทบนใบรับประกัน',
+    logo: 'โลโก้',
+    showManufacturer: 'แสดงข้อความ "Manufactured by Duang Kaew" ใต้หัวการ์ด',
+    autoFilledNote: 'ดึงตราสินค้าที่บันทึกไว้ของลูกค้านี้',
+    nameTruncated: 'ชื่อยาวเกินพื้นที่หัวการ์ด ระบบจะย่อตัวอักษรและตัดท้ายด้วย … — ลองย่อชื่อให้สั้นลง',
+    validation: {
+      nameRequired: 'กรุณากรอกชื่อบริษัทลูกค้าก่อนดูตัวอย่าง/ดาวน์โหลดครับ'
+    }
+  },
   title: 'ใบรับรองสินค้า',
   invoiceNumber: 'เลขที่ Invoice',
   customer: 'ลูกค้า',

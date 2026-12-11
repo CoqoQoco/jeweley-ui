@@ -34,8 +34,14 @@
             </div>
             <div class="d-flex align-items-start">
               <i class="bi bi-info-circle text-info mr-2 info-icon"></i>
-              <p class="mb-0 info-text">
-                {{ $t(isCardMode ? 'view.sale.guaranteeCard.card.hint' : 'view.sale.guaranteeCard.hint') }}
+              <div v-if="isCardPdfMode" class="info-text">
+                <p class="mb-1">{{ $t('view.sale.guaranteeCard.card.pdfHintIntro') }}</p>
+                <ul class="mb-0">
+                  <li v-for="key in pdfHintKeys" :key="key">{{ $t(`view.sale.guaranteeCard.card.${key}`) }}</li>
+                </ul>
+              </div>
+              <p v-else class="mb-0 info-text">
+                {{ $t('view.sale.guaranteeCard.card.hint') }}
               </p>
             </div>
           </div>
@@ -101,6 +107,71 @@
           </div>
         </div>
 
+        <!-- Brand Container -->
+        <SectionCardGeneric
+          headerStyle="legend"
+          accent="main"
+          icon="bi-building"
+          :title="$t('view.sale.guaranteeCard.brand.title')"
+          class="mb-3"
+        >
+          <RadioGroupGeneric
+            :modelValue="brand.mode"
+            :options="brandModeOptions"
+            optionValue="value"
+            optionLabel="label"
+            :inline="true"
+            :class="brandAutoFilled ? 'mb-1' : 'mb-3'"
+            @update:modelValue="onBrandModeChange"
+          />
+          <div v-if="brandAutoFilled" class="system-filled-note mb-3">
+            <i class="bi bi-magic" aria-hidden="true"></i>
+            {{ $t('view.sale.guaranteeCard.brand.autoFilledNote') }}
+          </div>
+
+          <template v-if="brand.mode === 'customer'">
+            <FormFieldGeneric
+              ref="brandNameField"
+              :label="$t('view.sale.guaranteeCard.brand.companyName')"
+              inputId="guarantee-brand-name"
+              :required="true"
+              :error="brandNameError"
+            >
+              <InputTextGeneric
+                id="guarantee-brand-name"
+                :modelValue="brand.name"
+                type="text"
+                :maxlength="80"
+                @update:modelValue="onBrandNameInput"
+              />
+              <small v-if="brandNameTruncated" class="goods-overflow-warning d-block mt-1" role="status">
+                <i class="bi bi-exclamation-triangle-fill goods-overflow-warning__icon"></i>
+                {{ $t('view.sale.guaranteeCard.brand.nameTruncated') }}
+              </small>
+            </FormFieldGeneric>
+
+            <FormFieldGeneric :label="$t('view.sale.guaranteeCard.brand.logo')" class="brand-logo-field">
+              <UploadImage
+                :modelValue="brand.logoFile"
+                :previewUrl="brand.logoDataUrl"
+                accept="image/png,image/jpeg"
+                :maxSizeMB="5"
+                :previewSize="70"
+                :compact="true"
+                :showClear="true"
+                @update:modelValue="onBrandLogoSelected"
+                @clear="onBrandLogoClear"
+              />
+            </FormFieldGeneric>
+
+            <CheckboxGeneric
+              v-model="brand.showManufacturer"
+              :label="$t('view.sale.guaranteeCard.brand.showManufacturer')"
+              class="mt-3"
+            />
+          </template>
+        </SectionCardGeneric>
+
         <!-- History Container -->
         <SectionCardGeneric
           headerStyle="legend"
@@ -121,7 +192,7 @@
               <div class="print-history-item__date">{{ formatHistoryDate(entry.printedAt) }}</div>
               <div class="print-history-item__by">{{ entry.printedBy }}</div>
               <div class="print-history-item__mode">
-                {{ $t(entry.mode === 'card' ? 'view.sale.guaranteeCard.card.historyModeCard' : 'view.sale.guaranteeCard.card.historyModeA4') }}
+                {{ $t(historyModeKey(entry.mode)) }}
                 ·
                 {{ $t('view.sale.guaranteeCard.historyItems', { count: entry.count }) }}
               </div>
@@ -289,6 +360,8 @@
 import dayjs from 'dayjs'
 import { warning } from '@/services/alert/sweetAlerts.js'
 import { useInvoiceApiStore } from '@/stores/modules/api/sale/invoice-store.js'
+import { useCertificateApiStore } from '@/stores/modules/api/sale/certificate-store.js'
+import { getAzureBlobAsBase64 } from '@/config/azure-storage-config.js'
 import DrawerGeneric from '@/components/generic/DrawerGeneric.vue'
 import SectionCardGeneric from '@/components/generic/SectionCardGeneric.vue'
 import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
@@ -296,6 +369,7 @@ import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
 import RadioGroupGeneric from '@/components/prime-vue/RadioGroupGeneric.vue'
 import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
+import UploadImage from '@/components/prime-vue/UploadImage.vue'
 import { fetchPrinterList } from '@/services/api/printer-config-service.js'
 import {
   GUARANTEE_OUTPUT_MODES,
@@ -308,12 +382,13 @@ import {
 } from '@/services/api/card-printer-config.js'
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 import { expandGoodsSpecify } from '@/services/helper/pdf/guarantee-card/goods-specify-expand.js'
-import { isGuaranteeCardOverflow } from '@/services/helper/pdf/guarantee-card/guarantee-card-pdf-builder.js'
+import { isGuaranteeCardOverflow, isCompanyNameTruncated } from '@/services/helper/pdf/guarantee-card/guarantee-card-pdf-builder.js'
 import {
   buildGuaranteeCardsFromItems,
   parseGuaranteeLogs,
   buildCardIssueStats
 } from '@/services/helper/pdf/guarantee-card/guarantee-card-data.js'
+import { isWalkInCustomer } from '@/services/helper/pdf/certificate/certificate-data.js'
 
 export default {
   name: 'GuaranteeCardPrintModal',
@@ -325,7 +400,8 @@ export default {
     InputTextGeneric,
     CheckboxGeneric,
     RadioGroupGeneric,
-    DropdownGeneric
+    DropdownGeneric,
+    UploadImage
   },
 
   props: {
@@ -357,6 +433,8 @@ export default {
     return {
       invoiceStore: useInvoiceApiStore(),
       masterStore: useMasterApiStore(),
+      certificateStore: useCertificateApiStore(),
+      brand: this.createDefaultBrand(),
       mastersRequestId: 0,
       gemMaster: [],
       goldMaster: [],
@@ -370,7 +448,9 @@ export default {
       printerList: [],
       printerStatus: 'ok',
       printersLoading: false,
-      printerError: ''
+      printerError: '',
+      brandNameError: '',
+      brandAutoFilled: false
     }
   },
 
@@ -379,10 +459,33 @@ export default {
       return this.outputMode === GUARANTEE_OUTPUT_MODES.CARD
     },
 
+    isCardPdfMode() {
+      return this.outputMode === GUARANTEE_OUTPUT_MODES.CARD_PDF
+    },
+
+    pdfHintKeys() {
+      return ['pdfHintPrinter', 'pdfHintPaper', 'pdfHintScale', 'pdfHintOrientation']
+    },
+
+    brandNameTruncated() {
+      return isCompanyNameTruncated(this.brand)
+    },
+
+    isWalkIn() {
+      return isWalkInCustomer(this.invoiceData?.customerCode)
+    },
+
+    brandModeOptions() {
+      return [
+        { value: 'dk', label: this.$t('view.sale.guaranteeCard.brand.modeDk') },
+        { value: 'customer', label: this.$t('view.sale.guaranteeCard.brand.modeCustomer') }
+      ]
+    },
+
     outputOptions() {
       return [
-        { value: GUARANTEE_OUTPUT_MODES.A4, label: this.$t('view.sale.guaranteeCard.card.outputA4') },
-        { value: GUARANTEE_OUTPUT_MODES.CARD, label: this.$t('view.sale.guaranteeCard.card.outputCard') }
+        { value: GUARANTEE_OUTPUT_MODES.CARD, label: this.$t('view.sale.guaranteeCard.card.outputCard') },
+        { value: GUARANTEE_OUTPUT_MODES.CARD_PDF, label: this.$t('view.sale.guaranteeCard.card.outputCardPdf') }
       ]
     },
 
@@ -432,6 +535,10 @@ export default {
         this.signerTitle = this.defaultSignerTitle
         this.outputMode = getGuaranteeOutputMode()
         this.printerName = getCardPrinterName()
+        this.brand = this.createDefaultBrand()
+        this.brandNameError = ''
+        this.brandAutoFilled = false
+        this.loadBrandDefaults(requestId)
         this.loadHistory()
         if (this.isCardMode) this.loadPrinters()
       },
@@ -462,6 +569,100 @@ export default {
   methods: {
     closeModal() {
       this.$emit('close-modal')
+    },
+
+    createDefaultBrand() {
+      return {
+        mode: 'dk',
+        name: '',
+        logoPath: null,
+        logoFile: null,
+        logoDataUrl: null,
+        showManufacturer: true
+      }
+    },
+
+    historyModeKey(mode) {
+      if (mode === GUARANTEE_OUTPUT_MODES.CARD) return 'view.sale.guaranteeCard.card.historyModeCard'
+      if (mode === GUARANTEE_OUTPUT_MODES.CARD_PDF) return 'view.sale.guaranteeCard.card.historyModeCardPdf'
+      return 'view.sale.guaranteeCard.card.historyModeA4'
+    },
+
+    // ลูกค้ามีตราสินค้าที่บันทึกไว้ → default เป็นโหมด customer · WALKIN ข้ามการเรียก API (รหัสใช้ร่วมกันหลายคน)
+    async loadBrandDefaults(requestId) {
+      const customerCode = this.invoiceData?.customerCode
+      if (!customerCode || this.isWalkIn) return
+
+      let res = null
+      try {
+        res = await this.certificateStore.fetchCustomerBrand({ customerCode }, { skipError: true, skipLoading: true })
+      } catch {
+        return
+      }
+      if (requestId !== this.mastersRequestId || !this.isShowModal || !res?.brandName) return
+      // ผู้ใช้แก้ตราสินค้าไปก่อนผลโหลดมาถึง → ไม่เขียนทับ
+      if (this.brand.mode !== 'dk' || this.brand.name) return
+
+      this.brand.mode = 'customer'
+      this.brand.name = res.brandName
+      this.brand.logoPath = res.logoPath || null
+      this.brand.showManufacturer = true
+      this.brandAutoFilled = true
+      const logoPath = this.brand.logoPath
+      if (logoPath) {
+        const logoDataUrl = await getAzureBlobAsBase64(logoPath, 'certificate')
+        // ผู้ใช้อัปโหลด/ล้างโลโก้ระหว่างรอ blob → ไม่เขียนทับ
+        if (requestId === this.mastersRequestId && this.brand.logoPath === logoPath && !this.brand.logoFile) {
+          this.brand.logoDataUrl = logoDataUrl
+        }
+      }
+    },
+
+    fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = reject
+        reader.readAsDataURL(file)
+      })
+    },
+
+    onBrandModeChange(mode) {
+      this.brand.mode = mode
+      this.brandAutoFilled = false
+      this.brandNameError = ''
+    },
+
+    onBrandNameInput(value) {
+      this.brand.name = value
+      this.brandAutoFilled = false
+      if (String(value || '').trim()) this.brandNameError = ''
+    },
+
+    async onBrandLogoSelected(file) {
+      this.brandAutoFilled = false
+      this.brand.logoFile = file
+      this.brand.logoPath = null
+      this.brand.logoDataUrl = file ? await this.fileToDataUrl(file) : null
+    },
+
+    onBrandLogoClear() {
+      this.brandAutoFilled = false
+      this.brand.logoFile = null
+      this.brand.logoDataUrl = null
+      this.brand.logoPath = null
+    },
+
+    validateBrand() {
+      if (this.brand.mode === 'customer' && !this.brand.name.trim()) {
+        this.brandNameError = this.$t('view.sale.guaranteeCard.brand.validation.nameRequired')
+        this.$nextTick(() => {
+          this.$refs.brandNameField?.$el?.querySelector('input')?.focus()
+        })
+        warning(this.$t('view.sale.guaranteeCard.brand.validation.nameRequired'), this.$t('common.label.incompleteData'))
+        return false
+      }
+      return true
     },
 
     async loadMasters() {
@@ -502,7 +703,7 @@ export default {
       card.goodsSpecifyDirty = false
     },
     isCardOverflow(card) {
-      return isGuaranteeCardOverflow(card)
+      return isGuaranteeCardOverflow(card, this.brand)
     },
     async loadHistory() {
       if (!this.invoiceData || !this.invoiceData.invoiceNumber) {
@@ -578,7 +779,14 @@ export default {
         cards: JSON.parse(JSON.stringify(selectedCards)),
         signerTitle: this.signerTitle.trim() || 'General Manager',
         mode: this.outputMode,
-        printerName: this.isCardMode ? this.printerName : ''
+        printerName: this.isCardMode ? this.printerName : '',
+        brand: {
+          mode: this.brand.mode,
+          name: this.brand.name.trim(),
+          logoPath: this.brand.logoPath,
+          logoDataUrl: this.brand.logoDataUrl,
+          showManufacturer: this.brand.showManufacturer
+        }
       }
     },
 
@@ -596,6 +804,7 @@ export default {
 
     onPreview() {
       if (!this.validateSelection()) return
+      if (!this.validateBrand()) return
       this.$emit('preview-print', this.buildPayload())
     },
 
@@ -611,6 +820,7 @@ export default {
 
     onDownload() {
       if (!this.validateSelection()) return
+      if (!this.validateBrand()) return
       if (!this.validatePrinter()) return
       this.$emit('confirm-print', this.buildPayload())
       // โหมดบัตร: หน้ารายการเป็นคนปิด drawer เมื่อ bridge/เครื่องพิมพ์พร้อมแล้ว — ไม่ให้ผู้ใช้เสียข้อมูลที่แก้ไว้เมื่อเช็กไม่ผ่าน
@@ -683,6 +893,38 @@ export default {
   gap: var(--sp-sm);
   align-items: center;
   margin-bottom: var(--sp-sm);
+}
+
+// ป้าย "ระบบเติมให้" ตาม design-system #18 (System-filled Value) — ข้อความล้วน ไม่มีพื้นหลัง/กรอบ
+.system-filled-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
+}
+
+// UploadImage.vue มี global CSS ที่จัดปุ่มอัปโหลดกลางกล่อง — บังคับชิดซ้ายเฉพาะใน scope นี้ (เหมือน certificate-print-modal)
+.brand-logo-field {
+  :deep(.upload-container.compact) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  :deep(.upload-preview.compact-container) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-items: start;
+    place-items: start;
+  }
+
+  :deep(.compact-actions) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
 }
 
 // History section — reuse the visual style of .print-history-item from invoice-confirm-print-modal.vue

@@ -1537,7 +1537,6 @@ export const guaranteeCard = {
     goodsEdited: 'Edited',
     goodsReset: 'Reset to selected format',
     outputLabel: 'Output format',
-    outputA4: 'A4 PDF (existing)',
     outputCard: 'Card printer',
     printerLabel: 'Card printer',
     printerPlaceholder: 'Select card printer',
@@ -1551,6 +1550,12 @@ export const guaranteeCard = {
     printBtn: 'Print cards',
     hint: 'Printed one by one on the card printer (1 card = 1 item)',
     historyModeCard: 'Plastic card',
+    outputCardPdf: 'Card-size PDF (print manually)',
+    pdfHintIntro: 'Download the card-size PDF and print it yourself from the system print dialog with these settings',
+    pdfHintPrinter: 'Printer: Zebra ZC300',
+    pdfHintPaper: 'Paper size: CR80 (85.6x54 mm)',
+    pdfHintScale: 'Scale: 100% (Actual size)',
+    pdfHintOrientation: 'Orientation: Landscape',
     historyModeA4: 'A4 PDF',
     printBtnCount: 'Print cards ({selected}/{total})',
     updateBridgeRequired: 'DK Print Bridge on this computer is outdated and cannot print cards. Please update DK Print Bridge to the latest version.',
@@ -1564,6 +1569,7 @@ export const guaranteeCard = {
       error: 'The card printer reports an error. Please check it. The issue history was not saved'
     },
     success: 'Sent {count} card(s) to the printer',
+    historyModeCardPdf: 'Card-size PDF',
     partialFailed: 'History saved. Printed {done}/{total} card(s), then stopped: {message}',
     printFailedAfterLog: 'History saved, but sending to the card printer failed: {message}'
   },
@@ -1572,7 +1578,6 @@ export const guaranteeCard = {
   invoiceNumber: 'Invoice No.',
   customer: 'Customer',
   itemsCount: 'Card Count',
-  hint: '1 card = 1 product item, up to 8 cards per A4 page',
   copiesPerItem: 'Copy {index}/{total}',
   signerTitle: 'Signer Title',
   printThisCard: 'Print this card',
@@ -1610,6 +1615,19 @@ export const guaranteeCard = {
 }
 
 export const certificate = {
+  brand: {
+    title: 'Brand on guarantee card',
+    modeDk: 'Duang Kaew (default)',
+    modeCustomer: 'Customer brand',
+    companyName: 'Company name on card',
+    logo: 'Logo',
+    showManufacturer: 'Show "Manufactured by Duang Kaew" under the header',
+    autoFilledNote: 'Loaded from the saved brand of this customer',
+    nameTruncated: 'The name is too long for the card header and will be shrunk and cut off with … — try a shorter name',
+    validation: {
+      nameRequired: 'Please enter the customer company name before preview/download'
+    }
+  },
   title: 'Certificate of Authenticity',
   invoiceNumber: 'Invoice No.',
   customer: 'Customer',

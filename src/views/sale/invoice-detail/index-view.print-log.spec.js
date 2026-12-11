@@ -55,4 +55,24 @@ describe('invoice-detail print log sends invoiceRunning = system number', () => 
     await InvoiceDetailView.methods.handleConfirmGuaranteePrint.call(ctx, { cards: [{ stockNumber: 'S1' }], signerTitle: 't' })
     expect(createPrintLog.mock.calls[0][0]).toMatchObject({ invoiceNumber: 'SYS-1', invoiceRunning: 'SYS-1', paperType: 'guarantee-card' })
   })
+
+  it('guarantee card-pdf: log มี mode=card-pdf + brand (ไม่มีโลโก้) และ generate เป็น layout card + download', async () => {
+    const { ctx, createPrintLog } = makeCtx()
+    const brand = { mode: 'customer', name: 'ABC', logoPath: 'brand/a.png', logoDataUrl: 'data:image/png;base64,AAAA', showManufacturer: true }
+    await InvoiceDetailView.methods.handleConfirmGuaranteePrint.call(ctx, {
+      cards: [{ stockNumber: 'S1' }],
+      signerTitle: 't',
+      mode: 'card-pdf',
+      brand
+    })
+    const data = JSON.parse(createPrintLog.mock.calls[0][0].data)
+    expect(data.mode).toBe('card-pdf')
+    expect(data.brand).toEqual({
+      mode: 'customer',
+      name: 'ABC',
+      logoPath: 'brand/a.png',
+      showManufacturer: true
+    })
+    expect(generateGuaranteeCardPDF.mock.calls[0][1]).toMatchObject({ download: true, layout: 'card', brand })
+  })
 })

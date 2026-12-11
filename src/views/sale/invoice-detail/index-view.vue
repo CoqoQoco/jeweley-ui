@@ -1113,15 +1113,16 @@ export default {
       }
       this.showGuaranteeModal = true
     },
-    async handlePreviewGuarantee({ cards, signerTitle, mode = 'a4', printerName = '' }) {
+    async handlePreviewGuarantee({ cards, signerTitle, mode = 'card-pdf', printerName = '', brand = null }) {
       try {
         const res = await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
           preview: true,
           signerTitle,
           invoiceNumber: this.invoiceData.invoiceNumber,
-          layout: mode === 'card' ? 'card' : undefined
+          layout: 'card',
+          brand
         })
-        this.lastGuaranteeCards = { cards, signerTitle, mode, printerName }
+        this.lastGuaranteeCards = { cards, signerTitle, mode, printerName, brand }
         this.previewSource = 'guarantee'
         this.previewUrl = res.previewUrl
         this.isShowPreviewModal = true
@@ -1129,7 +1130,7 @@ export default {
         error(err.message, this.$t('view.sale.invoiceDetail.error.cannotCreatePDF'))
       }
     },
-    async handleConfirmGuaranteePrint({ cards, signerTitle, mode = 'a4', printerName = '' }) {
+    async handleConfirmGuaranteePrint({ cards, signerTitle, mode = 'card-pdf', printerName = '', brand = null }) {
       const isCardMode = mode === 'card'
       // โหมดบัตรใช้เวลา (เช็ก bridge + render + พิมพ์) — กันกดซ้ำจนบันทึกประวัติ/พิมพ์ซ้ำ และโชว์ loading ระหว่างรอ
       if (isCardMode) {
@@ -1152,7 +1153,8 @@ export default {
             renderImages: true,
             layout: 'card',
             signerTitle,
-            invoiceNumber: this.invoiceData.invoiceNumber
+            invoiceNumber: this.invoiceData.invoiceNumber,
+            brand
           })
           cardImages = rendered.images
         }
@@ -1165,7 +1167,17 @@ export default {
             paperType: 'guarantee-card',
             data: JSON.stringify({
               signerTitle,
-              ...(isCardMode ? { mode: 'card' } : {}),
+              mode: isCardMode ? 'card' : 'card-pdf',
+              ...(brand
+                ? {
+                    brand: {
+                      mode: brand.mode,
+                      name: brand.name,
+                      logoPath: brand.logoPath || null,
+                      showManufacturer: brand.showManufacturer
+                    }
+                  }
+                : {}),
               count: cards.length,
               stockNumbers: cards.map((c) => c.stockNumber),
               cards: cards.map((c) => ({
@@ -1214,7 +1226,9 @@ export default {
             await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
               download: true,
               signerTitle,
-              invoiceNumber: this.invoiceData.invoiceNumber
+              invoiceNumber: this.invoiceData.invoiceNumber,
+              layout: 'card',
+              brand
             })
           }
         } finally {

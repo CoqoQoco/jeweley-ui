@@ -3,7 +3,7 @@ import { storage } from '@/services/storage.js'
 export const CARD_PRINTER_STORAGE_KEY = 'print-bridge-printer-card'
 export const GUARANTEE_OUTPUT_MODE_STORAGE_KEY = 'print-bridge-guarantee-output-mode'
 
-export const GUARANTEE_OUTPUT_MODES = { A4: 'a4', CARD: 'card' }
+export const GUARANTEE_OUTPUT_MODES = { A4: 'a4', CARD: 'card', CARD_PDF: 'card-pdf' }
 
 export function getCardPrinterName() {
   return storage.getItem(CARD_PRINTER_STORAGE_KEY, '') || ''
@@ -17,17 +17,19 @@ export function setCardPrinterName(name) {
   }
 }
 
-// ค่าเริ่มต้น = A4 (พฤติกรรมเดิม) — ค่าที่ไม่รู้จักก็ fallback เป็น A4
+const VALID_OUTPUT_MODES = [GUARANTEE_OUTPUT_MODES.CARD, GUARANTEE_OUTPUT_MODES.CARD_PDF]
+
+function normalizeOutputMode(mode) {
+  return VALID_OUTPUT_MODES.includes(mode) ? mode : GUARANTEE_OUTPUT_MODES.CARD_PDF
+}
+
+// ค่าเริ่มต้น = PDF ขนาดบัตร — ค่า a4 เดิมที่เก็บไว้/ค่าที่ไม่รู้จักก็ fallback เป็น card-pdf
 export function getGuaranteeOutputMode() {
-  const raw = storage.getItem(GUARANTEE_OUTPUT_MODE_STORAGE_KEY, GUARANTEE_OUTPUT_MODES.A4)
-  return raw === GUARANTEE_OUTPUT_MODES.CARD ? GUARANTEE_OUTPUT_MODES.CARD : GUARANTEE_OUTPUT_MODES.A4
+  return normalizeOutputMode(storage.getItem(GUARANTEE_OUTPUT_MODE_STORAGE_KEY, GUARANTEE_OUTPUT_MODES.CARD_PDF))
 }
 
 export function setGuaranteeOutputMode(mode) {
-  storage.setItem(
-    GUARANTEE_OUTPUT_MODE_STORAGE_KEY,
-    mode === GUARANTEE_OUTPUT_MODES.CARD ? GUARANTEE_OUTPUT_MODES.CARD : GUARANTEE_OUTPUT_MODES.A4
-  )
+  storage.setItem(GUARANTEE_OUTPUT_MODE_STORAGE_KEY, normalizeOutputMode(mode))
 }
 
 export const GOODS_SPECIFY_STYLE_STORAGE_KEY = 'guarantee-goods-specify-style'

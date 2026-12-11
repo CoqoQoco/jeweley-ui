@@ -19,8 +19,8 @@ export const useCertificateApiStore = defineStore('certificate', {
       })
     },
 
-    async fetchCustomerBrand({ customerCode }) {
-      return await api.jewelry.get('Certificate/CustomerBrand', { customerCode })
+    async fetchCustomerBrand({ customerCode }, { skipError = false, skipLoading = false } = {}) {
+      return await api.jewelry.get('Certificate/CustomerBrand', { customerCode }, { skipError, skipLoading })
     },
 
     async createCertificates(payload, { skipError = false } = {}) {

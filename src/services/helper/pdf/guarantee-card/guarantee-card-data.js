@@ -98,7 +98,7 @@ export function parseGuaranteeLogs(logs) {
       stockNumbers,
       count: parsed.count ?? stockNumbers.length,
       signerTitle: parsed.signerTitle || '',
-      mode: parsed.mode === 'card' ? 'card' : 'a4'
+      mode: parsed.mode === 'card' || parsed.mode === 'card-pdf' ? parsed.mode : 'a4'
     }
   })
 }

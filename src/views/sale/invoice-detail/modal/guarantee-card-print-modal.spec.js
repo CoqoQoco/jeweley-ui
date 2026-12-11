@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
+const azureMock = vi.hoisted(() => ({ getAzureBlobAsBase64: vi.fn() }))
+vi.mock('@/config/azure-storage-config.js', () => azureMock)
 vi.mock('@/services/api/printer-config-service.js', () => ({
   fetchPrinterList: vi.fn().mockResolvedValue({ status: 'ok', printers: [{ label: 'ZC300', name: 'ZC300' }], detail: '' })
 }))
@@ -23,9 +25,11 @@ describe('GuaranteeCardPrintModal payload', () => {
     localStorage.clear()
   })
 
-  it('ค่าเริ่มต้น = a4 ไม่มี printerName', () => {
-    const payload = mountModal().vm.buildPayload()
-    expect(payload.mode).toBe('a4')
+  it('ค่าเริ่มต้น = card-pdf ไม่มี printerName และไม่มีตัวเลือก A4', () => {
+    const vm = mountModal().vm
+    const payload = vm.buildPayload()
+    expect(vm.outputOptions.map((o) => o.value)).toEqual(['card', 'card-pdf'])
+    expect(payload.mode).toBe('card-pdf')
     expect(payload.printerName).toBe('')
   })
 
@@ -57,7 +61,7 @@ describe('GuaranteeCardPrintModal payload', () => {
     expect(wrapper.emitted('close-modal')).toBeFalsy()
   })
 
-  it('โหมด A4 → emit แล้วปิด drawer', () => {
+  it('โหมด card-pdf → emit แล้วปิด drawer', () => {
     const wrapper = mountModal()
     wrapper.vm.onDownload()
     expect(wrapper.emitted('close-modal')).toBeTruthy()
@@ -145,5 +149,137 @@ describe('GuaranteeCardPrintModal reset edited goods specify', () => {
     wrapper.vm.resetGoodsSpecify(wrapper.vm.cards[0])
     expect(wrapper.vm.cards[0].goodsSpecify).toBe('9K Yellow Gold Ring')
     expect(wrapper.vm.cards[0].goodsSpecifyDirty).toBe(false)
+  })
+})
+
+describe('GuaranteeCardPrintModal card-pdf + brand', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('card-pdf → ซ่อนส่วนเครื่องพิมพ์, จำโหมด, ไม่เช็กเครื่องพิมพ์, ปิด drawer', async () => {
+    const wrapper = mountModal()
+    wrapper.vm.outputMode = 'card'
+    await wrapper.vm.$nextTick()
+    wrapper.vm.outputMode = 'card-pdf'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.isCardMode).toBe(false)
+    expect(wrapper.vm.isCardPdfMode).toBe(true)
+    expect(localStorage.getItem('print-bridge-guarantee-output-mode')).toContain('card-pdf')
+    wrapper.vm.printerName = ''
+    wrapper.vm.onDownload()
+    expect(wrapper.emitted('confirm-print')[0][0]).toMatchObject({ mode: 'card-pdf', printerName: '' })
+    expect(wrapper.emitted('close-modal')).toBeTruthy()
+  })
+
+  it('payload มี brand (trim ชื่อ)', () => {
+    const wrapper = mountModal()
+    wrapper.vm.brand = { mode: 'customer', name: ' ABC ', logoDataUrl: 'data:x', logoFile: null, logoPath: null, showManufacturer: false }
+    expect(wrapper.vm.buildPayload().brand).toEqual({
+      mode: 'customer',
+      name: 'ABC',
+      logoPath: null,
+      logoDataUrl: 'data:x',
+      showManufacturer: false
+    })
+  })
+
+  it('โหมด customer ไม่มีชื่อ → ไม่ emit', () => {
+    const wrapper = mountModal()
+    wrapper.vm.brand.mode = 'customer'
+    wrapper.vm.brand.name = ' '
+    wrapper.vm.onPreview()
+    wrapper.vm.onDownload()
+    expect(wrapper.emitted('preview-print')).toBeFalsy()
+    expect(wrapper.emitted('confirm-print')).toBeFalsy()
+  })
+
+  it('historyModeKey ครบ 3 โหมด', () => {
+    const vm = mountModal().vm
+    expect(vm.historyModeKey('card-pdf')).toContain('historyModeCardPdf')
+    expect(vm.historyModeKey('card')).toContain('historyModeCard')
+    expect(vm.historyModeKey('a4')).toContain('historyModeA4')
+  })
+
+  it('ผู้ใช้แก้ตราสินค้าก่อนผลโหลดมา → ไม่เขียนทับ', async () => {
+    const wrapper = mountModal()
+    let resolve
+    wrapper.vm.certificateStore = { fetchCustomerBrand: vi.fn(() => new Promise((r) => (resolve = r))) }
+    await wrapper.setProps({ invoiceData: { customerCode: 'C001' }, isShowModal: true })
+    wrapper.vm.brand.name = 'พิมพ์เอง'
+    resolve({ brandName: 'ABC Brand', logoPath: '' })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(wrapper.vm.brand.name).toBe('พิมพ์เอง')
+    expect(wrapper.vm.brand.mode).toBe('dk')
+  })
+
+  it('ผู้ใช้อัปโหลดโลโก้ระหว่างรอ blob → ผล blob ไม่เขียนทับ', async () => {
+    const wrapper = mountModal()
+    let resolveBlob
+    azureMock.getAzureBlobAsBase64.mockImplementation(() => new Promise((r) => (resolveBlob = r)))
+    wrapper.vm.certificateStore = { fetchCustomerBrand: vi.fn().mockResolvedValue({ brandName: 'ABC', logoPath: 'brand/a.png' }) }
+    await wrapper.setProps({ invoiceData: { customerCode: 'C001' }, isShowModal: true })
+    await new Promise((r) => setTimeout(r, 0))
+    wrapper.vm.brand.logoFile = { name: 'mine.png' }
+    wrapper.vm.brand.logoPath = null
+    wrapper.vm.brand.logoDataUrl = 'data:mine'
+    resolveBlob('data:from-blob')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(wrapper.vm.brand.logoDataUrl).toBe('data:mine')
+  })
+
+  it('fetch ล้มเหลว → ไม่ throw และคง dk', async () => {
+    const wrapper = mountModal()
+    wrapper.vm.certificateStore = { fetchCustomerBrand: vi.fn().mockRejectedValue(new Error('500')) }
+    await wrapper.setProps({ invoiceData: { customerCode: 'C001' }, isShowModal: true })
+    await expect(wrapper.vm.loadBrandDefaults(wrapper.vm.mastersRequestId)).resolves.toBeUndefined()
+    expect(wrapper.vm.brand.mode).toBe('dk')
+  })
+
+  it('WALKIN ไม่เรียก fetchCustomerBrand, ลูกค้าปกติเรียกและตั้ง customer', async () => {
+    const wrapper = mountModal()
+    const fetchCustomerBrand = vi.fn().mockResolvedValue({ brandName: 'ABC Brand', logoPath: '' })
+    wrapper.vm.certificateStore = { fetchCustomerBrand }
+    await wrapper.setProps({ invoiceData: { customerCode: 'WALKIN' } })
+    await wrapper.vm.loadBrandDefaults(wrapper.vm.mastersRequestId)
+    expect(fetchCustomerBrand).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ invoiceData: { customerCode: 'C001' }, isShowModal: true })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(fetchCustomerBrand).toHaveBeenCalledWith({ customerCode: 'C001' }, { skipError: true, skipLoading: true })
+    expect(wrapper.vm.brand.mode).toBe('customer')
+    expect(wrapper.vm.brand.name).toBe('ABC Brand')
+    expect(wrapper.vm.brandAutoFilled).toBe(true)
+    wrapper.vm.onBrandNameInput('แก้เอง')
+    expect(wrapper.vm.brandAutoFilled).toBe(false)
+  })
+
+  it('ป้ายระบบเติม หายเมื่อเปลี่ยนโหมด/ลบโลโก้', () => {
+    const wrapper = mountModal()
+    wrapper.vm.brandAutoFilled = true
+    wrapper.vm.onBrandModeChange('dk')
+    expect(wrapper.vm.brandAutoFilled).toBe(false)
+    wrapper.vm.brandAutoFilled = true
+    wrapper.vm.onBrandLogoClear()
+    expect(wrapper.vm.brandAutoFilled).toBe(false)
+  })
+
+  it('ชื่อว่างในโหมด customer → ตั้ง brandNameError แล้วล้างเมื่อพิมพ์', () => {
+    const wrapper = mountModal()
+    wrapper.vm.onBrandModeChange('customer')
+    expect(wrapper.vm.validateBrand()).toBe(false)
+    expect(wrapper.vm.brandNameError).toBe('view.sale.guaranteeCard.brand.validation.nameRequired')
+    wrapper.vm.onBrandNameInput('ABC')
+    expect(wrapper.vm.brandNameError).toBe('')
+    expect(wrapper.vm.validateBrand()).toBe(true)
+  })
+
+  it('ชื่อยาวเกิน → brandNameTruncated เป็น true', () => {
+    const wrapper = mountModal()
+    wrapper.vm.onBrandModeChange('customer')
+    wrapper.vm.onBrandNameInput('ABC')
+    expect(wrapper.vm.brandNameTruncated).toBe(false)
+    wrapper.vm.onBrandNameInput('X'.repeat(80))
+    expect(wrapper.vm.brandNameTruncated).toBe(true)
   })
 })

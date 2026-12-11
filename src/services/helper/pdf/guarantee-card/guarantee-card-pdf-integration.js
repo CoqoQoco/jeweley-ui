@@ -9,7 +9,7 @@ export class GuaranteeCardPdfIntegration {
   /**
    * สร้าง PDF ใบรับประกันสินค้า (Guarantee Card)
    * @param {Array} cards - รายการการ์ดที่จะพิมพ์
-   * @param {Object} options - { preview, download, signerTitle, invoiceNumber, layout, renderImages }
+   * @param {Object} options - { preview, download, signerTitle, invoiceNumber, layout, brand, renderImages }
    *   layout 'card' = หน้าละ 1 การ์ดขนาด CR80 · renderImages = คืน PNG base64 ต่อการ์ด (ส่งเครื่องพิมพ์บัตร)
    */
   async generateGuaranteeCardPDF(cards, options = {}) {
@@ -22,7 +22,8 @@ export class GuaranteeCardPdfIntegration {
     this.pdfBuilder = new GuaranteeCardPdfBuilder(selectedCards, {
       signerTitle: options.signerTitle,
       invoiceNumber: options.invoiceNumber,
-      layout: options.layout
+      layout: options.layout,
+      brand: options.brand
     })
 
     if (options.renderImages) {
