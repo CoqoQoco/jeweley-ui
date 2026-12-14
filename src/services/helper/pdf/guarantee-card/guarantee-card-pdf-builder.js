@@ -35,11 +35,20 @@ const HEADER_HEIGHT =
   Math.max(LOGO_SIZE, COMPANY_MARGIN_TOP + COMPANY_FONT_SIZE * LINE_HEIGHT_RATIO) + HEADER_MARGIN_BOTTOM
 const FOOTER_GAP = 4
 const MANUFACTURER_TEXT = 'Manufactured by Duang Kaew Jewelry Manufacturer Co.,Ltd.'
-const MANUFACTURER_FONT_SIZE = 5.5
-const MANUFACTURER_MARGIN_BOTTOM = 2
-const MANUFACTURER_HEIGHT = MANUFACTURER_FONT_SIZE * LINE_HEIGHT_RATIO + MANUFACTURER_MARGIN_BOTTOM
-const COMPANY_NAME_MIN_FONT_SIZE = 8
-const COMPANY_NAME_CHAR_WIDTH_RATIO = 0.4
+// แบบ B: บรรทัดผู้ผลิตอยู่ในแถวหัวบัตร ใต้ชื่อแบรนด์ (ไม่กินพื้นที่ body) — ChakraPetch Bold สีดำ
+const MANUFACTURER_FONT_SIZE = 6.5
+const MANUFACTURER_MIN_FONT_SIZE = 5.5
+// วัดจริงด้วย fontkit: ข้อความ MANUFACTURER_TEXT ใน ChakraPetch-Bold กว้าง 28.652 เท่าของขนาดฟอนต์ (ปัดขึ้นเผื่อ)
+const MANUFACTURER_WIDTH_PER_PT = 28.7
+const MANUFACTURER_LINE_HEIGHT = 0.9
+// ชื่อแบรนด์ลูกค้า: ChakraPetch Bold (มี glyph ไทย) — บีบ lineHeight เมื่อมีบรรทัดผู้ผลิต ให้ ชื่อ + ผู้ผลิต รวมไม่เกิน LOGO_SIZE
+const BRAND_FONT_SIZE = 14
+// ไทยมีสระล่างยาว ~0.37 เท่าฟอนต์ (ละติน ~0.22) — เริ่มเล็กกว่าเพื่อไม่ให้หางทับบรรทัดผู้ผลิต
+const BRAND_FONT_SIZE_WITH_MANUFACTURER = 11.5
+const BRAND_FONT_SIZE_WITH_MANUFACTURER_THAI = 10
+const THAI_CHAR = /[\u0E00-\u0E7F]/
+const BRAND_MIN_FONT_SIZE = 7
+const BRAND_NAME_LINE_HEIGHT_WITH_MANUFACTURER = 0.8
 const COMPANY_NAME_MARGIN_LEFT = 4
 
 const CARD_W_PT = CARD_WIDTH_MM * PT_PER_MM
@@ -65,28 +74,66 @@ export function normalizeGuaranteeBrand(brand) {
 export function isCompanyNameTruncated(brand) {
   const normalized = normalizeGuaranteeBrand(brand)
   if (normalized.mode !== 'customer') return false
-  return fitCompanyName(normalized.name, !!brand.logoDataUrl).truncated
+  return fitCompanyName(normalized.name, !!brand.logoDataUrl, normalized.showManufacturer).truncated
 }
 
-export function hasManufacturerLine(brand) {
-  return normalizeGuaranteeBrand(brand).showManufacturer
+// ความกว้างของ ChakraPetch-Bold (วัดจริงด้วย fontkit) หน่วยเท่าของขนาดฟอนต์ — ใช้ค่าขอบบนของแต่ละกลุ่มเพื่อไม่ให้ล้น
+// ไทย: สระบน/ล่าง/วรรณยุกต์กว้าง 0; พยัญชนะ 0.33-0.72 (ฌ ญ ฒ ณ ~0.9); ละติน: แคบ ~0.28, ปกติ ≤0.70, กว้าง (M m W w @ %) ≤0.88
+const THAI_ZERO_WIDTH = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/
+const THAI_WIDE = /[\u0E0C\u0E0D\u0E11\u0E12\u0E13]/
+const LATIN_NARROW = /[\s.,:;'`!|ijlI]/
+const LATIN_WIDE = /[MmWw@%#]/
+function charWidthEm(ch) {
+  if (ch === '…') return 0.72
+  if (THAI_ZERO_WIDTH.test(ch)) return 0
+  if (THAI_WIDE.test(ch)) return 0.9
+  if (THAI_CHAR.test(ch)) return 0.72
+  if (LATIN_NARROW.test(ch)) return 0.28
+  if (LATIN_WIDE.test(ch)) return 0.88
+  return 0.7
+}
+export function textWidthEm(text) {
+  return Array.from(text).reduce((sum, ch) => sum + charWidthEm(ch), 0)
 }
 
-function getBodyHeight(brand) {
-  return BODY_HEIGHT - (hasManufacturerLine(brand) ? MANUFACTURER_HEIGHT : 0)
+function getHeaderTextWidth(hasLogo) {
+  return CARD_W_PT - CARD_PAD * 2 - (hasLogo ? LOGO_SIZE : 0) - (hasLogo ? COMPANY_NAME_MARGIN_LEFT : 0)
 }
 
-// ชื่อบริษัทลูกค้า: ลดฟอนต์ให้พอดี 1 บรรทัดในพื้นที่ header ที่เหลือ ถึงขั้นต่ำแล้วยังไม่พอ → ตัดท้ายด้วย …
-export function fitCompanyName(name, hasLogo) {
-  const available = CARD_W_PT - CARD_PAD * 2 - (hasLogo ? LOGO_SIZE : 0) - (hasLogo ? COMPANY_NAME_MARGIN_LEFT : 0)
-  const widthAt = (size, text) => text.length * size * COMPANY_NAME_CHAR_WIDTH_RATIO
-  let size = COMPANY_FONT_SIZE
-  while (size > COMPANY_NAME_MIN_FONT_SIZE && widthAt(size, name) > available) {
-    size = Math.max(COMPANY_NAME_MIN_FONT_SIZE, size - 0.5)
+// แบ่งเป็นกลุ่มอักษร: สระหน้า (เ แ โ ใ ไ) + พยัญชนะ + เครื่องหมายบน/ล่างที่ตามมา — ตัด "…" ทีละกลุ่มไม่ให้ค้างสระหน้าหรือแยกเครื่องหมายจากพยัญชนะ
+const THAI_LEADING_VOWEL = /[\u0E40-\u0E44]/
+function splitClusters(text) {
+  const clusters = []
+  let pendingLead = ''
+  Array.from(text).forEach((ch) => {
+    if (THAI_ZERO_WIDTH.test(ch) && clusters.length) {
+      clusters[clusters.length - 1] += ch
+    } else if (THAI_LEADING_VOWEL.test(ch)) {
+      pendingLead += ch
+    } else {
+      clusters.push(pendingLead + ch)
+      pendingLead = ''
+    }
+  })
+  if (pendingLead) clusters.push(pendingLead)
+  return clusters
+}
+
+// ชื่อบริษัทลูกค้า: ลดฟอนต์ทีละ 0.5 ให้พอดี 1 บรรทัดในพื้นที่ header ที่เหลือ ถึงขั้นต่ำ (BRAND_MIN_FONT_SIZE) แล้วยังไม่พอ → ตัดท้ายด้วย …
+// มีบรรทัดผู้ผลิต (แบบ B) → เริ่ม 11.5pt (ชื่อมีอักษรไทย 10pt), ไม่มี → เริ่ม 14pt
+export function fitCompanyName(name, hasLogo, withManufacturer = false) {
+  const available = getHeaderTextWidth(hasLogo)
+  const manufacturerStart = THAI_CHAR.test(name) ? BRAND_FONT_SIZE_WITH_MANUFACTURER_THAI : BRAND_FONT_SIZE_WITH_MANUFACTURER
+  let size = withManufacturer ? manufacturerStart : BRAND_FONT_SIZE
+  while (size > BRAND_MIN_FONT_SIZE && textWidthEm(name) * size > available) {
+    size = Math.max(BRAND_MIN_FONT_SIZE, size - 0.5)
   }
-  if (widthAt(size, name) <= available) return { text: name, fontSize: size, truncated: false }
-  const maxChars = Math.max(1, Math.floor(available / (size * COMPANY_NAME_CHAR_WIDTH_RATIO)) - 1)
-  return { text: `${name.slice(0, maxChars)}…`, fontSize: size, truncated: true }
+  if (textWidthEm(name) * size <= available) return { text: name, fontSize: size, truncated: false }
+  const clusters = splitClusters(name)
+  let n = clusters.length
+  const build = (count) => `${clusters.slice(0, count).join('').trimEnd()}…`
+  while (n > 1 && textWidthEm(build(n)) * size > available) n -= 1
+  return { text: build(n), fontSize: size, truncated: true }
 }
 
 export function getGuaranteeInfoRows(card) {
@@ -146,17 +193,17 @@ function estimateRowsHeight(rows, fontSize) {
 
 // เลือกขนาดฟอนต์ใหญ่สุด (ไม่เกิน maxFont) ที่ข้อความทุกแถวห่อบรรทัดแล้วไม่ล้นเขตเหนือข้อความ footer
 // ใช้ char-width heuristic (ChakraPetch กว้างประมาณ 0.56-0.6 ของขนาดฟอนต์) — ใช้ร่วมกันทั้ง PDF และคำเตือนใน modal
-export function fitGuaranteeCardFont(card, maxFont = FONT_STEPS[0], brand = null) {
+export function fitGuaranteeCardFont(card, maxFont = FONT_STEPS[0]) {
   const rows = getGuaranteeInfoRows(card)
   const steps = FONT_STEPS.filter((f) => f <= maxFont)
   const candidates = steps.length ? steps : [FONT_STEPS[FONT_STEPS.length - 1]]
-  const found = candidates.find((f) => estimateRowsHeight(rows, f) <= getBodyHeight(brand))
+  const found = candidates.find((f) => estimateRowsHeight(rows, f) <= BODY_HEIGHT)
   if (found) return { fontSize: found, fits: true }
   return { fontSize: candidates[candidates.length - 1], fits: false }
 }
 
-export function isGuaranteeCardOverflow(card, brand = null) {
-  return !fitGuaranteeCardFont(card, FONT_STEPS[0], brand).fits
+export function isGuaranteeCardOverflow(card) {
+  return !fitGuaranteeCardFont(card).fits
 }
 
 export class GuaranteeCardPdfBuilder {
@@ -265,30 +312,58 @@ export class GuaranteeCardPdfBuilder {
     }
 
     const logo = this.normalizeImage(this.brand.logoDataUrl)
-    const fitted = fitCompanyName(this.brand.name, !!logo)
-    // ฟอนต์เล็กลง → เติม margin บน/ล่างเท่ากัน ให้ความสูง header คงที่ (เนื้อหาไม่ขยับ)
-    const extra = ((COMPANY_FONT_SIZE - fitted.fontSize) * LINE_HEIGHT_RATIO) / 2
+    const fitted = fitCompanyName(this.brand.name, !!logo, this.brand.showManufacturer)
+    if (this.brand.showManufacturer) {
+      return [
+        ...(logo ? [{ width: LOGO_SIZE, stack: [{ image: logo, fit: [LOGO_SIZE, LOGO_SIZE] }] }] : []),
+        { width: '*', stack: this.buildBrandTextStack(fitted, !!logo), margin: [logo ? COMPANY_NAME_MARGIN_LEFT : 0, 0, 0, 0] }
+      ]
+    }
+    // ฟอนต์เล็กลง → เติม margin บน/ล่างเท่ากัน ให้ความสูง header คงที่ LOGO_SIZE (เนื้อหาไม่ขยับ)
+    const extra = Math.max(0, (LOGO_SIZE - fitted.fontSize * LINE_HEIGHT_RATIO) / 2)
     return [
       ...(logo ? [{ width: LOGO_SIZE, stack: [{ image: logo, fit: [LOGO_SIZE, LOGO_SIZE] }] }] : []),
       {
         width: '*',
         text: fitted.text,
-        font: 'AngsanaNew',
         bold: true,
         fontSize: fitted.fontSize,
         color: PDF_COLORS.primary,
-        margin: [logo ? COMPANY_NAME_MARGIN_LEFT : 0, COMPANY_MARGIN_TOP + extra, 0, extra]
+        margin: [logo ? COMPANY_NAME_MARGIN_LEFT : 0, extra, 0, extra]
       }
     ]
   }
 
-  buildManufacturerLine() {
-    return {
-      text: MANUFACTURER_TEXT,
-      fontSize: MANUFACTURER_FONT_SIZE,
-      color: PDF_COLORS.darkGray,
-      margin: [0, 0, 0, MANUFACTURER_MARGIN_BOTTOM]
-    }
+  // ชื่อแบรนด์ + บรรทัดผู้ผลิต ซ้อนกัน 2 บรรทัด สูงรวมไม่เกิน LOGO_SIZE (ย่อผู้ผลิตได้ถึง MANUFACTURER_MIN_FONT_SIZE เมื่อความกว้างไม่พอ)
+  buildBrandTextStack(fitted, hasLogo) {
+    const manufacturerSize = Math.max(
+      MANUFACTURER_MIN_FONT_SIZE,
+      Math.min(MANUFACTURER_FONT_SIZE, Math.floor((getHeaderTextWidth(hasLogo) / MANUFACTURER_WIDTH_PER_PT) * 10) / 10)
+    )
+    const nameHeight = fitted.fontSize * LINE_HEIGHT_RATIO * BRAND_NAME_LINE_HEIGHT_WITH_MANUFACTURER
+    const manufacturerHeight = manufacturerSize * LINE_HEIGHT_RATIO * MANUFACTURER_LINE_HEIGHT
+    // ช่องไฟที่เหลือให้ความสูงรวมคงที่ LOGO_SIZE (เนื้อหาใต้หัวไม่ขยับ): 1/3 เหนือชื่อ, 2/3 ระหว่างชื่อกับผู้ผลิต (กันสระล่างไทยทับ)
+    const slack = Math.max(0, LOGO_SIZE - nameHeight - manufacturerHeight)
+    const top = slack / 3
+    const gap = slack - top
+    return [
+      {
+        text: fitted.text,
+        bold: true,
+        fontSize: fitted.fontSize,
+        lineHeight: BRAND_NAME_LINE_HEIGHT_WITH_MANUFACTURER,
+        color: PDF_COLORS.primary,
+        margin: [0, top, 0, gap]
+      },
+      {
+        text: MANUFACTURER_TEXT,
+        bold: true,
+        fontSize: manufacturerSize,
+        lineHeight: MANUFACTURER_LINE_HEIGHT,
+        color: '#000000',
+        margin: [0, 0, 0, 0]
+      }
+    ]
   }
 
   buildCardNodes(card, cardX, cardY) {
@@ -305,7 +380,7 @@ export class GuaranteeCardPdfBuilder {
     // จำนวนแถวเยอะหรือข้อความยาว → ลดขนาดฟอนต์เป็นขั้นบันไดเพื่อไม่ให้ล้นทับ footer/ลายเซ็น
     const rowCount = getGuaranteeInfoRows(card).length
     const rowFont = rowCount >= 8 ? 6 : rowCount > 6 ? 6.5 : 7.5
-    const bodyFont = fitGuaranteeCardFont(card, rowFont, this.brand).fontSize
+    const bodyFont = fitGuaranteeCardFont(card, rowFont).fontSize
     const tableBody = this.buildInfoTableBody(card, bodyFont)
 
     const bodyRow = {
@@ -322,7 +397,7 @@ export class GuaranteeCardPdfBuilder {
     }
 
     const contentStack = {
-      stack: this.brand.showManufacturer ? [headerRow, this.buildManufacturerLine(), bodyRow] : [headerRow, bodyRow],
+      stack: [headerRow, bodyRow],
       absolutePosition: { x: cardX + CARD_PAD, y: cardY + CARD_PAD },
       width: contentW
     }
@@ -338,8 +413,7 @@ export class GuaranteeCardPdfBuilder {
     // รูปสินค้าและลายเซ็น — วางตำแหน่งแยกเป็น absolute อิสระ ยึดมุมขวาล่างของการ์ดเสมอ
     // (ไม่ปล่อยเป็น flow stack เพราะเมื่อไม่มีรูป เนื้อหาจะลอยขึ้นไปใกล้ header)
     const imageData = this.normalizeImage(card.imageBase64)
-    // บรรทัด Manufactured by ดันเนื้อหาลง MANUFACTURER_HEIGHT → รูปต้องลงตามเพื่อไม่ทับบรรทัดนั้น (ขอบล่างรูปยังเหนือเส้นลายเซ็น ~119pt)
-    const imageY = cardY + CARD_PAD + 26 + (this.brand.showManufacturer ? MANUFACTURER_HEIGHT : 0)
+    const imageY = cardY + CARD_PAD + 26
     if (imageData) {
       nodes.push({
         columns: [

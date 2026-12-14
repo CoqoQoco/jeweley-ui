@@ -143,17 +143,17 @@ describe('Guarantee card brand', () => {
     const cols = headerOf(b.getDocDefinition()).columns
     expect(cols).toHaveLength(2)
     expect(cols[0].stack[0].image).toBe(logoDataUrl)
-    expect(cols[1].text).toBe('ABC Jewelry')
+    expect(cols[1].stack[0].text).toBe('ABC Jewelry')
   })
 
   it('ชื่อยาว → ลดฟอนต์ให้พอดี และยาวมาก → ตัดด้วย …', async () => {
     const { fitCompanyName } = await import('./guarantee-card-pdf-builder.js')
-    expect(fitCompanyName('ABC', false).fontSize).toBe(15)
+    expect(fitCompanyName('ABC', false).fontSize).toBe(14)
     const long = fitCompanyName('A Very Long Company Name For Jewelry Trading Co.,Ltd.', true)
-    expect(long.fontSize).toBeLessThan(15)
-    expect(long.fontSize).toBeGreaterThanOrEqual(8)
+    expect(long.fontSize).toBeLessThan(14)
+    expect(long.fontSize).toBeGreaterThanOrEqual(7)
     const huge = fitCompanyName('X'.repeat(80), true)
-    expect(huge.fontSize).toBe(8)
+    expect(huge.fontSize).toBe(7)
     expect(huge.text.endsWith('…')).toBe(true)
   })
 
@@ -165,13 +165,34 @@ describe('Guarantee card brand', () => {
     expect(isCompanyNameTruncated({ mode: 'dk', name: 'X'.repeat(80) })).toBe(false)
   })
 
-  it('showManufacturer เฉพาะ customer: เพิ่มบรรทัดใน stack', () => {
+  it('showManufacturer เฉพาะ customer: ไม่มีแถวแยก — ผู้ผลิตอยู่ในแถวหัวบัตรใต้ชื่อแบรนด์', () => {
     const def = new GuaranteeCardPdfBuilder([maxRowsCard], { layout: 'card', brand: customerBrand }).getDocDefinition()
-    expect(def.content[0].stack).toHaveLength(3)
-    expect(def.content[0].stack[1].text).toContain('Manufactured by')
+    expect(def.content[0].stack).toHaveLength(2)
+    const textStack = headerOf(def).columns[0].stack
+    expect(textStack[0].text).toBe('ABC Jewelry')
+    expect(textStack[0].fontSize).toBe(11.5)
+    expect(textStack[0].bold).toBe(true)
+    expect(textStack[0].font).toBeUndefined()
+    expect(textStack[1].text).toBe('Manufactured by Duang Kaew Jewelry Manufacturer Co.,Ltd.')
   })
 
-  it('มีรูปสินค้า: รูปลง MANUFACTURER_HEIGHT เมื่อมีบรรทัด manufactured, ไม่งั้นคงเดิม', () => {
+  it('บรรทัดผู้ผลิต: bold สีดำ #000 ไม่เล็กกว่า 5.5 และไม่ใหญ่กว่า 6.5', () => {
+    const manu = (brand) =>
+      headerOf(new GuaranteeCardPdfBuilder([maxRowsCard], { layout: 'card', brand }).getDocDefinition()).columns.at(-1)
+        .stack[1]
+    const noLogo = manu(customerBrand)
+    expect(noLogo.bold).toBe(true)
+    expect(noLogo.color).toBe('#000000')
+    expect(noLogo.fontSize).toBe(6.5)
+    const withLogo = manu({ ...customerBrand, logoDataUrl: 'data:image/png;base64,AAAA' })
+    expect(withLogo.fontSize).toBeGreaterThanOrEqual(5.5)
+    expect(withLogo.fontSize).toBeLessThanOrEqual(6.5)
+    // ความกว้างจริง (28.7 x ขนาด) ต้องไม่เกินพื้นที่ข้างโลโก้
+    const avail = 85.6 * PT_PER_MM - 16 - 20 - 4
+    expect(withLogo.fontSize * 28.7).toBeLessThanOrEqual(avail)
+  })
+
+  it('มีรูปสินค้า: รูปไม่เลื่อนไม่ว่ามีบรรทัดผู้ผลิตหรือไม่', () => {
     const card = { ...maxRowsCard, imageBase64: 'data:image/png;base64,AAAA' }
     const imageY = (brand) => {
       const def = new GuaranteeCardPdfBuilder([card], { layout: 'card', brand }).getDocDefinition()
@@ -180,9 +201,7 @@ describe('Guarantee card brand', () => {
     const base = imageY(undefined)
     expect(base).toBe(34)
     expect(imageY({ ...customerBrand, showManufacturer: false })).toBe(base)
-    const shifted = imageY(customerBrand)
-    expect(shifted - base).toBeCloseTo(5.5 * 1.3 + 2, 5)
-    expect(shifted + 52).toBeLessThan(119)
+    expect(imageY(customerBrand)).toBe(base)
   })
 
   it('mode customer แต่ชื่อว่าง → ถอยกลับเป็น dk', () => {
@@ -194,23 +213,77 @@ describe('Guarantee card brand', () => {
     expect(def.content[0].stack).toHaveLength(2)
   })
 
-  it('การ์ดแถวเยอะ + manufactured ไม่ล้น และ fit คิดหักบรรทัดนั้น', async () => {
+  it('การ์ดแถวเยอะสุด + manufactured ไม่ล้น และ body ไม่เล็กลงเพราะ brand', async () => {
     const { fitGuaranteeCardFont, isGuaranteeCardOverflow } = await import('./guarantee-card-pdf-builder.js')
-    const withLine = fitGuaranteeCardFont(maxRowsCard, 6, customerBrand)
-    const without = fitGuaranteeCardFont(maxRowsCard, 6)
-    expect(withLine.fits).toBe(true)
-    expect(withLine.fontSize).toBeLessThanOrEqual(without.fontSize)
-    expect(isGuaranteeCardOverflow(maxRowsCard, customerBrand)).toBe(false)
+    expect(fitGuaranteeCardFont(maxRowsCard, 6).fits).toBe(true)
+    expect(isGuaranteeCardOverflow(maxRowsCard)).toBe(false)
+    const def = new GuaranteeCardPdfBuilder([maxRowsCard], { layout: 'card', brand: customerBrand }).getDocDefinition()
+    const base = new GuaranteeCardPdfBuilder([maxRowsCard], { layout: 'card' }).getDocDefinition()
+    const fontOf = (d) => d.content[0].stack[1].columns[0].table.body[0][0].fontSize
+    expect(fontOf(def)).toBe(fontOf(base))
   })
 
-  it('ข้อความยาวที่พอดีพอดีโดยไม่มีบรรทัด manufactured → ล้นเมื่อเปิด', async () => {
-    const { fitGuaranteeCardFont, isGuaranteeCardOverflow } = await import('./guarantee-card-pdf-builder.js')
-    let found = null
-    for (let n = 5; n < 80 && !found; n++) {
-      const card = { code: 'C', goodsSpecify: 'Word '.repeat(n), gemRows: [] }
-      if (!fitGuaranteeCardFont(card).fits) break
-      if (isGuaranteeCardOverflow(card, customerBrand)) found = card
+  it('ชื่อยาวเมื่อมีบรรทัดผู้ผลิต: เริ่ม 11.5pt (ชื่อไทย 10pt) ย่อทีละ 0.5 ถึง 7pt แล้วตัด …', async () => {
+    const { fitCompanyName, isCompanyNameTruncated } = await import('./guarantee-card-pdf-builder.js')
+    expect(fitCompanyName('ABC', true, true).fontSize).toBe(11.5)
+    expect(fitCompanyName('บริษัท ภูผา ปุ๋ย จำกัด', true, true).fontSize).toBe(10)
+    const mid = fitCompanyName('Siam Royal Fine Jewellery International', true, true)
+    expect(mid.fontSize).toBeLessThan(11.5)
+    expect(mid.fontSize).toBeGreaterThanOrEqual(7)
+    expect((mid.fontSize * 2) % 1).toBe(0)
+    expect(mid.truncated).toBe(false)
+    const long = fitCompanyName('X'.repeat(80), true, true)
+    expect(long.fontSize).toBe(7)
+    expect(long.truncated).toBe(true)
+    expect(long.text.endsWith('…')).toBe(true)
+    const brand80 = { mode: 'customer', name: 'X'.repeat(80), logoDataUrl: 'data:image/png;base64,AAAA' }
+    expect(isCompanyNameTruncated({ ...brand80, showManufacturer: true })).toBe(true)
+    expect(isCompanyNameTruncated({ ...brand80, name: 'ABC Jewelry', showManufacturer: true })).toBe(false)
+    const def = new GuaranteeCardPdfBuilder([maxRowsCard], { layout: 'card', brand: { ...brand80, showManufacturer: true } }).getDocDefinition()
+    expect(headerOf(def).columns[1].stack[0].text.endsWith('…')).toBe(true)
+  })
+
+  it('ความกว้างชื่อ: สระบน/ล่าง/วรรณยุกต์ไทยไม่นับความกว้าง และ "…" อยู่ในค่าเผื่อ', async () => {
+    const { fitCompanyName, textWidthEm } = await import('./guarantee-card-pdf-builder.js')
+    expect(textWidthEm('ปุ๋')).toBe(textWidthEm('ป'))
+    expect(textWidthEm('ผู้')).toBe(textWidthEm('ผ'))
+    expect(textWidthEm('กิ่ง')).toBe(textWidthEm('กง'))
+    expect(textWidthEm('…')).toBeGreaterThanOrEqual(0.714)
+    const withMarks = 'ปุ๋ยผู้ภูมิกิ่ง'.repeat(5)
+    const noMarks = 'ปยผภมกง'.repeat(5)
+    expect(textWidthEm(withMarks)).toBe(textWidthEm(noMarks))
+    expect(fitCompanyName(withMarks, true, false).fontSize).toBe(fitCompanyName(noMarks, true, false).fontSize)
+  })
+
+  it('ตัด "…" ชื่อไทยยาว: ไม่จบด้วยสระหน้า และไม่แยกเครื่องหมายบน/ล่างออกจากพยัญชนะ', async () => {
+    const { fitCompanyName, textWidthEm } = await import('./guarantee-card-pdf-builder.js')
+    const leading = /[\u0E40-\u0E44]$/
+    const marksAtStart = /^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/
+    let cut = 0
+    for (let i = 0; i < 40; i++) {
+      const name = 'ก'.repeat(i) + 'เครื่องประดับ ปุ๋ยผู้ภูมิ แพทย์ โรงงาน ไทยเจริญ จำกัด'.repeat(2)
+      const res = fitCompanyName(name, true, true)
+      if (!res.truncated) continue
+      cut += 1
+      const body = res.text.slice(0, -1)
+      expect(res.text.endsWith('…')).toBe(true)
+      expect(leading.test(body)).toBe(false)
+      expect(marksAtStart.test(body)).toBe(false)
+      expect(body.endsWith(' ')).toBe(false)
+      expect(name.startsWith(body)).toBe(true)
+      expect(textWidthEm(res.text) * res.fontSize).toBeLessThanOrEqual(85.6 * (72 / 25.4) - 16 - 24)
     }
-    expect(found).not.toBeNull()
+    expect(cut).toBeGreaterThan(0)
+  })
+
+  it('customer ไม่แสดงผู้ผลิต: ชื่อบรรทัดเดียว 14pt ChakraPetch Bold', () => {
+    const def = new GuaranteeCardPdfBuilder([maxRowsCard], {
+      layout: 'card',
+      brand: { ...customerBrand, showManufacturer: false }
+    }).getDocDefinition()
+    expect(headerOf(def).columns[0].fontSize).toBe(14)
+    expect(headerOf(def).columns[0].font).toBeUndefined()
+    expect(headerOf(def).columns[0].bold).toBe(true)
+    expect(JSON.stringify(def)).not.toContain('Manufactured by')
   })
 })

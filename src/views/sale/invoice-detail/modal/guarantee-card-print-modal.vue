@@ -703,7 +703,7 @@ export default {
       card.goodsSpecifyDirty = false
     },
     isCardOverflow(card) {
-      return isGuaranteeCardOverflow(card, this.brand)
+      return isGuaranteeCardOverflow(card)
     },
     async loadHistory() {
       if (!this.invoiceData || !this.invoiceData.invoiceNumber) {

@@ -1546,6 +1546,12 @@ export const guaranteeCard = {
     goodsReset: 'คืนค่าตามรูปแบบ',
     outputLabel: 'รูปแบบการออกใบรับประกัน',
     outputCard: 'เครื่องพิมพ์บัตร',
+    outputCardPdf: 'PDF ขนาดบัตร (พิมพ์เอง)',
+    pdfHintIntro: 'ดาวน์โหลด PDF ขนาดบัตร แล้วพิมพ์เองจากหน้าต่างพิมพ์ของเครื่อง ตั้งค่าดังนี้',
+    pdfHintPrinter: 'เครื่องพิมพ์: Zebra ZC300',
+    pdfHintPaper: 'ขนาดกระดาษ: CR80 (85.6x54 มม.)',
+    pdfHintScale: 'มาตราส่วน: 100% (Actual size)',
+    pdfHintOrientation: 'แนวกระดาษ: แนวนอน',
     printerLabel: 'เครื่องพิมพ์บัตร',
     printerPlaceholder: 'เลือกเครื่องพิมพ์บัตร',
     printerStatus: {
@@ -1558,13 +1564,8 @@ export const guaranteeCard = {
     printBtn: 'พิมพ์บัตร',
     hint: 'พิมพ์ทีละใบลงเครื่องพิมพ์บัตร (1 การ์ด = 1 ใบ)',
     historyModeCard: 'บัตรพลาสติก',
-    outputCardPdf: 'PDF ขนาดบัตร (พิมพ์เอง)',
-    pdfHintIntro: 'ดาวน์โหลด PDF ขนาดบัตร แล้วพิมพ์เองจากหน้าต่างพิมพ์ของเครื่อง ตั้งค่าดังนี้',
-    pdfHintPrinter: 'เครื่องพิมพ์: Zebra ZC300',
-    pdfHintPaper: 'ขนาดกระดาษ: CR80 (85.6x54 มม.)',
-    pdfHintScale: 'มาตราส่วน: 100% (Actual size)',
-    pdfHintOrientation: 'แนวกระดาษ: แนวนอน',
     historyModeA4: 'PDF A4',
+    historyModeCardPdf: 'PDF ขนาดบัตร',
     printBtnCount: 'พิมพ์บัตร ({selected}/{total})',
     updateBridgeRequired: 'DK Print Bridge ที่เครื่องนี้เป็นเวอร์ชันเก่า พิมพ์บัตรไม่ได้ กรุณาอัปเดต DK Print Bridge เป็นเวอร์ชันล่าสุดครับ',
     notReady: {
@@ -1577,7 +1578,6 @@ export const guaranteeCard = {
       error: 'เครื่องพิมพ์บัตรแจ้งข้อผิดพลาด กรุณาตรวจสอบเครื่อง ระบบยังไม่ได้บันทึกประวัติการออกใบรับประกันครับ'
     },
     success: 'ส่งพิมพ์บัตรรับประกัน {count} ใบแล้วครับ',
-    historyModeCardPdf: 'PDF ขนาดบัตร',
     partialFailed: 'บันทึกประวัติแล้ว พิมพ์บัตรสำเร็จ {done}/{total} ใบ แล้วหยุด: {message}',
     printFailedAfterLog: 'บันทึกประวัติแล้ว แต่ส่งพิมพ์บัตรไม่สำเร็จ: {message}'
   },
@@ -1611,6 +1611,19 @@ export const guaranteeCard = {
   selectAll: 'เลือกทั้งหมด',
   selectNone: 'ไม่เลือกเลย',
   selectedCount: 'เลือกแล้ว {selected}/{total}',
+  brand: {
+    title: 'ตราสินค้าบนใบรับประกัน',
+    modeDk: 'ดวงแก้ว (ค่าเริ่มต้น)',
+    modeCustomer: 'ตราสินค้าลูกค้า',
+    companyName: 'ชื่อบริษัทบนใบรับประกัน',
+    logo: 'โลโก้',
+    showManufacturer: 'แสดงข้อความ "Manufactured by Duang Kaew" ใต้ชื่อแบรนด์',
+    autoFilledNote: 'ดึงตราสินค้าที่บันทึกไว้ของลูกค้านี้',
+    nameTruncated: 'ชื่อยาวเกินพื้นที่หัวการ์ด ระบบจะย่อตัวอักษรและตัดท้ายด้วย … — ลองย่อชื่อให้สั้นลง',
+    validation: {
+      nameRequired: 'กรุณากรอกชื่อบริษัทลูกค้าก่อนดูตัวอย่าง/ดาวน์โหลดครับ'
+    }
+  },
   validation: {
     noItemSelected: 'กรุณาเลือกสินค้าอย่างน้อย 1 รายการสำหรับพิมพ์ใบรับประกันครับ'
   },
@@ -1623,19 +1636,6 @@ export const guaranteeCard = {
 }
 
 export const certificate = {
-  brand: {
-    title: 'ตราสินค้าบนใบรับประกัน',
-    modeDk: 'ดวงแก้ว (ค่าเริ่มต้น)',
-    modeCustomer: 'ตราสินค้าลูกค้า',
-    companyName: 'ชื่อบริษัทบนใบรับประกัน',
-    logo: 'โลโก้',
-    showManufacturer: 'แสดงข้อความ "Manufactured by Duang Kaew" ใต้หัวการ์ด',
-    autoFilledNote: 'ดึงตราสินค้าที่บันทึกไว้ของลูกค้านี้',
-    nameTruncated: 'ชื่อยาวเกินพื้นที่หัวการ์ด ระบบจะย่อตัวอักษรและตัดท้ายด้วย … — ลองย่อชื่อให้สั้นลง',
-    validation: {
-      nameRequired: 'กรุณากรอกชื่อบริษัทลูกค้าก่อนดูตัวอย่าง/ดาวน์โหลดครับ'
-    }
-  },
   title: 'ใบรับรองสินค้า',
   invoiceNumber: 'เลขที่ Invoice',
   customer: 'ลูกค้า',
