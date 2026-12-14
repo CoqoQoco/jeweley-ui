@@ -1,5 +1,33 @@
 import { describe, it, expect } from 'vitest'
-import { buildContinuousPrintModel, resolvePrintCustomer } from './continuous-print-payload.js'
+import { buildContinuousPrintModel, resolvePrintCustomer, withBridgeDiagnostics } from './continuous-print-payload.js'
+
+describe('withBridgeDiagnostics', () => {
+  const base = { customer: { name: 'A' }, printerName: 'P1' }
+
+  it('copies diagnostics when present', () => {
+    const diagnostics = { printer: 'P1', dpi: 300 }
+    const r = withBridgeDiagnostics(base, { ok: true, diagnostics })
+    expect(r.bridgeDiagnostics).toEqual(diagnostics)
+    expect(r.customer).toEqual({ name: 'A' })
+    expect(r.printerName).toBe('P1')
+  })
+
+  it('result without diagnostics gives null', () => {
+    expect(withBridgeDiagnostics(base, { ok: true }).bridgeDiagnostics).toBeNull()
+  })
+
+  it('undefined/null result gives null, keeps keys, does not mutate input', () => {
+    const input = { ...base }
+    for (const res of [undefined, null]) {
+      const r = withBridgeDiagnostics(input, res)
+      expect(r.bridgeDiagnostics).toBeNull()
+      expect(r.customer).toEqual({ name: 'A' })
+      expect(r.printerName).toBe('P1')
+    }
+    expect(input).toEqual(base)
+    expect('bridgeDiagnostics' in input).toBe(false)
+  })
+})
 
 const snapshot = { customerName: 'Snap Co', customerAddress: 'Snap addr', customerTaxId: '1111111111111' }
 const master = { customerMasterName: 'Master Co', customerMasterAddress: 'Master addr', customerMasterTaxId: '2222222222222' }

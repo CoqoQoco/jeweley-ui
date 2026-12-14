@@ -1810,7 +1810,7 @@ export default {
 
         if (isTaxContinuousPaper(printData.paperSize) || printData.paperSize === 'bill') {
           const { printGeneric } = await import('@/services/api/print-bridge-service.js')
-          const { buildContinuousPrintModel } = await import('@/services/helper/print/continuous-print-payload.js')
+          const { buildContinuousPrintModel, withBridgeDiagnostics } = await import('@/services/helper/print/continuous-print-payload.js')
           const { model, logPayload } = await buildContinuousPrintModel(printData.paperSize, {
             invoiceData: this.invoiceData,
             invoiceItems: this.invoiceItems,
@@ -1818,7 +1818,7 @@ export default {
             invoiceNo: options.invoiceNo,
             invoiceDate: options.invoiceDate
           })
-          await printGeneric(model)
+          const bridgeResult = await printGeneric(model)
           const taxPaper = getTaxPaperConfig(printData.paperSize)
           const successKey = taxPaper
             ? taxPaper.successKey
@@ -1828,7 +1828,7 @@ export default {
             invoiceNumber: printData.invoiceNumber,
             invoiceRunning: this.invoiceData.invoiceNumber,
             paperType: taxPaper ? taxPaper.logPaperType : 'bill',
-            data: JSON.stringify(logPayload)
+            data: JSON.stringify(withBridgeDiagnostics(logPayload, bridgeResult))
           })
           return
         } else {

@@ -157,6 +157,10 @@ async function buildBillModel({ invoiceData, invoiceItems, printData, invoiceNo,
   return { model, logPayload }
 }
 
+export function withBridgeDiagnostics(logPayload, bridgeResult) {
+  return { ...logPayload, bridgeDiagnostics: bridgeResult?.diagnostics ?? null }
+}
+
 /**
  * Build the print model + print-log payload for continuous paper (bill / vat-bridge / vat-bridge-v2).
  * Mirrors the inline logic previously embedded in invoice-detail index-view.vue handleConfirmPrint —
