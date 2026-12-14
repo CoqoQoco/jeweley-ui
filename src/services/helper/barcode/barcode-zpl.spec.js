@@ -19,6 +19,8 @@ import {
   detectGemCode,
   sortGt800LabelGems,
   buildGt800SmallLine2,
+  fixLabelCarat,
+  fixLabelGoldWeight,
   formatLabelSize,
   pickQrMagnification,
   layoutGt800,
@@ -1077,15 +1079,15 @@ describe('ป้าย 80×14 มม. มีหางป้าย (GT800)', () =
       const code = buildGt800SmallLine2({ ...base, goldColorCode: '', goldKarat: '' }).replace(/\s.*$/, '')
 
       it('โหมดรหัสราคา -> รหัสราคาต่อ SV', () => {
-        expect(buildGt800SmallLine2(silver)).toBe(`${code}SV  4.0g  #59`)
+        expect(buildGt800SmallLine2(silver)).toBe(`${code}SV  4.00g  #59`)
       })
 
-      it('ซ่อนราคา -> SV  4.0g  #59', () => {
-        expect(buildGt800SmallLine2({ ...silver, hidePrice: true })).toBe('SV  4.0g  #59')
+      it('ซ่อนราคา -> SV  4.00g  #59', () => {
+        expect(buildGt800SmallLine2({ ...silver, hidePrice: true })).toBe('SV  4.00g  #59')
       })
 
-      it('โหมดราคาเต็ม -> $250 SV  4.0g  #59', () => {
-        expect(buildGt800SmallLine2({ ...silver, labelPriceText: '$250' })).toBe('$250 SV  4.0g  #59')
+      it('โหมดราคาเต็ม -> $250 SV  4.00g  #59', () => {
+        expect(buildGt800SmallLine2({ ...silver, labelPriceText: '$250' })).toBe('$250 SV  4.00g  #59')
       })
     })
 
@@ -1291,7 +1293,7 @@ describe('ป้าย 80×14 มม. มีหางป้าย (GT800)', () =
       expect(zpl).toContain('^FO256,8^A0N,22,18^FDNF6121SW - AH21047^FS')
       expect(zpl).toContain('^BCN,32,N,N^FDAH21047^FS')
       expect(zpl).toContain('^FD040950WG18K  11.78g^FS')
-      expect(zpl).toContain('^FO450,8^A0N,18,18^FD1 RU 0.50ct OV^FS')
+      expect(zpl).toContain('^FO450,8^A0N,18,18^FD1 RU 0.500ct OV^FS')
       expect(zpl.endsWith('^XZ')).toBe(true)
     })
 
@@ -1528,5 +1530,95 @@ describe('ป้าย 80×14 — บรรทัดราคาเต็มท�
     })
     expect(layout.line2.length * layout.line2Font[1] * 0.54).toBeLessThanOrEqual(184)
     expect(layout.line2.startsWith('$1271700 WG18K')).toBe(true)
+  })
+})
+
+describe('ป้าย 80×14 — บังคับทศนิยม (TK202612110005)', () => {
+  describe('fixLabelCarat', () => {
+    it.each([
+      ['20Diamond0.2 ct., G,SI, RD-1.3', '20Diamond0.200 ct., G,SI, RD-1.3'],
+      ['1Sapphire1.68 ct., OV-8X6', '1Sapphire1.680 ct., OV-8X6'],
+      ['1Diamond0.0125 ct.', '1Diamond0.013 ct.'],
+      ['1Diamond1.2345ct', '1Diamond1.235ct'],
+      ['1Diamond1.0005 ct', '1Diamond1.001 ct'],
+      ['1Ruby1 ct', '1Ruby1.000 ct'],
+      ['1Ruby1.2CT', '1Ruby1.200CT'],
+      ['1Ruby0.9996 ct', '1Ruby1.000 ct'],
+      ['1.77 g. Yellow Gold', '1.77 g. Yellow Gold'],
+      ['1Diamond0,25ct', '1Diamond0,25ct'],
+      ['1Diamond0.10-0.15ct', '1Diamond0.10-0.15ct']
+    ])('%s -> %s', (input, expected) => {
+      expect(fixLabelCarat(input)).toBe(expected)
+    })
+
+    it('null / ว่าง ปลอดภัย', () => {
+      expect(fixLabelCarat(null)).toBe('')
+      expect(fixLabelCarat(undefined)).toBe('')
+      expect(fixLabelCarat('')).toBe('')
+    })
+  })
+
+  describe('fixLabelGoldWeight', () => {
+    it.each([
+      ['1.7', '1.70'],
+      [1.7, '1.70'],
+      ['1.775', '1.78'],
+      ['11.78', '11.78'],
+      ['12', '12.00'],
+      ['0.005', '0.01'],
+      ['9.999', '10.00']
+    ])('%s -> %s', (input, expected) => {
+      expect(fixLabelGoldWeight(input)).toBe(expected)
+    })
+
+    it('ว่าง / ไม่ใช่ตัวเลข คงเดิม', () => {
+      expect(fixLabelGoldWeight('')).toBe('')
+      expect(fixLabelGoldWeight(null)).toBe(null)
+      expect(fixLabelGoldWeight('abc')).toBe('abc')
+    })
+
+    it('บรรทัด 2 ใช้ทศนิยม 2 ตำแหน่ง', () => {
+      expect(buildGt800SmallLine2({ goldColorCode: 'YG', goldKarat: '18K', goldWeight: '1.7' })).toBe('YG18K  1.70g')
+    })
+  })
+
+  describe('layoutGt800Small / generateGt800ZPLSmall', () => {
+    const dk20i146 = {
+      stockNumber: 'DK20I146',
+      goldColorCode: 'YG',
+      goldKarat: '18K',
+      goldWeight: '1.77',
+      size: '54',
+      gems: ['1Sapphire1.68 ct., OV-8X6', '20Diamond0.2 ct., G,SI, RD-1.3']
+    }
+
+    it('พลอยได้ 3 ตำแหน่ง ทองได้ 2 ตำแหน่ง ทั้งใบ', () => {
+      const zpl = generateGt800ZPLSmall(dk20i146)
+      expect(zpl).toContain('0.200')
+      expect(zpl).toContain('1.680')
+      expect(zpl).toContain('1.77g')
+    })
+
+    it('ทองหลายแถวรวมแล้วบังคับ 2 ตำแหน่ง', () => {
+      expect(buildGt800SmallLine2({ ...dk20i146, goldWeight: String(1.1 + 0.6) })).toContain('1.70g')
+    })
+
+    it('ป้ายอื่นไม่ถูกแตะ — GT800 แนวนอนยังเป็น 0.2 ct เดิม', () => {
+      expect(generateGt800ZPL(dk20i146)).not.toContain('0.200')
+    })
+
+    it('พลอยยาวสุด: ฟอนต์ไม่ยุบ และไม่ล้นขอบขวา', () => {
+      const long = ['2Yellow Sapphire0.2 ct., 1.5 SQ', '20Diamond0.2 ct., G,VS1, RD-1.3', '1Sapphire1.68 ct., OV-8X6']
+      const layout = layoutGt800Small({ ...dk20i146, gems: long })
+      expect(layout.gemFont[1]).toBeGreaterThanOrEqual(12)
+      layout.gemRows.forEach((row) => {
+        expect(row.length * layout.gemFont[1] * 0.46).toBeLessThanOrEqual(178)
+      })
+    })
+
+    it('บรรทัด 2 ยาวสุด (ราคาเต็ม + สี/กะรัต + ทอง 2 หลัก + ไซซ์) ไซซ์ยังอยู่', () => {
+      const layout = layoutGt800Small({ ...dk20i146, labelPriceText: '$12,345', goldWeight: '12.5', size: '54' })
+      expect(layout.line2).toBe('$12,345 YG18K  12.50g  #54')
+    })
   })
 })

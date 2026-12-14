@@ -922,12 +922,42 @@ export function formatLabelSize(size) {
   return `#${value}`
 }
 
+// ปัดครึ่งขึ้นจากสตริงทศนิยมตรง ๆ (ไม่ผ่าน float — 1.775 ต้องได้ 1.78) · ไม่ใช่ตัวเลขล้วน = null
+function roundDecimalString(raw, places) {
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(String(raw ?? '').trim())
+  if (!match) return null
+  const intPart = match[1]
+  const frac = match[2] || ''
+  if (frac.length <= places) return places > 0 ? `${intPart}.${frac.padEnd(places, '0')}` : intPart
+  // บวก 1 ทีละหลักจากท้าย (ไม่ใช้ Number/BigInt เพื่อกันเพี้ยน)
+  const chars = (intPart + frac.slice(0, places)).split('')
+  if (frac.charCodeAt(places) >= 53) {
+    let i = chars.length - 1
+    while (i >= 0 && chars[i] === '9') chars[i--] = '0'
+    if (i >= 0) chars[i] = String(Number(chars[i]) + 1)
+    else chars.unshift('1')
+  }
+  const digits = chars.join('').padStart(places + 1, '0')
+  return `${digits.slice(0, digits.length - places)}.${digits.slice(digits.length - places)}`
+}
+
+// ป้าย 80×14 — ตัวเลขหน้า "ct" บังคับทศนิยม 3 ตำแหน่ง (0.2 → 0.200) · ไม่แตะเลขที่มี , - . นำหน้า (0,25ct / 0.10-0.15ct)
+export function fixLabelCarat(text) {
+  if (!text) return text || ''
+  return String(text).replace(/(?<![\d.,-])(\d+(?:\.\d+)?)(?=\s*ct)/gi, (num) => roundDecimalString(num, 3) ?? num)
+}
+
+// ป้าย 80×14 — น้ำหนักทองบังคับทศนิยม 2 ตำแหน่ง (1.7 → 1.70) · ว่าง/ไม่ใช่ตัวเลข คงเดิม
+export function fixLabelGoldWeight(value) {
+  return roundDecimalString(value, 2) ?? value
+}
+
 // ข้อความบรรทัด 2: {รหัสราคา}{สีทอง}{กะรัต}  {น้ำหนัก}g  #{ไซซ์} — ส่วนที่ไม่มีข้อมูลข้ามไป (เงินพิมพ์ SV ต่อท้ายรหัสราคาเหมือนทอง เช่น 0205SV · ไม่มีข้อมูลโลหะ = ไม่ต่อสี/กะรัต)
 export function buildGt800SmallLine2(formValue, { withSize = true } = {}) {
   // โหมดราคาเต็ม: caller ส่ง labelPriceText ('$250') มา — เว้น 1 ช่องก่อนสีทอง · ไม่ส่ง = โหมดรหัสราคาเดิม
   const fullPriceMode = typeof formValue?.labelPriceText === 'string'
   const metal = `${formValue?.goldColorCode || ''}${formValue?.goldKarat || ''}`
-  const weight = formValue?.goldWeight ? `${formValue.goldWeight}g` : ''
+  const weight = formValue?.goldWeight ? `${fixLabelGoldWeight(formValue.goldWeight)}g` : ''
   const size = withSize ? formatLabelSize(formValue?.size) : ''
   let head
   if (fullPriceMode) {
@@ -938,6 +968,10 @@ export function buildGt800SmallLine2(formValue, { withSize = true } = {}) {
     head = `${priceCode}${metal}`
   }
   return [head, weight, size].filter(Boolean).join('  ')
+}
+
+function mapGt800SmallGems(gems) {
+  return Array.isArray(gems) ? gems.map((gem) => (typeof gem === 'string' ? fixLabelCarat(gem) : gem)) : gems
 }
 
 export function layoutGt800Small(formValue) {
@@ -954,7 +988,7 @@ export function layoutGt800Small(formValue) {
 
   let line2 = buildGt800SmallLine2(formValue)
   if (fitGt800SmallLine(line2, budget).overflow) line2 = buildGt800SmallLine2(formValue, { withSize: false })
-  const gem = layoutGt800SmallGems(sortGt800LabelGems(formValue?.gems, formValue?.gemLabelMeta, formValue?.abbreviateGems !== false))
+  const gem = layoutGt800SmallGems(sortGt800LabelGems(mapGt800SmallGems(formValue?.gems), formValue?.gemLabelMeta, formValue?.abbreviateGems !== false))
 
   return {
     code,
