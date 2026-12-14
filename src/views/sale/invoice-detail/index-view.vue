@@ -320,6 +320,7 @@ import { isTaxContinuousPaper, getTaxPaperConfig } from '@/services/helper/print
 import { isClientRejection, fetchVoidDocCounts, formatCertificateNos, buildVoidDocsHtml } from '@/services/helper/invoice/void-docs.js'
 import { generatePhotoSheetPdf } from '@/services/helper/pdf/photo-sheet/photo-sheet-pdf-integration.js'
 import PhotoSheetDocNoModal from '@/components/modal/photo-sheet-doc-no-modal.vue'
+import { downloadItemImagesZip, summarizeFailedCodes } from '@/services/helper/file/download-item-images.js'
 import { invoicePdfService } from '@/services/helper/pdf/invoice/invoice-pdf-integration.js'
 import { invoiceSummaryPdfService } from '@/services/helper/pdf/invoice-summary/invoice-summary-integration.js'
 import { invoiceExcelService } from '@/services/helper/excel/invoice/invoice-excel-integration.js'
@@ -373,6 +374,7 @@ export default {
   data() {
     return {
       showPhotoSheetModal: false,
+      isDownloadingImagesZip: false,
       invoiceData: null,
       invoiceItems: [],
       loadError: null,
@@ -520,6 +522,13 @@ export default {
           label: this.$t('view.sale.invoiceDetail.printPhotoSheet'),
           disabled: !this.invoiceItems.length,
           command: this.printPhotoSheet
+        },
+        {
+          key: 'photo-zip',
+          icon: 'bi-download',
+          label: this.$t('view.sale.invoiceDetail.downloadImagesZip'),
+          disabled: !this.invoiceItems.length || this.isDownloadingImagesZip,
+          command: this.onDownloadImagesZip
         },
         {
           key: 'summary-pdf',
@@ -1436,6 +1445,29 @@ export default {
     async onPhotoSheetConfirm(docNo) {
       await generatePhotoSheetPdf({ docNo, items: this.invoiceItems })
       success(this.$t('view.sale.invoiceDetail.success.photoSheet'))
+    },
+    async onDownloadImagesZip() {
+      this.isDownloadingImagesZip = true
+      try {
+        const result = await downloadItemImagesZip({ docNo: this.invoiceData.invoiceNumber, items: this.invoiceItems })
+        if (result.ok === 0) {
+          warning(this.$t('view.sale.invoiceDetail.zipNoImages'))
+          return
+        }
+        const message = this.$t('view.sale.invoiceDetail.zipSuccess', { ok: result.ok })
+        if (result.failed === 0) {
+          success(message)
+          return
+        }
+        const { text, rest } = summarizeFailedCodes(result.failedCodes)
+        let detail = this.$t('view.sale.invoiceDetail.zipFailedSuffix', { failed: result.failed, codes: text })
+        if (rest > 0) detail += this.$t('view.sale.invoiceDetail.zipMoreCodes', { n: rest })
+        warning(message + detail)
+      } catch (e) {
+        error(e?.message || String(e))
+      } finally {
+        this.isDownloadingImagesZip = false
+      }
     },
     async printSummary() {
       const productTypeLabels = await this.loadProductTypeLabels()

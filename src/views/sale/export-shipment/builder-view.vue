@@ -33,7 +33,8 @@
         <ButtonGeneric variant="outline" icon="bi-printer" :label="$t('view.sale.exportShipment.printInvoice')" @click="onPrintInvoice" />
         <ButtonGeneric variant="outline" icon="bi-printer" :label="$t('view.sale.exportShipment.printSummary')" class="ml-2" @click="onPrintSummary" />
         <ButtonGeneric variant="outline" icon="bi-printer" :label="$t('view.sale.exportShipment.printPackingList')" class="ml-2" @click="onPrintPackingList" />
-        <ButtonGeneric variant="outline" icon="bi-printer" :label="$t('view.sale.exportShipment.printPhotoSheet')" class="ml-2" @click="onPrintPhotoSheet" />
+        <ButtonGeneric variant="outline" icon="bi-printer" :label="$t('view.sale.exportShipment.printPhotoSheet')" class="ml-2" :disabled="photoBusy" @click="onPrintPhotoSheet" />
+        <ButtonGeneric variant="outline" icon="bi-download" :label="$t('view.sale.exportShipment.downloadImagesZip')" class="ml-2" :disabled="photoBusy" @click="onDownloadImagesZip" />
         <ButtonGeneric variant="green" icon="bi-file-earmark-excel" :label="$t('view.sale.exportShipment.excelInvoice')" class="ml-2" @click="onExportInvoiceExcel" />
         <ButtonGeneric variant="green" icon="bi-file-earmark-excel" :label="$t('view.sale.exportShipment.excelSummary')" class="ml-2" @click="onExportSummaryExcel" />
         <ButtonGeneric variant="green" icon="bi-file-earmark-excel" :label="$t('view.sale.exportShipment.excelPackingList')" class="ml-2" @click="onExportPackingListExcel" />
@@ -54,7 +55,8 @@
 import { useExportShipmentStore } from '@/stores/modules/api/sale/export-shipment-store.js'
 import { formatISOString } from '@/services/utils/dayjs.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
-import { warning, success } from '@/services/alert/sweetAlerts.js'
+import { warning, success, error } from '@/services/alert/sweetAlerts.js'
+import { downloadItemImagesZip, summarizeFailedCodes } from '@/services/helper/file/download-item-images.js'
 import { ExportInvoicePdfBuilder } from '@/services/helper/pdf/export-shipment/export-invoice-pdf-builder.js'
 import { ExportSummaryPdfBuilder } from '@/services/helper/pdf/export-shipment/export-summary-pdf-builder.js'
 import { ExportPackingListPdfBuilder } from '@/services/helper/pdf/export-shipment/export-packing-list-pdf-builder.js'
@@ -113,7 +115,8 @@ export default {
       form: defaultForm(),
       items: [],
       isShowStockPicker: false,
-      photoProgress: null
+      photoProgress: null,
+      photoBusy: false
     }
   },
 
@@ -331,12 +334,50 @@ export default {
     async onPrintPhotoSheet() {
       if (!this.validatePdf()) return
       const builder = new ExportPhotoSheetPdfBuilder(this.form, this.items)
+      this.photoBusy = true
       this.photoProgress = { loaded: 0, total: this.items.length }
-      await builder.preparePDF((loaded, total) => {
-        this.photoProgress = { loaded, total }
-      })
-      this.photoProgress = null
-      builder.openPDF()
+      try {
+        await builder.preparePDF((loaded, total) => {
+          this.photoProgress = { loaded, total }
+        })
+        builder.openPDF()
+      } finally {
+        this.photoProgress = null
+        this.photoBusy = false
+      }
+    },
+
+    async onDownloadImagesZip() {
+      if (!this.validatePdf()) return
+      this.photoBusy = true
+      this.photoProgress = { loaded: 0, total: this.items.length }
+      try {
+        const result = await downloadItemImagesZip({
+          docNo: this.form.customNumber || this.form.documentNumber,
+          items: this.items,
+          onProgress: (loaded, total) => {
+            this.photoProgress = { loaded, total }
+          }
+        })
+        if (result.ok === 0) {
+          warning(this.$t('view.sale.exportShipment.zipNoImages'))
+          return
+        }
+        const message = this.$t('view.sale.exportShipment.zipSuccess', { ok: result.ok })
+        if (result.failed === 0) {
+          success(message)
+          return
+        }
+        const { text, rest } = summarizeFailedCodes(result.failedCodes)
+        let detail = this.$t('view.sale.exportShipment.zipFailedSuffix', { failed: result.failed, codes: text })
+        if (rest > 0) detail += this.$t('view.sale.exportShipment.zipMoreCodes', { n: rest })
+        warning(message + detail)
+      } catch (e) {
+        error(e?.message || String(e))
+      } finally {
+        this.photoProgress = null
+        this.photoBusy = false
+      }
     },
 
     async onExportInvoiceExcel() {

@@ -351,6 +351,16 @@
               <button
                 class="btn btn-sm btn-green"
                 type="button"
+                :disabled="!customer.quotationItems || customer.quotationItems.length === 0 || isDownloadingImagesZip"
+                @click="onDownloadImagesZip()"
+              >
+                <span v-if="isDownloadingImagesZip" class="spinner-border spinner-border-sm mr-2"></span>
+                <i v-else class="bi bi-download mr-1"></i>
+                <span>{{ $t('view.sale.quotation.downloadImagesZip') }}</span>
+              </button>
+              <button
+                class="btn btn-sm btn-green"
+                type="button"
                 :disabled="!canViewMargin || !customer.quotationItems || customer.quotationItems.length === 0"
                 :title="canViewMargin ? '' : $t('view.sale.quotation.noMarginAccessTooltip')"
                 @click="printCostCheck()"
@@ -520,6 +530,7 @@ import { generateBreakdownPricePdf } from '@/services/helper/pdf/quotation/break
 import { generateCostCheckPdf } from '@/services/helper/pdf/quotation/cost-check-pdf-integration.js'
 import { generatePhotoSheetPdf } from '@/services/helper/pdf/photo-sheet/photo-sheet-pdf-integration.js'
 import PhotoSheetDocNoModal from '@/components/modal/photo-sheet-doc-no-modal.vue'
+import { downloadItemImagesZip, summarizeFailedCodes } from '@/services/helper/file/download-item-images.js'
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 import { usrStockProductApiStore } from '@/stores/modules/api/stock/product-api.js'
 import { usrQuotationApiStore } from '@/stores/modules/api/sale/quotation-store.js'
@@ -828,6 +839,7 @@ export default {
   data() {
     return {
       showPhotoSheetModal: false,
+      isDownloadingImagesZip: false,
       customer: {
         ...interfaceForm
       },
@@ -1077,6 +1089,30 @@ export default {
     async onPhotoSheetConfirm(docNo) {
       await generatePhotoSheetPdf({ docNo, items: this.customer.quotationItems })
       success(this.$t('view.sale.quotation.success.photoSheet'))
+    },
+
+    async onDownloadImagesZip() {
+      this.isDownloadingImagesZip = true
+      try {
+        const result = await downloadItemImagesZip({ docNo: this.customer.invoiceNumber, items: this.customer.quotationItems })
+        if (result.ok === 0) {
+          warning(this.$t('view.sale.quotation.zipNoImages'))
+          return
+        }
+        const message = this.$t('view.sale.quotation.zipSuccess', { ok: result.ok })
+        if (result.failed === 0) {
+          success(message)
+          return
+        }
+        const { text, rest } = summarizeFailedCodes(result.failedCodes)
+        let detail = this.$t('view.sale.quotation.zipFailedSuffix', { failed: result.failed, codes: text })
+        if (rest > 0) detail += this.$t('view.sale.quotation.zipMoreCodes', { n: rest })
+        warning(message + detail)
+      } catch (e) {
+        error(e?.message || String(e))
+      } finally {
+        this.isDownloadingImagesZip = false
+      }
     },
 
     printCostCheck() {
@@ -1790,6 +1826,7 @@ export default {
 
 .action-btn-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 10px;

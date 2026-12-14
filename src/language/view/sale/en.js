@@ -44,6 +44,11 @@ export const invoice = {
 }
 
 export const invoiceDetail = {
+  downloadImagesZip: 'Download images (.zip)',
+  zipSuccess: 'Downloaded {ok} images',
+  zipFailedSuffix: ' · {failed} without image: {codes}',
+  zipMoreCodes: ' and {n} more',
+  zipNoImages: 'No product images found in this document',
   printPhotoSheet: 'Print Photos Only',
   title: 'Invoice Detail',
   addVersion: 'Add Version',
@@ -363,6 +368,11 @@ export const invoiceDetail = {
 }
 
 export const quotation = {
+  downloadImagesZip: 'Download images (.zip)',
+  zipSuccess: 'Downloaded {ok} images',
+  zipFailedSuffix: ' · {failed} without image: {codes}',
+  zipMoreCodes: ' and {n} more',
+  zipNoImages: 'No product images found in this document',
   photoSheetBtn: 'Print Photos Only',
   title: 'Quotation',
   pageDescription: 'Search and select items for quotation',
@@ -516,6 +526,11 @@ export const quotationList = {
 }
 
 export const saleOrder = {
+  downloadImagesZip: 'Download images (.zip)',
+  zipSuccess: 'Downloaded {ok} images',
+  zipFailedSuffix: ' · {failed} without image: {codes}',
+  zipMoreCodes: ' and {n} more',
+  zipNoImages: 'No product images found in this document',
   photoSheetBtn: 'Print Photos Only',
   title: 'Sale Order',
   pageDescription: 'Create sale orders from quotations and manage sales and delivery information',
@@ -2214,6 +2229,11 @@ export const materialSale = {
 }
 
 export const exportShipment = {
+  downloadImagesZip: 'Download images (.zip)',
+  zipSuccess: 'Downloaded {ok} images',
+  zipFailedSuffix: ' · {failed} without image: {codes}',
+  zipMoreCodes: ' and {n} more',
+  zipNoImages: 'No product images found in this document',
   title: 'Export Shipment',
   description: 'Issue shipment documents for sending goods to an overseas jewelry fair from finished-goods stock',
   searchTitle: 'Search Export Shipment',

@@ -518,6 +518,16 @@
           <button
             class="btn btn-sm btn-outline-main"
             type="button"
+            @click="onDownloadImagesZip"
+            :disabled="(stockItems.length === 0 && copyItems.length === 0) || isDownloadingImagesZip"
+          >
+            <span v-if="isDownloadingImagesZip" class="spinner-border spinner-border-sm mr-2"></span>
+            <i v-else class="bi bi-download mr-1"></i>
+            {{ $t('view.sale.saleOrder.downloadImagesZip') }}
+          </button>
+          <button
+            class="btn btn-sm btn-outline-main"
+            type="button"
             @click="exportInternalPDF"
             :disabled="(stockItems.length === 0 && copyItems.length === 0) || isExportingInternalPDF"
           >
@@ -709,6 +719,7 @@ import { hasMarginAccess } from '@/services/permission/margin-access.js'
 import { SaleOrderPdfBuilder } from '@/services/helper/pdf/sale-order/sale-order-pdf-builder.js'
 import { generatePhotoSheetPdf } from '@/services/helper/pdf/photo-sheet/photo-sheet-pdf-integration.js'
 import PhotoSheetDocNoModal from '@/components/modal/photo-sheet-doc-no-modal.vue'
+import { downloadItemImagesZip, summarizeFailedCodes } from '@/services/helper/file/download-item-images.js'
 import { SaleOrderExcelBuilder } from '@/services/helper/excel/sale-order/sale-order-excel-builder.js'
 import { SaleSummaryExcelBuilder } from '@/services/helper/excel/sale-summary/sale-summary-excel-builder.js'
 import { buildProductTypeLabelMap } from '@/services/helper/sale-summary/sale-summary-data.js'
@@ -815,6 +826,7 @@ export default {
   data() {
     return {
       showPhotoSheetModal: false,
+      isDownloadingImagesZip: false,
       CURRENCY_UNITS,
       isSONumberLocked: false,
       isOnDraft: false,
@@ -2458,6 +2470,31 @@ export default {
       success(this.$t('view.sale.saleOrder.success.photoSheet'))
     },
 
+    async onDownloadImagesZip() {
+      const copyLines = this.copyItems.filter((item) => (Number(item.qty) || 0) > 0)
+      this.isDownloadingImagesZip = true
+      try {
+        const result = await downloadItemImagesZip({ docNo: this.formSaleOrder.number, items: [...this.stockItems, ...copyLines] })
+        if (result.ok === 0) {
+          warning(this.$t('view.sale.saleOrder.zipNoImages'))
+          return
+        }
+        const message = this.$t('view.sale.saleOrder.zipSuccess', { ok: result.ok })
+        if (result.failed === 0) {
+          success(message)
+          return
+        }
+        const { text, rest } = summarizeFailedCodes(result.failedCodes)
+        let detail = this.$t('view.sale.saleOrder.zipFailedSuffix', { failed: result.failed, codes: text })
+        if (rest > 0) detail += this.$t('view.sale.saleOrder.zipMoreCodes', { n: rest })
+        warning(message + detail)
+      } catch (e) {
+        error(e?.message || String(e))
+      } finally {
+        this.isDownloadingImagesZip = false
+      }
+    },
+
     // T6: ฉบับภายใน — เอกสารเดียวกับที่ลูกค้าเห็น บวกคอลัมน์ "สถานะของ" ต่อบรรทัด (มีของ/ต้องผลิต/รอแปลง)
     // reuse SaleOrderPdfBuilder ตัวเดียวกับฉบับลูกค้า ต่างกันแค่ flag printMode
     async exportInternalPDF() {
@@ -3062,6 +3099,7 @@ export default {
 
 .action-btn-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 10px;

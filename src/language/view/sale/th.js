@@ -44,6 +44,11 @@ export const invoice = {
 }
 
 export const invoiceDetail = {
+  downloadImagesZip: 'ดาวน์โหลดรูป (.zip)',
+  zipSuccess: 'ดาวน์โหลดรูปแล้ว {ok} ชิ้น',
+  zipFailedSuffix: ' · ไม่ได้รูป {failed} ชิ้น: {codes}',
+  zipMoreCodes: ' และอีก {n} รายการ',
+  zipNoImages: 'ไม่พบรูปสินค้าในเอกสารนี้',
   printPhotoSheet: 'พิมพ์รูปอย่างเดียว',
   title: 'รายละเอียด Invoice',
   addVersion: 'เพิ่ม Version',
@@ -363,6 +368,11 @@ export const invoiceDetail = {
 }
 
 export const quotation = {
+  downloadImagesZip: 'ดาวน์โหลดรูป (.zip)',
+  zipSuccess: 'ดาวน์โหลดรูปแล้ว {ok} ชิ้น',
+  zipFailedSuffix: ' · ไม่ได้รูป {failed} ชิ้น: {codes}',
+  zipMoreCodes: ' และอีก {n} รายการ',
+  zipNoImages: 'ไม่พบรูปสินค้าในเอกสารนี้',
   photoSheetBtn: 'พิมพ์รูปอย่างเดียว',
   title: 'ใบเสนอราคา',
   pageDescription: 'ค้นหาและเลือกสินค้า ออกใบเสนอราคา',
@@ -516,6 +526,11 @@ export const quotationList = {
 }
 
 export const saleOrder = {
+  downloadImagesZip: 'ดาวน์โหลดรูป (.zip)',
+  zipSuccess: 'ดาวน์โหลดรูปแล้ว {ok} ชิ้น',
+  zipFailedSuffix: ' · ไม่ได้รูป {failed} ชิ้น: {codes}',
+  zipMoreCodes: ' และอีก {n} รายการ',
+  zipNoImages: 'ไม่พบรูปสินค้าในเอกสารนี้',
   photoSheetBtn: 'พิมพ์รูปอย่างเดียว',
   title: 'ใบสั่งขาย',
   pageDescription: 'สร้างใบสั่งขายจากใบเสนอราคา พร้อมจัดการข้อมูลการขายและการส่งมอบ',
@@ -2207,6 +2222,11 @@ export const materialSale = {
 }
 
 export const exportShipment = {
+  downloadImagesZip: 'ดาวน์โหลดรูป (.zip)',
+  zipSuccess: 'ดาวน์โหลดรูปแล้ว {ok} ชิ้น',
+  zipFailedSuffix: ' · ไม่ได้รูป {failed} ชิ้น: {codes}',
+  zipMoreCodes: ' และอีก {n} รายการ',
+  zipNoImages: 'ไม่พบรูปสินค้าในเอกสารนี้',
   title: 'เอกสารส่งออก-งานแฟร์',
   description: 'ออกเอกสารนำส่งสินค้าไปงานแฟร์ต่างประเทศจากคลังสินค้าสำเร็จรูป',
   searchTitle: 'ค้นหาเอกสารส่งออก',
