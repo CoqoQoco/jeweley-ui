@@ -6,6 +6,7 @@ vi.mock('@/config/azure-storage-config.js', () => ({
 }))
 
 import {
+  buildSeqNames,
   buildUniqueNames,
   buildZipFileName,
   decodeBase64Image,
@@ -120,5 +121,36 @@ describe('downloadItemImagesZip', () => {
     expect(res.ok).toBe(0)
     expect(click).not.toHaveBeenCalled()
     expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+})
+
+describe('nameBy seq', () => {
+  it('buildSeqNames: pad ตามหลักของเลขมากสุด และใช้ itemNo ถ้ามี', () => {
+    expect(buildSeqNames(Array.from({ length: 9 }, () => ({})))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9'])
+    const names = buildSeqNames(Array.from({ length: 120 }, () => ({})))
+    expect(names[0]).toBe('001')
+    expect(names[119]).toBe('120')
+    expect(buildSeqNames([{ itemNo: 5 }, { itemNo: 12 }], { seqFromItemNo: true })).toEqual(['05', '12'])
+    expect(buildSeqNames([{ itemNo: 5 }, { itemNo: 12 }])).toEqual(['1', '2'])
+  })
+
+  it('downloadItemImagesZip nameBy seq: failedCodes = "seq (code)"', async () => {
+    getBlob.mockImplementation(async (name) => (name.startsWith('ok') ? JPG : ''))
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    const items = [
+      { stockNumber: 'DK1', imagePath: 'ok1.jpg' },
+      { stockNumber: 'DK2', imagePath: 'bad.jpg' },
+      { imagePath: 'bad2.jpg' }
+    ]
+    const result = await downloadItemImagesZip({ docNo: 'D', items, nameBy: 'seq' })
+    expect(result.ok).toBe(1)
+    expect(result.failedCodes).toEqual(['2 (DK2)', '3'])
+  })
+
+  it('default nameBy code: failedCodes เป็นรหัสเดิม', async () => {
+    getBlob.mockResolvedValue('')
+    const result = await downloadItemImagesZip({ docNo: 'D', items: [{ stockNumber: 'DK1', imagePath: 'a.jpg' }] })
+    expect(result.failedCodes).toEqual(['DK1'])
   })
 })

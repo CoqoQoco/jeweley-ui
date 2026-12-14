@@ -2364,8 +2364,12 @@ export const exportShipment = {
 }
 
 export const photoSheetDialog = {
-  title: 'Specify Header Document No.',
+  title: 'Print Photo Sheet',
   docNoLabel: 'Header document no.',
+  prefixHint: '"{prefix}:" is added automatically — no need to type it',
+  perPageLabel: 'Photos per page',
+  perPageOption: '{n} photos',
+  layoutHint: '{cols} columns × {rows} rows',
   hint: 'This change applies to this PDF only. The document itself is not modified.',
   confirm: 'Create PDF',
   cancel: 'Cancel'

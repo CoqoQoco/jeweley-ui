@@ -1086,15 +1086,15 @@ export default {
       this.showPhotoSheetModal = true
     },
 
-    async onPhotoSheetConfirm(docNo) {
-      await generatePhotoSheetPdf({ docNo, items: this.customer.quotationItems })
+    async onPhotoSheetConfirm(docNo, { perPage } = {}) {
+      await generatePhotoSheetPdf({ docNo, items: this.customer.quotationItems, perPage })
       success(this.$t('view.sale.quotation.success.photoSheet'))
     },
 
     async onDownloadImagesZip() {
       this.isDownloadingImagesZip = true
       try {
-        const result = await downloadItemImagesZip({ docNo: this.customer.invoiceNumber, items: this.customer.quotationItems })
+        const result = await downloadItemImagesZip({ docNo: this.customer.invoiceNumber, items: this.customer.quotationItems, nameBy: 'seq' })
         if (result.ok === 0) {
           warning(this.$t('view.sale.quotation.zipNoImages'))
           return

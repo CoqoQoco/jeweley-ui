@@ -42,6 +42,14 @@
       </div>
     </div>
 
+    <PhotoSheetDocNoModal
+      v-model="showPhotoSheetModal"
+      :defaultDocNo="form.customNumber || form.documentNumber"
+      :defaultPerPage="20"
+      docNoPrefix="INVOICE NO: "
+      @confirm="onPhotoSheetConfirm"
+    />
+
     <stockPickerView
       :isShow="isShowStockPicker"
       :running="form.running"
@@ -60,13 +68,14 @@ import { downloadItemImagesZip, summarizeFailedCodes } from '@/services/helper/f
 import { ExportInvoicePdfBuilder } from '@/services/helper/pdf/export-shipment/export-invoice-pdf-builder.js'
 import { ExportSummaryPdfBuilder } from '@/services/helper/pdf/export-shipment/export-summary-pdf-builder.js'
 import { ExportPackingListPdfBuilder } from '@/services/helper/pdf/export-shipment/export-packing-list-pdf-builder.js'
-import { ExportPhotoSheetPdfBuilder } from '@/services/helper/pdf/export-shipment/export-photo-sheet-pdf-builder.js'
+import { generatePhotoSheetPdf } from '@/services/helper/pdf/photo-sheet/photo-sheet-pdf-integration.js'
 import { ExportInvoiceExcelBuilder } from '@/services/helper/excel/export-shipment/export-invoice-excel-builder.js'
 import { ExportSummaryExcelBuilder } from '@/services/helper/excel/export-shipment/export-summary-excel-builder.js'
 import { ExportPackingListExcelBuilder } from '@/services/helper/excel/export-shipment/export-packing-list-excel-builder.js'
 
 import PageHeaderGeneric from '@/components/generic/PageHeaderGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import PhotoSheetDocNoModal from '@/components/modal/photo-sheet-doc-no-modal.vue'
 import documentInfoSection from './components/document-info-section.vue'
 import itemsSection from './components/items-section.vue'
 import stockPickerView from './modal/stock-picker-view.vue'
@@ -100,6 +109,7 @@ export default {
   components: {
     PageHeaderGeneric,
     ButtonGeneric,
+    PhotoSheetDocNoModal,
     documentInfoSection,
     itemsSection,
     stockPickerView
@@ -116,7 +126,8 @@ export default {
       items: [],
       isShowStockPicker: false,
       photoProgress: null,
-      photoBusy: false
+      photoBusy: false,
+      showPhotoSheetModal: false
     }
   },
 
@@ -331,16 +342,24 @@ export default {
       builder.openPDF()
     },
 
-    async onPrintPhotoSheet() {
+    onPrintPhotoSheet() {
       if (!this.validatePdf()) return
-      const builder = new ExportPhotoSheetPdfBuilder(this.form, this.items)
+      this.showPhotoSheetModal = true
+    },
+
+    async onPhotoSheetConfirm(docNo, { perPage } = {}) {
       this.photoBusy = true
       this.photoProgress = { loaded: 0, total: this.items.length }
       try {
-        await builder.preparePDF((loaded, total) => {
-          this.photoProgress = { loaded, total }
+        await generatePhotoSheetPdf({
+          docNo,
+          items: this.items,
+          perPage,
+          captionMode: 'fair',
+          onProgress: (loaded, total) => {
+            this.photoProgress = { loaded, total }
+          }
         })
-        builder.openPDF()
       } finally {
         this.photoProgress = null
         this.photoBusy = false
@@ -355,6 +374,8 @@ export default {
         const result = await downloadItemImagesZip({
           docNo: this.form.customNumber || this.form.documentNumber,
           items: this.items,
+          nameBy: 'seq',
+          seqFromItemNo: true,
           onProgress: (loaded, total) => {
             this.photoProgress = { loaded, total }
           }

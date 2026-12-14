@@ -2464,9 +2464,9 @@ export default {
       this.showPhotoSheetModal = true
     },
 
-    async onPhotoSheetConfirm(docNo) {
+    async onPhotoSheetConfirm(docNo, { perPage } = {}) {
       const copyLines = this.copyItems.filter((item) => (Number(item.qty) || 0) > 0)
-      await generatePhotoSheetPdf({ docNo, items: [...this.stockItems, ...copyLines] })
+      await generatePhotoSheetPdf({ docNo, items: [...this.stockItems, ...copyLines], perPage })
       success(this.$t('view.sale.saleOrder.success.photoSheet'))
     },
 
@@ -2474,7 +2474,7 @@ export default {
       const copyLines = this.copyItems.filter((item) => (Number(item.qty) || 0) > 0)
       this.isDownloadingImagesZip = true
       try {
-        const result = await downloadItemImagesZip({ docNo: this.formSaleOrder.number, items: [...this.stockItems, ...copyLines] })
+        const result = await downloadItemImagesZip({ docNo: this.formSaleOrder.number, items: [...this.stockItems, ...copyLines], nameBy: 'seq' })
         if (result.ok === 0) {
           warning(this.$t('view.sale.saleOrder.zipNoImages'))
           return

@@ -2357,8 +2357,12 @@ export const exportShipment = {
 }
 
 export const photoSheetDialog = {
-  title: 'ระบุเลขที่หัวกระดาษ',
+  title: 'พิมพ์ Photo Sheet',
   docNoLabel: 'เลขที่หัวกระดาษ',
+  prefixHint: 'ระบบจะเติม "{prefix}:" นำหน้าให้อัตโนมัติ ไม่ต้องพิมพ์เอง',
+  perPageLabel: 'จำนวนรูปต่อหน้า',
+  perPageOption: '{n} รูป',
+  layoutHint: '{cols} คอลัมน์ × {rows} แถว',
   hint: 'การแก้ไขนี้มีผลเฉพาะ PDF ฉบับนี้ ข้อมูลในเอกสารจะไม่เปลี่ยนแปลง',
   confirm: 'สร้าง PDF',
   cancel: 'ยกเลิก'

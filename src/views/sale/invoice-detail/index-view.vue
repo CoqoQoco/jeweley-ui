@@ -1442,14 +1442,14 @@ export default {
     printPhotoSheet() {
       this.showPhotoSheetModal = true
     },
-    async onPhotoSheetConfirm(docNo) {
-      await generatePhotoSheetPdf({ docNo, items: this.invoiceItems })
+    async onPhotoSheetConfirm(docNo, { perPage } = {}) {
+      await generatePhotoSheetPdf({ docNo, items: this.invoiceItems, perPage })
       success(this.$t('view.sale.invoiceDetail.success.photoSheet'))
     },
     async onDownloadImagesZip() {
       this.isDownloadingImagesZip = true
       try {
-        const result = await downloadItemImagesZip({ docNo: this.invoiceData.invoiceNumber, items: this.invoiceItems })
+        const result = await downloadItemImagesZip({ docNo: this.invoiceData.invoiceNumber, items: this.invoiceItems, nameBy: 'seq' })
         if (result.ok === 0) {
           warning(this.$t('view.sale.invoiceDetail.zipNoImages'))
           return

@@ -24,6 +24,12 @@ export function buildUniqueNames(codes) {
   })
 }
 
+export function buildSeqNames(items, { seqFromItemNo = false } = {}) {
+  const seqs = (items || []).map((item, index) => String(seqFromItemNo ? (item?.itemNo ?? index + 1) : index + 1))
+  const width = Math.max(1, ...seqs.map((s) => s.length))
+  return seqs.map((s) => s.padStart(width, '0'))
+}
+
 export function buildZipFileName(docNo, now = new Date()) {
   const doc = sanitizeFileName(docNo)
   if (doc) return `${doc}-รูป.zip`
@@ -101,12 +107,13 @@ function triggerDownload(blob, fileName) {
   URL.revokeObjectURL(url)
 }
 
-export async function downloadItemImagesZip({ docNo = '', items = [], onProgress } = {}) {
+export async function downloadItemImagesZip({ docNo = '', items = [], nameBy = 'code', seqFromItemNo = false, onProgress } = {}) {
   const { getAzureBlobAsBase64 } = await import('@/config/azure-storage-config.js')
 
   const list = Array.isArray(items) ? items : []
-  const codes = list.map(resolveItemCode)
-  const names = buildUniqueNames(codes)
+  const bySeq = nameBy === 'seq'
+  const seqNames = bySeq ? buildSeqNames(list, { seqFromItemNo }) : []
+  const names = buildUniqueNames(bySeq ? seqNames : list.map(resolveItemCode))
   const fileName = buildZipFileName(docNo)
 
   const chunks = []
@@ -148,7 +155,11 @@ export async function downloadItemImagesZip({ docNo = '', items = [], onProgress
   if (zipError) throw zipError
 
   failedIndexes.sort((a, b) => a - b)
-  const failedCodes = failedIndexes.map((i) => names[i])
+  const failedCodes = failedIndexes.map((i) => {
+    if (!bySeq) return names[i]
+    const code = resolveItemCode(list[i])
+    return code ? `${seqNames[i]} (${code})` : seqNames[i]
+  })
   const failed = failedCodes.length
   if (ok > 0) {
     triggerDownload(new Blob(chunks, { type: 'application/zip' }), fileName)
