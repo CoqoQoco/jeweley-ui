@@ -56,6 +56,28 @@ describe('invoice-detail print log sends invoiceRunning = system number', () => 
     expect(createPrintLog.mock.calls[0][0]).toMatchObject({ invoiceNumber: 'SYS-1', invoiceRunning: 'SYS-1', paperType: 'guarantee-card' })
   })
 
+  it('guarantee card-pdf: log ล้ม (5xx) → ไม่ดาวน์โหลด PDF ไม่เพิ่ม history version', async () => {
+    const { ctx, createPrintLog } = makeCtx()
+    createPrintLog.mockRejectedValue(new Error('500'))
+    await InvoiceDetailView.methods.handleConfirmGuaranteePrint.call(ctx, {
+      cards: [{ stockNumber: 'S1' }],
+      signerTitle: 't',
+      mode: 'card-pdf'
+    })
+    expect(generateGuaranteeCardPDF).not.toHaveBeenCalled()
+    expect(ctx.guaranteeHistoryVersion).toBe(0)
+  })
+
+  it('certificate: บันทึกประวัติล้ม → แจ้ง error ไม่ออก PDF', async () => {
+    const ctx = {
+      $t: (k) => k,
+      saveCertificateHistory: vi.fn().mockResolvedValue(false),
+      finishCertificatePrint: vi.fn()
+    }
+    await InvoiceDetailView.methods.handleConfirmCertificatePrint.call(ctx, { certificates: [], signerTitle: 't' })
+    expect(ctx.finishCertificatePrint).not.toHaveBeenCalled()
+  })
+
   it('guarantee card-pdf: log มี mode=card-pdf + brand (ไม่มีโลโก้) และ generate เป็น layout card + download', async () => {
     const { ctx, createPrintLog } = makeCtx()
     const brand = { mode: 'customer', name: 'ABC', logoPath: 'brand/a.png', logoDataUrl: 'data:image/png;base64,AAAA', showManufacturer: true }

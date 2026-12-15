@@ -105,6 +105,19 @@ describe('handleConfirmGuaranteePrint โหมดบัตร', () => {
     expect(mocks.printCard.mock.calls.map((c) => c[0].images.length)).toEqual([20, 20, 5])
   })
 
+  it('บันทึก log ล้ม (5xx/network) → แจ้ง error ไม่พิมพ์ ไม่เพิ่ม history version และปล่อย busy', async () => {
+    mocks.checkCardPrinterReady.mockResolvedValue({ ok: true })
+    const ctx = makeCtx()
+    ctx.invoiceStore.createPrintLog = vi.fn().mockRejectedValue(new Error('500'))
+    await InvoiceDetailView.methods.handleConfirmGuaranteePrint.call(ctx, payload)
+    expect(mocks.printCard).not.toHaveBeenCalled()
+    expect(mocks.error).toHaveBeenCalledWith('view.sale.guaranteeCard.error.logFailed', 'view.sale.guaranteeCard.error.logFailedTitle')
+    expect(mocks.warning).not.toHaveBeenCalled()
+    expect(ctx.guaranteeHistoryVersion).toBe(0)
+    expect(ctx.guaranteeCardBusy).toBe(false)
+    expect(ctx.showGuaranteeModal).toBe(true)
+  })
+
   it('ชุดที่ 2 ล้ม → แจ้งจำนวนที่พิมพ์แล้ว (partialFailed)', async () => {
     mocks.checkCardPrinterReady.mockResolvedValue({ ok: true })
     mocks.generate.mockResolvedValue({ images: Array.from({ length: 30 }, (_, i) => `i${i}`) })

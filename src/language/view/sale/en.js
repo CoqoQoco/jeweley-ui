@@ -1637,8 +1637,9 @@ export const guaranteeCard = {
   success: {
     generated: 'Guarantee card PDF generated successfully'
   },
-  warn: {
-    logFailed: 'PDF created, but saving the issue history failed'
+  error: {
+    logFailedTitle: 'Could not save history',
+    logFailed: 'Could not save the issue history, so the guarantee card was not issued. Your entries are kept, so you can print again right away'
   }
 }
 
@@ -1715,10 +1716,8 @@ export const certificate = {
   loadForEditing: 'Load for editing',
   loadEditSuccess: 'Loaded the certificate data for editing. Please review before printing',
   loadEditNoMatch: 'No matching item found in the current list',
-  confirmSaveFailedTitle: 'Could not save history',
-  confirmSaveFailedMessage: 'Could not save the certificate issue history. Download the PDF anyway without saving history?',
-  confirmSaveFailedYes: 'Download anyway',
-  confirmSaveFailedNo: 'Stop',
+  saveFailedTitle: 'Could not save history',
+  saveFailedMessage: 'Could not save the certificate issue history, so the certificate was not issued. Please try again',
   previewTitle: 'Certificate Preview',
   validation: {
     noItemSelected: 'Please select at least 1 item to print a certificate'

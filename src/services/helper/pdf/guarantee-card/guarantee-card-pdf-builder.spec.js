@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const pdfMocks = vi.hoisted(() => ({ createPdf: vi.fn() }))
+vi.mock('@/services/utils/pdf-make', () => ({ initPdfMake: () => ({ createPdf: pdfMocks.createPdf }) }))
 import { GuaranteeCardPdfBuilder } from './guarantee-card-pdf-builder.js'
 
 const PT_PER_MM = 72 / 25.4
@@ -285,5 +288,38 @@ describe('Guarantee card brand', () => {
     expect(headerOf(def).columns[0].font).toBeUndefined()
     expect(headerOf(def).columns[0].bold).toBe(true)
     expect(JSON.stringify(def)).not.toContain('Manufactured by')
+  })
+})
+
+function stubPdf() {
+  pdfMocks.createPdf.mockReset()
+  pdfMocks.createPdf.mockImplementation((def) => ({
+    def,
+    getBlob: (cb) => cb({ def }),
+    download: vi.fn(),
+    open: vi.fn()
+  }))
+}
+
+describe('GuaranteeCardPdfBuilder — ลายน้ำตัวอย่างเฉพาะ preview', () => {
+  beforeEach(stubPdf)
+
+  function makeBuilder(layout) {
+    const builder = new GuaranteeCardPdfBuilder(makeCards(1), { layout })
+    builder.preparePDF = async () => {}
+    return builder
+  }
+
+  it.each(['card', 'a4'])('layout %s: getPreviewUrl มี watermark แต่ getBlob/download/open ไม่มี', async (layout) => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    const builder = makeBuilder(layout)
+    await builder.getPreviewUrl()
+    await builder.getBlob()
+    await builder.downloadPDF()
+    await builder.openPDF()
+    const defs = pdfMocks.createPdf.mock.calls.map((c) => c[0])
+    expect(defs).toHaveLength(4)
+    expect(defs[0].watermark.text).toBe('ตัวอย่าง')
+    defs.slice(1).forEach((d) => expect(d.watermark).toBeUndefined())
   })
 })

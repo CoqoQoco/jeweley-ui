@@ -1156,8 +1156,6 @@ export default {
             error(this.$t(`view.sale.guaranteeCard.card.notReady.${ready.reason}`), this.$t('view.sale.guaranteeCard.title'))
             return
           }
-          // เช็กผ่านแล้วค่อยปิด drawer — ถ้าเช็กไม่ผ่านผู้ใช้ยังอยู่หน้าเดิมพร้อมข้อมูลที่แก้ไว้
-          this.showGuaranteeModal = false
           const rendered = await guaranteeCardPdfService.generateGuaranteeCardPDF(cards, {
             renderImages: true,
             layout: 'card',
@@ -1168,7 +1166,6 @@ export default {
           cardImages = rendered.images
         }
 
-        let logFailed = false
         try {
           await this.invoiceStore.createPrintLog({
             invoiceNumber: this.invoiceData.invoiceNumber,
@@ -1207,10 +1204,15 @@ export default {
             this.showClientRejection(logError)
             return
           }
-          logFailed = true
+          // network/5xx — ห้ามออกใบโดยไม่มีประวัติ
+          error(this.$t('view.sale.guaranteeCard.error.logFailed'), this.$t('view.sale.guaranteeCard.error.logFailedTitle'))
+          return
         }
 
-        // ปกติ log บันทึกก่อนสร้าง PDF (เลือกนับเกินดีกว่านับขาด จึงเพิ่ม version แม้ PDF ล้มเหลว) — แต่ถ้า network/5xx (logFailed) ยังสร้าง PDF ต่อโดยไม่มี log แล้วเตือนผู้ใช้
+        // ปิด drawer หลังบันทึก log สำเร็จ — เช็ก/render/log ล้มผู้ใช้ยังอยู่หน้าเดิมพร้อมข้อมูลที่แก้ไว้
+        if (isCardMode) this.showGuaranteeModal = false
+
+        // log บันทึกก่อนสร้าง PDF (เลือกนับเกินดีกว่านับขาด จึงเพิ่ม version แม้ PDF ล้มเหลว)
         try {
           if (isCardMode) {
             // axios ซ่อน loading เมื่อ createPrintLog จบ — เปิดใหม่ระหว่างส่งพิมพ์
@@ -1244,9 +1246,7 @@ export default {
           this.guaranteeHistoryVersion++
         }
 
-        if (logFailed) {
-          warning(this.$t('view.sale.guaranteeCard.warn.logFailed'), this.$t('view.sale.guaranteeCard.title'))
-        } else if (isCardMode) {
+        if (isCardMode) {
           success(this.$t('view.sale.guaranteeCard.card.success', { count: cards.length }), this.$t('view.sale.guaranteeCard.title'))
         } else {
           success(this.$t('view.sale.guaranteeCard.success.generated'), this.$t('view.sale.guaranteeCard.title'))
@@ -1298,18 +1298,7 @@ export default {
       if (savedOk === 'rejected') return
 
       if (!savedOk) {
-        confirmThenSubmit(
-          this.$t('view.sale.certificate.confirmSaveFailedMessage'),
-          this.$t('view.sale.certificate.confirmSaveFailedTitle'),
-          async () => {
-            await this.finishCertificatePrint(certificates, signerTitle, brand)
-          },
-          {
-            confirmText: this.$t('view.sale.certificate.confirmSaveFailedYes'),
-            cancelText: this.$t('view.sale.certificate.confirmSaveFailedNo')
-          },
-          'warning'
-        )
+        error(this.$t('view.sale.certificate.saveFailedMessage'), this.$t('view.sale.certificate.saveFailedTitle'))
         return
       }
 
@@ -1333,7 +1322,7 @@ export default {
     },
 
     // อัปโหลดโลโก้/รูปใหม่ (ถ้ามี) แล้วบันทึกประวัติผ่าน Certificate/Create — ห้ามมี base64 หลุดเข้า snapshot
-    // คืน 'rejected' เมื่อ server ปฏิเสธ (4xx) / false เมื่อล้มเหลวอื่น (ผู้เรียกถามว่าจะดาวน์โหลด PDF ต่อโดยไม่มีประวัติหรือไม่)
+    // คืน 'rejected' เมื่อ server ปฏิเสธ (4xx) / false เมื่อล้มเหลวอื่น (ผู้เรียกแจ้ง error และไม่ออก PDF)
     async saveCertificateHistory(certificates, signerTitle, brand, saveBrandAsCustomerDefault) {
       try {
         // โหมด dk ไม่มีตราสินค้าลูกค้า — ไม่อัปโหลดโลโก้ (แม้ผู้ใช้เคยเลือกไฟล์ไว้ตอนอยู่โหมด customer แล้วสลับกลับ)
@@ -1395,7 +1384,7 @@ export default {
 
         return !!createRes
       } catch (saveError) {
-        // ตั้งใจ: 4xx จาก upload รูปก็หยุดเหมือนกัน (แสดงข้อความ API ครั้งเดียว) ไม่ใช่เฉพาะตอนสร้างใบรับรอง — 5xx/network ไม่มี popup ทั่วไป เหลือแค่ confirm "ดาวน์โหลดต่อไหม"
+        // ตั้งใจ: 4xx จาก upload รูปก็หยุดเหมือนกัน (แสดงข้อความ API ครั้งเดียว) ไม่ใช่เฉพาะตอนสร้างใบรับรอง — 5xx/network ไม่มี popup ทั่วไป ผู้เรียกแสดง error และไม่ออก PDF
         if (isClientRejection(saveError)) {
           this.showClientRejection(saveError)
           return 'rejected'

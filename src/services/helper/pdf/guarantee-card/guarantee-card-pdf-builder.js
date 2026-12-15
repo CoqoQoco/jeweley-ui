@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { initPdfMake } from '@/services/utils/pdf-make'
 import { PDF_FONT, PDF_COLORS } from '@/services/helper/pdf/shared/pdf-theme.js'
 import { prepareItemImages } from '@/services/helper/pdf/shared/pdf-images.js'
+import { createPreviewWatermark } from '@/services/helper/pdf/shared/pdf-watermark.js'
 
 const PT_PER_MM = 72 / 25.4
 const PAGE_WIDTH = 595.28
@@ -527,11 +528,12 @@ export class GuaranteeCardPdfBuilder {
     }
   }
 
-  async generatePDF() {
+  async generatePDF({ preview = false } = {}) {
     try {
       await this.preparePDF()
       const pdfMake = initPdfMake()
       const docDefinition = this.getDocDefinition()
+      if (preview) docDefinition.watermark = createPreviewWatermark()
       return pdfMake.createPdf(docDefinition)
     } catch (error) {
       console.error('Error generating PDF:', error)
@@ -568,7 +570,7 @@ export class GuaranteeCardPdfBuilder {
   }
 
   async getPreviewUrl() {
-    const pdf = await this.generatePDF()
+    const pdf = await this.generatePDF({ preview: true })
     return new Promise((resolve) => {
       pdf.getBlob((blob) => resolve(URL.createObjectURL(blob)))
     })

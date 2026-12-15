@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { initPdfMake } from '@/services/utils/pdf-make'
 import { PDF_FONT, PDF_COLORS } from '@/services/helper/pdf/shared/pdf-theme.js'
 import { prepareItemImages, loadCompanyLogo } from '@/services/helper/pdf/shared/pdf-images.js'
+import { createPreviewWatermark } from '@/services/helper/pdf/shared/pdf-watermark.js'
 import { COMPANY_INFO } from '@/config/company-info.js'
 
 // A4 แนวนอน พับกลาง — 1 ใบรับรอง = 1 หน้า แบ่งซ้าย-ขวาเท่ากัน
@@ -451,11 +452,12 @@ export class CertificatePdfBuilder {
     }
   }
 
-  async generatePDF() {
+  async generatePDF({ preview = false } = {}) {
     try {
       await this.preparePDF()
       const pdfMake = initPdfMake()
       const docDefinition = this.getDocDefinition()
+      if (preview) docDefinition.watermark = createPreviewWatermark()
       return pdfMake.createPdf(docDefinition)
     } catch (error) {
       console.error('Error generating certificate PDF:', error)
@@ -485,7 +487,7 @@ export class CertificatePdfBuilder {
   }
 
   async getPreviewUrl() {
-    const pdf = await this.generatePDF()
+    const pdf = await this.generatePDF({ preview: true })
     return new Promise((resolve) => {
       pdf.getBlob((blob) => resolve(URL.createObjectURL(blob)))
     })

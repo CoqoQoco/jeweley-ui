@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const pdfMocks = vi.hoisted(() => ({ createPdf: vi.fn() }))
+vi.mock('@/services/utils/pdf-make', () => ({ initPdfMake: () => ({ createPdf: pdfMocks.createPdf }) }))
 import { CertificatePdfBuilder } from './certificate-pdf-builder.js'
 
 function baseCertificate(overrides = {}) {
@@ -224,5 +227,44 @@ describe('CertificatePdfBuilder — buildTermsLines: ตัดจุดท้า
     const nameNode = header.stack[header.stack.length - 1]
 
     expect(nameNode.text).toBe('HARISH LTD.')
+  })
+})
+
+function stubPdf() {
+  pdfMocks.createPdf.mockReset()
+  pdfMocks.createPdf.mockImplementation((def) => ({
+    def,
+    getBlob: (cb) => cb({ def }),
+    download: vi.fn(),
+    open: vi.fn()
+  }))
+}
+
+describe('CertificatePdfBuilder — ลายน้ำตัวอย่างเฉพาะ preview', () => {
+  function makeBuilder() {
+    const builder = new CertificatePdfBuilder([baseCertificate()], { signerTitle: 'GM' })
+    builder.preparePDF = async () => {}
+    return builder
+  }
+
+  beforeEach(stubPdf)
+
+  it('getPreviewUrl → docDefinition มี watermark "ตัวอย่าง"', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    await makeBuilder().getPreviewUrl()
+    expect(pdfMocks.createPdf.mock.calls[0][0].watermark.text).toBe('ตัวอย่าง')
+  })
+
+  it('generatePDF() ปกติ / downloadPDF / openPDF → ไม่มี watermark และไม่ค้าง state บน builder', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    const builder = makeBuilder()
+    await builder.getPreviewUrl()
+    await builder.generatePDF()
+    await builder.downloadPDF()
+    await builder.openPDF()
+    const defs = pdfMocks.createPdf.mock.calls.map((c) => c[0])
+    expect(defs).toHaveLength(4)
+    expect(defs[0].watermark).toBeDefined()
+    defs.slice(1).forEach((d) => expect(d.watermark).toBeUndefined())
   })
 })
