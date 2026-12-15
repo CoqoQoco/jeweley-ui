@@ -122,6 +122,10 @@ export default {
   },
 
   props: {
+    canAdjust: {
+      type: Boolean,
+      default: false
+    },
     mode: {
       type: String,
       default: 'inbound'
@@ -142,11 +146,14 @@ export default {
       return this.masterStore.goldSize
     },
     modeOptions() {
-      return [
-        { value: 'inbound', label: this.$t('view.receiptStock.gold.inbound.modeInbound') },
-        { value: 'openingBalance', label: this.$t('view.receiptStock.gold.inbound.modeOpeningBalance') },
-        { value: 'adjust', label: this.$t('view.receiptStock.gold.inbound.modeAdjust') }
-      ]
+      const options = [{ value: 'inbound', label: this.$t('view.receiptStock.gold.inbound.modeInbound') }]
+      if (this.canAdjust) {
+        options.push(
+          { value: 'openingBalance', label: this.$t('view.receiptStock.gold.inbound.modeOpeningBalance') },
+          { value: 'adjust', label: this.$t('view.receiptStock.gold.inbound.modeAdjust') }
+        )
+      }
+      return options
     },
     adjustTypeOptions() {
       return [

@@ -3,6 +3,7 @@
     <PageHeaderGeneric :title="$t('view.receiptStock.gold.inbound.title')" backRoute="stock-gold-list" />
     <form-view
       :mode="mode"
+      :canAdjust="canAdjust"
       :modelValue="form"
       @update:mode="mode = $event"
       @update:modelValue="form = $event"
@@ -16,6 +17,9 @@ import { useStockGoldApiStore } from '@/stores/modules/api/stock/gold-store.js'
 import { formatISOString } from '@/services/utils/dayjs.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { success, warning } from '@/services/alert/sweetAlerts.js'
+import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
+import { PermissionService } from '@/services/permission/permission.js'
+import { PERMISSIONS } from '@/services/permission/config.js'
 
 import PageHeaderGeneric from '@/components/generic/PageHeaderGeneric.vue'
 import formView from './components/form-view.vue'
@@ -37,10 +41,33 @@ export default {
     formView
   },
 
+  setup() {
+    const authStore = useAuthStore()
+    return { authStore }
+  },
+
   data() {
     return {
       mode: 'inbound',
       form: defaultForm()
+    }
+  },
+
+  computed: {
+    canAdjust() {
+      return new PermissionService(this.authStore.getUser, this.authStore.permissions).hasPermission(PERMISSIONS.STOCK_GOLD_ADJUST)
+    }
+  },
+
+  watch: {
+    canAdjust: {
+      immediate: true,
+      handler(value) {
+        if (!value && this.mode !== 'inbound') this.mode = 'inbound'
+      }
+    },
+    mode(value) {
+      if (!this.canAdjust && value !== 'inbound') this.mode = 'inbound'
     }
   },
 
