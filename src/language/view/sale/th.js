@@ -1615,6 +1615,7 @@ export const guaranteeCard = {
     title: 'ตราสินค้าบนใบรับประกัน',
     modeDk: 'ดวงแก้ว (ค่าเริ่มต้น)',
     modeCustomer: 'ตราสินค้าลูกค้า',
+    modeReport: 'Jewelry Report (ไม่มีหัวดวงแก้ว)',
     companyName: 'ชื่อบริษัทบนใบรับประกัน',
     logo: 'โลโก้',
     showManufacturer: 'แสดงข้อความ "Manufactured by Duang Kaew" ใต้ชื่อแบรนด์',

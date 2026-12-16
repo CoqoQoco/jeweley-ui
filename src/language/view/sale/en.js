@@ -1622,6 +1622,7 @@ export const guaranteeCard = {
     title: 'Brand on guarantee card',
     modeDk: 'Duang Kaew (default)',
     modeCustomer: 'Customer brand',
+    modeReport: 'Jewelry Report (no Duang Kaew header)',
     companyName: 'Company name on card',
     logo: 'Logo',
     showManufacturer: 'Show "Manufactured by Duang Kaew" under the brand name',

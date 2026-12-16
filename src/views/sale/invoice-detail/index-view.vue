@@ -1178,9 +1178,9 @@ export default {
                 ? {
                     brand: {
                       mode: brand.mode,
-                      name: brand.name,
-                      logoPath: brand.logoPath || null,
-                      showManufacturer: brand.showManufacturer
+                      name: brand.mode === 'report' ? '' : brand.name,
+                      logoPath: brand.mode === 'report' ? null : brand.logoPath || null,
+                      showManufacturer: brand.mode === 'report' ? false : brand.showManufacturer
                     }
                   }
                 : {}),

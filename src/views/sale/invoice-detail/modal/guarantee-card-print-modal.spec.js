@@ -283,3 +283,28 @@ describe('GuaranteeCardPrintModal card-pdf + brand', () => {
     expect(wrapper.vm.brandNameTruncated).toBe(true)
   })
 })
+
+describe('GuaranteeCardPrintModal brand report', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('มีตัวเลือก report ใน brandModeOptions', () => {
+    const wrapper = mountModal()
+    expect(wrapper.vm.brandModeOptions.map((o) => o.value)).toEqual(['dk', 'customer', 'report'])
+    expect(wrapper.vm.brandModeOptions[2].label).toContain('modeReport')
+  })
+
+  it('auto-fill แบรนด์ลูกค้า แล้วสลับเป็น report → payload ไม่หลุดชื่อ/โลโก้ และ validate ผ่าน', () => {
+    const wrapper = mountModal()
+    const vm = wrapper.vm.$.proxy
+    vm.brand = { mode: 'customer', name: 'ABC Brand', logoPath: 'brand/a.png', logoFile: null, logoDataUrl: 'data:logo', showManufacturer: true }
+    vm.onBrandModeChange('report')
+    expect(vm.brand.name).toBe('ABC Brand')
+    expect(vm.buildPayload().brand).toEqual({ mode: 'report', name: '', logoPath: null, logoDataUrl: null, showManufacturer: false })
+    vm.onPreview()
+    expect(wrapper.emitted('preview-print')[0][0].brand).toMatchObject({ mode: 'report', name: '', logoDataUrl: null })
+    vm.onBrandModeChange('customer')
+    expect(vm.buildPayload().brand).toMatchObject({ mode: 'customer', name: 'ABC Brand', logoDataUrl: 'data:logo' })
+  })
+})
