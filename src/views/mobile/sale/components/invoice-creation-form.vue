@@ -204,16 +204,23 @@
         </div>
 
         <!-- Deposit -->
-        <div class="mobile-form-group">
-          <label class="form-label">{{ $t('view.mobile.sale.invoiceDeposit', { currency: displayCurrency }) }}</label>
-          <input
-            v-model.number="depositAmount"
+        <div v-if="hasDepositBalance" class="mobile-form-group">
+          <label class="form-label">{{ $t('view.mobile.sale.invoiceDepositApply', { currency: displayCurrency }) }}</label>
+          <InputTextGeneric
             type="number"
-            class="form-control"
-            min="0"
+            :min="0"
+            :max="maxDepositApply"
             step="0.01"
-            placeholder="0.00"
+            :modelValue="depositApplyAmount"
+            @update:modelValue="onDepositApplyInput"
           />
+          <small class="form-hint">{{
+            $t('view.mobile.sale.invoiceDepositBalanceHint', { balance: formatCurrency(soDepositBalance), currency: displayCurrency })
+          }}</small>
+        </div>
+        <div v-else class="mobile-form-group">
+          <label class="form-label">{{ $t('view.mobile.sale.invoiceDepositApply', { currency: displayCurrency }) }}</label>
+          <small class="form-hint">{{ $t('view.mobile.sale.invoiceNoDepositBalance') }}</small>
         </div>
 
         <div class="summary-divider"></div>
@@ -221,7 +228,7 @@
         <!-- Remaining -->
         <div class="summary-row bold">
           <span class="summary-label">{{ $t('view.mobile.sale.invoiceRemaining') }}</span>
-          <span class="summary-value">{{ formatCurrency(grandTotal - (depositAmount || 0)) }} {{ displayCurrency }}</span>
+          <span class="summary-value">{{ formatCurrency(grandTotal - effectiveDepositAmount) }} {{ displayCurrency }}</span>
         </div>
       </div>
     </div>
@@ -246,6 +253,7 @@
 
 <script>
 import { usrSaleOrderApiStore } from '@/stores/modules/api/sale/sale-order-store.js'
+import { usrSaleOrderDepositApiStore } from '@/stores/modules/api/sale/sale-order-deposit-store.js'
 import { useInvoiceApiStore } from '@/stores/modules/api/sale/invoice-store.js'
 import { success, error, warning } from '@/services/alert/sweetAlerts.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
@@ -286,7 +294,8 @@ export default {
   setup() {
     const saleOrderStore = usrSaleOrderApiStore()
     const invoiceStore = useInvoiceApiStore()
-    return { saleOrderStore, invoiceStore }
+    const depositStore = usrSaleOrderDepositApiStore()
+    return { saleOrderStore, invoiceStore, depositStore }
   },
 
   data() {
@@ -296,7 +305,9 @@ export default {
       specialAddition: 0,
       freightAndInsurance: 0,
       vatPercent: 0,
-      depositAmount: 0,
+      soDepositBalance: 0,
+      depositApplyAmount: 0,
+      depositApplyTouched: false,
       paymentMethod: 'cash',
       paymentDays: 0,
       dkInvoiceNumber: null
@@ -379,10 +390,32 @@ export default {
     // ยอดรวมสุดท้าย — ปัดครึ่งขึ้นเป็นจำนวนเต็มเสมอ ให้ตรงกับยอดที่พิมพ์บนใบแจ้งหนี้
     grandTotal() {
       return this.documentTotals.grandTotalRounded
+    },
+
+    hasDepositBalance() {
+      return this.soDepositBalance > 0
+    },
+
+    maxDepositApply() {
+      return Math.max(0, Math.min(this.soDepositBalance, this.grandTotal))
+    },
+
+    // หักมัดจำได้เฉพาะยอดที่บันทึกไว้ในใบสั่งขาย — ไม่มีมัดจำคงเหลือ = 0 เสมอ
+    effectiveDepositAmount() {
+      return this.hasDepositBalance ? this.depositApplyAmount || 0 : 0
     }
   },
 
-  mounted() {
+  watch: {
+    maxDepositApply(newMax) {
+      if (!this.hasDepositBalance) return
+      if (!this.depositApplyTouched || this.depositApplyAmount > newMax) {
+        this.depositApplyAmount = newMax
+      }
+    }
+  },
+
+  async mounted() {
     // Auto-select all available items
     this.selectedItems = this.availableItems.map(item => item.stockNumber)
     // Pre-fill special fields from SO data
@@ -390,9 +423,28 @@ export default {
     this.specialAddition = Number(this.soData?.specialAddition) || 0
     this.freightAndInsurance = Number(this.soData?.freight) || 0
     this.vatPercent = Number(this.soData?.vatPercent) || 0
+    await this.loadDepositBalance()
   },
 
   methods: {
+    async loadDepositBalance() {
+      const soNumber = this.soData?.soNumber
+      if (!soNumber) {
+        this.soDepositBalance = 0
+        this.depositApplyAmount = 0
+        return
+      }
+      const res = await this.depositStore.fetchList({ soNumber })
+      this.soDepositBalance = res?.balance || 0
+      this.depositApplyAmount = this.soDepositBalance > 0 ? this.maxDepositApply : 0
+    },
+
+    onDepositApplyInput(val) {
+      this.depositApplyTouched = true
+      const num = Number(val) || 0
+      this.depositApplyAmount = Math.min(Math.max(num, 0), this.maxDepositApply)
+    },
+
     getAppraisalPrice(item) {
       return Number(item.appraisalPrice) || Number(item.price) || 0
     },
@@ -514,7 +566,8 @@ export default {
           currencyUnit: currencyUnit,
           currencyRate: currencyRate,
           deliveryDate: null,
-          deposit: this.depositAmount || 0,
+          deposit: this.effectiveDepositAmount,
+          ...(this.hasDepositBalance ? { depositApplyAmount: this.effectiveDepositAmount } : {}),
           specialDiscount: this.specialDiscount || 0,
           specialAddition: this.specialAddition || 0,
           freightAndInsurance: this.freightAndInsurance || 0,

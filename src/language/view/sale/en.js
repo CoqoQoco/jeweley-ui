@@ -576,6 +576,7 @@ export const saleOrder = {
   vatIncludedHint: 'Prices include 7% VAT (stripped per row)',
   depositApplyLabel: 'Deduct Deposit',
   depositBalanceHint: 'Remaining SO deposit balance {balance}',
+  noDepositBalanceHint: 'No deposit balance — if the customer pays a deposit, close this window and record it in the sale order deposit section first, then create the invoice',
   paymentMethod: 'Payment Method',
   paymentCollectWarning: 'Selecting "Cash", "Transfer", or "Credit Card" records the payment as fully collected immediately. If the customer has not paid yet, please select "{creditLabel}" or "{chequeLabel}" instead',
   saleChannelLabel: 'Sale Channel',

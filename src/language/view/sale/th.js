@@ -576,6 +576,7 @@ export const saleOrder = {
   vatIncludedHint: 'ราคารวม VAT 7% แล้ว (ถอด VAT ทีละแถว)',
   depositApplyLabel: 'หักมัดจำ',
   depositBalanceHint: 'มัดจำคงเหลือของใบสั่งขาย {balance}',
+  noDepositBalanceHint: 'ไม่มีมัดจำคงเหลือ — ถ้าลูกค้าวางมัดจำ ให้ปิดหน้าต่างนี้แล้วรับมัดจำที่หัวข้อมัดจำของใบสั่งขายก่อน จึงออกใบแจ้งหนี้',
   paymentMethod: 'วิธีการชำระเงิน',
   paymentCollectWarning: 'เลือก "เงินสด" "โอนเงิน" หรือ "บัตรเครดิต" ระบบจะบันทึกว่าลูกค้าชำระเงินเต็มจำนวนทันที หากลูกค้ายังไม่ชำระ กรุณาเลือก "{creditLabel}" หรือ "{chequeLabel}" แทน',
   saleChannelLabel: 'จุดขาย',
