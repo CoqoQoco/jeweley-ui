@@ -478,7 +478,8 @@ export default {
     brandModeOptions() {
       return [
         { value: 'dk', label: this.$t('view.sale.guaranteeCard.brand.modeDk') },
-        { value: 'customer', label: this.$t('view.sale.guaranteeCard.brand.modeCustomer') }
+        { value: 'customer', label: this.$t('view.sale.guaranteeCard.brand.modeCustomer') },
+        { value: 'report', label: this.$t('view.sale.guaranteeCard.brand.modeReport') }
       ]
     },
 
@@ -775,6 +776,7 @@ export default {
 
     buildPayload() {
       const selectedCards = this.cards.filter((c) => c.selected === true)
+      const isReportBrand = this.brand.mode === 'report'
       return {
         cards: JSON.parse(JSON.stringify(selectedCards)),
         signerTitle: this.signerTitle.trim() || 'General Manager',
@@ -782,10 +784,10 @@ export default {
         printerName: this.isCardMode ? this.printerName : '',
         brand: {
           mode: this.brand.mode,
-          name: this.brand.name.trim(),
-          logoPath: this.brand.logoPath,
-          logoDataUrl: this.brand.logoDataUrl,
-          showManufacturer: this.brand.showManufacturer
+          name: isReportBrand ? '' : this.brand.name.trim(),
+          logoPath: isReportBrand ? null : this.brand.logoPath,
+          logoDataUrl: isReportBrand ? null : this.brand.logoDataUrl,
+          showManufacturer: isReportBrand ? false : this.brand.showManufacturer
         }
       }
     },

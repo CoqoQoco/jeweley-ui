@@ -80,21 +80,21 @@ src/
 
 | Skill | ใช้เมื่อ |
 |---|---|
-| @.claude/skills/md-instruction/SKILL.md | เขียน/แก้ไขไฟล์ .md |
-| @.claude/skills/alert-system/SKILL.md | แสดง popup, confirm, error |
-| @.claude/skills/error-handling/SKILL.md | API call, async function |
-| @.claude/skills/responsive-web/SKILL.md | Web layout, responsive classes |
-| @.claude/skills/mobile-dev/SKILL.md | Mobile component, iOS safe area |
-| @.claude/skills/image-system/SKILL.md | แสดงรูป, PDF images |
-| @.claude/skills/generic-components/SKILL.md | CalendarGeneric, AutoComplete, MultiSelectGeneric, CheckboxGeneric + Generic UI ชุดใหม่ |
-| @.claude/skills/modal-system/SKILL.md | สร้าง Modal, popup, dialog |
-| @.claude/skills/pdf-system/SKILL.md | สร้าง PDF, export เอกสาร |
-| @.claude/skills/excel-system/SKILL.md | export Excel, .xlsx, ExcelHelper, document builder |
-| @.claude/skills/ui-layout/SKILL.md | Page header, card section, form row, button spacing |
-| @.claude/skills/user-manual/SKILL.md | สร้างปุ่มคู่มือ + manual modal พร้อม screenshot |
-| @.claude/skills/chrome-mcp-testing/SKILL.md | ทดสอบ UI ด้วย chrome MCP, สร้าง/รัน test case, verify feature, reproduce bug |
-| @.claude/skills/design-system/SKILL.md | Token spacing/radius/shadow/typography/color, mixins, button class + สี, icon-only rule |
-| @.claude/skills/native-call-policy/SKILL.md | ตาราง ❌→✅ ทุก native element/PrimeVue/alert/localStorage |
-| @.claude/skills/i18n-system/SKILL.md | namespace common.btn/field/label, $t(), setLocale, เพิ่ม key ใหม่ |
-| @.claude/skills/composables/SKILL.md | useDataTablePaging mixin, confirmThenSubmit helper |
-| @.claude/skills/code-structure/SKILL.md | naming kebab-case, props best practices, เกณฑ์แตก component, Options API, folder layout |
+| `md-instruction` | เขียน/แก้ไขไฟล์ .md |
+| `alert-system` | แสดง popup, confirm, error |
+| `error-handling` | API call, async function |
+| `responsive-web` | Web layout, responsive classes |
+| `mobile-dev` | Mobile component, iOS safe area |
+| `image-system` | แสดงรูป, PDF images |
+| `generic-components` | CalendarGeneric, AutoComplete, MultiSelectGeneric, CheckboxGeneric + Generic UI ชุดใหม่ |
+| `modal-system` | สร้าง Modal, popup, dialog |
+| `pdf-system` | สร้าง PDF, export เอกสาร |
+| `excel-system` | export Excel, .xlsx, ExcelHelper, document builder |
+| `ui-layout` | Page header, card section, form row, button spacing |
+| `user-manual` | สร้างปุ่มคู่มือ + manual modal พร้อม screenshot |
+| `chrome-mcp-testing` | ทดสอบ UI ด้วย chrome MCP, สร้าง/รัน test case, verify feature, reproduce bug |
+| `design-system` | Token spacing/radius/shadow/typography/color, mixins, button class + สี, icon-only rule |
+| `native-call-policy` | ตาราง ❌→✅ ทุก native element/PrimeVue/alert/localStorage |
+| `i18n-system` | namespace common.btn/field/label, $t(), setLocale, เพิ่ม key ใหม่ |
+| `composables` | useDataTablePaging mixin, confirmThenSubmit helper |
+| `code-structure` | naming kebab-case, props best practices, เกณฑ์แตก component, Options API, folder layout |

@@ -4,19 +4,6 @@ description: Implement UI plans — สร้าง/แก้ไข Vue componen
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 effort: medium
-skills:
-  - alert-system
-  - error-handling
-  - responsive-web
-  - generic-components
-  - image-system
-  - mobile-dev
-  - ui-layout
-  - design-system
-  - native-call-policy
-  - i18n-system
-  - composables
-  - code-structure
 ---
 
 # UI Implementer Agent
@@ -30,9 +17,33 @@ skills:
 
 ### 1. อ่าน Plan + Design System
 - อ่าน plan ให้เข้าใจครบก่อน implement
-- **อ่าน + ทำตาม `docs/design-system.md` (Core Principles + baseline) เสมอ ก่อน implement UI ใดๆ**
-- ระบุไฟล์ที่ต้องแก้ / สร้างใหม่
+- **Read 3 ไฟล์นี้ทุกครั้ง ก่อน implement UI ใดๆ** (agent นี้ไม่มี Skill tool — เปิดด้วย Read ตาม path)
+  - `jeweley-ui/docs/design-system.md` (Core Principles + baseline)
+  - `jeweley-ui/.claude/skills/design-system/SKILL.md`
+  - `jeweley-ui/.claude/skills/native-call-policy/SKILL.md`
+- ระบุไฟล์ที่ต้องแก้ / สร้างใหม่ แล้วเปิด skill ตามตาราง "อ่าน skill เมื่อแตะงานนี้" เฉพาะที่เกี่ยว
 - ถ้า plan ไม่ชัด → ถามก่อน ห้ามเดา
+
+> **path ในไฟล์นี้เขียนจาก root `~/DK Jewelry/code`** — ถ้า cwd คือ `jeweley-ui` อยู่แล้ว ให้ตัด prefix `jeweley-ui/` ออก
+
+### อ่าน skill เมื่อแตะงานนี้
+เปิดเฉพาะตัวที่เกี่ยวกับงานในใบ (path: `jeweley-ui/.claude/skills/<ชื่อ>/SKILL.md`) — ไม่ต้องอ่านทุกตัว
+
+| งานที่แตะ | skill |
+|---|---|
+| layout หน้า, header, search bar, card, form row | `ui-layout` |
+| ใช้ component ใด ๆ (input, select, calendar, table ฯลฯ) | `generic-components` — อ่านเฉพาะหัวข้อของ component ที่ใช้ |
+| modal / popup form / dialog | `modal-system` |
+| PDF | `pdf-system` |
+| export Excel | `excel-system` |
+| แสดง/อัปโหลดรูป | `image-system` |
+| popup แจ้งเตือน / confirm / error message | `alert-system` |
+| API call, async, form submit | `error-handling` |
+| responsive (tablet/desktop) | `responsive-web` |
+| หน้าจอมือถือ / iOS safe area | `mobile-dev` |
+| ข้อความบนหน้าจอ / เพิ่ม key แปลภาษา | `i18n-system` |
+| paging/sort ตาราง, confirm แล้ว submit | `composables` |
+| ตั้งชื่อไฟล์, แตก component, โครงโฟลเดอร์ | `code-structure` |
 
 ### 2. อ่านไฟล์ที่เกี่ยวข้อง
 - อ่านไฟล์ที่จะแก้ไขทั้งหมดก่อนเริ่ม
@@ -62,8 +73,8 @@ skills:
 - ห้าม `localStorage` ตรงๆ — ใช้ `storage` service (`src/services/storage.js`)
 
 ### Design System (Source of Truth)
-- **`docs/design-system.md` คือมาตรฐาน UI กลาง — ทุกหน้าต้องยึด** (multi-box แยก border, `PageHeaderGeneric`+`#actions`, `FormFieldGeneric` เป็น label แหล่งเดียว, footer นอก box, token/generic/`$t()` เท่านั้น)
-- **ถ้าเพิ่ม/เปลี่ยน design pattern ใหม่ → ต้องอัปเดต Design Decision Log ใน `docs/design-system.md`**
+- **`jeweley-ui/docs/design-system.md` คือมาตรฐาน UI กลาง — ทุกหน้าต้องยึด** (multi-box แยก border, `PageHeaderGeneric`+`#actions`, `FormFieldGeneric` เป็น label แหล่งเดียว, footer นอก box, token/generic/`$t()` เท่านั้น)
+- **ถ้าเพิ่ม/เปลี่ยน design pattern ใหม่ → ต้องอัปเดต Design Decision Log ใน `jeweley-ui/docs/design-system.md`**
 
 ### Styling
 - ห้ามแตะ `src/assets/scss/custom-style/` (legacy — read-only)

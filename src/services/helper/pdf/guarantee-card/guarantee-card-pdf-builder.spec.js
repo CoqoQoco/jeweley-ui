@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const pdfMocks = vi.hoisted(() => ({ createPdf: vi.fn() }))
 vi.mock('@/services/utils/pdf-make', () => ({ initPdfMake: () => ({ createPdf: pdfMocks.createPdf }) }))
-import { GuaranteeCardPdfBuilder } from './guarantee-card-pdf-builder.js'
+import { GuaranteeCardPdfBuilder, normalizeGuaranteeBrand, isCompanyNameTruncated, REPORT_TITLE } from './guarantee-card-pdf-builder.js'
 
 const PT_PER_MM = 72 / 25.4
 
@@ -321,5 +321,47 @@ describe('GuaranteeCardPdfBuilder — ลายน้ำตัวอย่าง
     expect(defs).toHaveLength(4)
     expect(defs[0].watermark.text).toBe('ตัวอย่าง')
     defs.slice(1).forEach((d) => expect(d.watermark).toBeUndefined())
+  })
+})
+
+describe('Guarantee card brand report (Jewelry Report)', () => {
+  const card = { selected: true, code: 'C1', goodsSpecify: 'Ring', goldWeight: '3.2', gemRows: [] }
+  const build = (layout, brand) => new GuaranteeCardPdfBuilder([card], { layout, brand }).getDocDefinition()
+  const headerOf = (def) => def.content[0].stack[0]
+
+  it('normalizeGuaranteeBrand(report) คืนค่าสะอาด ไม่รับชื่อ/โลโก้ที่ส่งมา', () => {
+    expect(normalizeGuaranteeBrand({ mode: 'report', name: 'ABC', logoDataUrl: 'data:x', showManufacturer: true })).toEqual({
+      mode: 'report',
+      name: '',
+      logoDataUrl: null,
+      showManufacturer: false
+    })
+    expect(isCompanyNameTruncated({ mode: 'report', name: 'X'.repeat(200) })).toBe(false)
+  })
+
+  it.each(['card', 'a4'])('layout %s: หัวเป็นข้อความ Jewelry Report คอลัมน์เดียว ไม่มีรูป/ไม่มี Duang Kaew', (layout) => {
+    const def = build(layout, { mode: 'report', name: 'ABC', logoDataUrl: 'data:image/png;base64,AAAA', showManufacturer: true })
+    const header = layout === 'card' ? headerOf(def) : def.content.find((n) => n.stack).stack[0]
+    expect(header.columns).toHaveLength(1)
+    expect(header.columns[0].text).toBe(REPORT_TITLE)
+    expect(header.columns[0].image).toBeUndefined()
+    const json = JSON.stringify(def)
+    expect(json).not.toContain('Duang Kaew')
+    expect(json).not.toContain('Manufactured by')
+    expect(json).not.toContain('ABC')
+  })
+
+  it('สไตล์เดียวกับชื่อบริษัท DK และความสูงหัวเท่า DK (เนื้อหาไม่ขยับ)', () => {
+    const dkName = headerOf(build('card', undefined)).columns[1]
+    const report = headerOf(build('card', { mode: 'report' })).columns[0]
+    expect(report.font).toBe(dkName.font)
+    expect(report.bold).toBe(true)
+    expect(report.fontSize).toBe(dkName.fontSize)
+    expect(report.color).toBe(dkName.color)
+    expect(report.margin[0]).toBe(0)
+    // margin บน+ล่างของ report รวมกับข้อความต้องไม่ต่ำกว่า margin บนของ DK และความสูงขั้นต่ำ = โลโก้ 20pt
+    expect(report.margin[1]).toBe(dkName.margin[1])
+    expect(report.margin[1] + report.fontSize * 1.3 + report.margin[3]).toBeGreaterThanOrEqual(20)
+    expect(headerOf(build('card', { mode: 'report' })).margin).toEqual(headerOf(build('card', undefined)).margin)
   })
 })

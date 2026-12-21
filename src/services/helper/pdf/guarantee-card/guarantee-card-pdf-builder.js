@@ -16,6 +16,7 @@ const CARDS_PER_PAGE = CARDS_PER_COL * CARDS_PER_ROW
 const CARD_PAD = 8
 const RIGHT_COL_WIDTH = 78
 const COMPANY_NAME = 'Duang Kaew Jewelry Manufacturer Co.,Ltd.'
+export const REPORT_TITLE = 'Jewelry Report'
 const GUARANTEE_TEXT =
   'WE HEREBY GUARANTEE THAT DESCRIPTION STATED ABOVE IS TRUE AND CORRECT.'
 
@@ -58,8 +59,11 @@ const VALUE_COL_WIDTH = CARD_W_PT - CARD_PAD * 2 - RIGHT_COL_WIDTH - LABEL_COL_W
 // พื้นที่ตัวเนื้อหา = จาก (ท้าย header) ถึง (ต้น footer ที่ cardH - PAD - 8) หักช่องไฟ
 const BODY_HEIGHT = CARD_H_PT - CARD_PAD - 8 - FOOTER_GAP - (CARD_PAD + HEADER_HEIGHT)
 
-// brand ลูกค้าใช้ได้เมื่อ mode=customer และมีชื่อเท่านั้น — นอกนั้นถือเป็นแบรนด์ดวงแก้ว (ค่าเดิม)
+// brand ลูกค้าใช้ได้เมื่อ mode=customer และมีชื่อเท่านั้น · mode=report = หัว "Jewelry Report" ไม่มีแบรนด์ดวงแก้ว — นอกนั้นถือเป็นแบรนด์ดวงแก้ว (ค่าเดิม)
 export function normalizeGuaranteeBrand(brand) {
+  if (brand?.mode === 'report') {
+    return { mode: 'report', name: '', logoDataUrl: null, showManufacturer: false }
+  }
   const name = String(brand?.name || '').trim()
   if (brand?.mode !== 'customer' || !name) {
     return { mode: 'dk', name: '', logoDataUrl: null, showManufacturer: false }
@@ -296,6 +300,21 @@ export class GuaranteeCardPdfBuilder {
   }
 
   buildHeaderColumns() {
+    if (this.brand.mode === 'report') {
+      // ไม่มีโลโก้/ชื่อดวงแก้ว — ข้อความเดียวสไตล์เดียวกับชื่อบริษัท DK ความสูงคงที่เท่า header DK (เนื้อหาใต้หัวไม่ขยับ)
+      const bottom = Math.max(0, LOGO_SIZE - COMPANY_MARGIN_TOP - COMPANY_FONT_SIZE * LINE_HEIGHT_RATIO)
+      return [
+        {
+          width: '*',
+          text: REPORT_TITLE,
+          font: 'AngsanaNew',
+          bold: true,
+          fontSize: COMPANY_FONT_SIZE,
+          color: PDF_COLORS.primary,
+          margin: [0, COMPANY_MARGIN_TOP, 0, bottom]
+        }
+      ]
+    }
     if (this.brand.mode !== 'customer') {
       return [
         this.logoBase64

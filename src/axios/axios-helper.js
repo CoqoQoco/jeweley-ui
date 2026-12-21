@@ -183,6 +183,12 @@ const configureInterceptors = (instance) => {
           }
           break
 
+        case 403:
+          if (!skipError) {
+            swAlert.error(msg || 'คุณไม่มีสิทธิ์ทำรายการนี้', null, () => {}, stacktrace)
+          }
+          break
+
         case 402:
         case 404:
         case 500:

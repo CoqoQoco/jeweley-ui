@@ -637,19 +637,8 @@
                         }}</small>
                       </div>
                       <div class="form-group" v-else>
-                        <label class="title-text">{{ $t('view.sale.saleOrder.depositPrice') }}</label>
-                        <input
-                          v-model.number="depositAmount"
-                          type="number"
-                          class="form-control"
-                          min="0"
-                          step="0.01"
-                          :max="grandTotal"
-                          placeholder="0.00"
-                        />
-                        <small class="text-muted"
-                          >{{ $t('view.sale.saleOrder.maxDeposit') }}: {{ formatPriceWithCurrency(grandTotal) }}</small
-                        >
+                        <label class="title-text">{{ $t('view.sale.saleOrder.depositApplyLabel') }}</label>
+                        <small class="text-muted d-block">{{ $t('view.sale.saleOrder.noDepositBalanceHint') }}</small>
                       </div>
                     </div>
 
@@ -878,7 +867,6 @@ export default {
       specialAddition: 0, // ส่วนเพิ่มพิเศษ
       freightAndInsurance: 0, // ค่าขนส่งและประกันภัย
       vatPercent: 0, // VAT เป็นเปอร์เซ็นต์
-      depositAmount: 0, // ราคามัดจำ (เคสไม่มีมัดจำ SO ค้างอยู่)
       // D5: มัดจำคงเหลือของ SO — เมื่อมี ให้หักจากมัดจำ SO แทนกรอกใหม่
       soDepositBalance: 0,
       depositApplyAmount: 0,
@@ -1036,7 +1024,7 @@ export default {
 
     // ยอดมัดจำที่ใช้จริงในการคำนวณ/ส่ง API — สลับตามว่า SO มีมัดจำคงเหลือให้หักหรือไม่
     effectiveDepositAmount() {
-      return this.hasDepositBalance ? this.depositApplyAmount || 0 : this.depositAmount || 0
+      return this.hasDepositBalance ? this.depositApplyAmount || 0 : 0
     }
   },
 
@@ -1079,7 +1067,6 @@ export default {
       this.specialAddition = Number(this.saleOrderData.specialAddition) || 0
       this.freightAndInsurance = Number(this.saleOrderData.freight) || 0
       this.vatPercent = Number(this.saleOrderData.vatPercent) || 0
-      this.depositAmount = 0
       this.depositApplyTouched = false
 
       this.saleChannelList = await this.saleChannelStore.fetchActiveList({ skipLoading: true })
@@ -1510,7 +1497,6 @@ export default {
       this.specialAddition = 0
       this.freightAndInsurance = 0
       this.vatPercent = 0
-      this.depositAmount = 0
       this.soDepositBalance = 0
       this.depositApplyAmount = 0
       this.depositApplyTouched = false
