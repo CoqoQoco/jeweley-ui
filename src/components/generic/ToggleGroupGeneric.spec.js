@@ -28,6 +28,15 @@ describe('ToggleGroupGeneric', () => {
     expect(ToggleGroupGeneric.props.size.validator('lg')).toBe(false)
   })
 
+  it('tone="main" only adds the modifier class; default stays green and unchanged', () => {
+    const main = mount(ToggleGroupGeneric, { props: { modelValue: 'a', options, tone: 'main' } })
+    expect(main.classes()).toContain('toggle-group--main')
+    const def = mount(ToggleGroupGeneric, { props: { modelValue: 'a', options } })
+    expect(def.classes()).toEqual(['toggle-group'])
+    expect(ToggleGroupGeneric.props.tone.default).toBe('green')
+    expect(ToggleGroupGeneric.props.tone.validator('red')).toBe(false)
+  })
+
   it('optional option.icon renders a bootstrap icon before the label', () => {
     const wrapper = mount(ToggleGroupGeneric, { props: { modelValue: 'a', options } })
     const icon = wrapper.findAll('[role="tab"]')[1].find('i')

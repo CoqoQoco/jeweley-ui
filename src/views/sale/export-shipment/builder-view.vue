@@ -13,7 +13,10 @@
     <itemsSection
       class="mt-4"
       :items="items"
+      :running="form.running"
       :editable="true"
+      :scanAdd="scanAddItem"
+      :scanRemove="scanRemoveItem"
       @update:items="items = $event"
       @add-item="onAddItem"
       @remove-items="onRemoveItems"
@@ -76,6 +79,7 @@ import { ExportPackingListExcelBuilder } from '@/services/helper/excel/export-sh
 import PageHeaderGeneric from '@/components/generic/PageHeaderGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import PhotoSheetDocNoModal from '@/components/modal/photo-sheet-doc-no-modal.vue'
+import { mergeAddedItems, mergeRemovedItems } from './helpers/merge-items.js'
 import documentInfoSection from './components/document-info-section.vue'
 import itemsSection from './components/items-section.vue'
 import stockPickerView from './modal/stock-picker-view.vue'
@@ -274,7 +278,7 @@ export default {
     },
 
     onItemsAdded(newItems) {
-      this.items = newItems
+      this.items = mergeAddedItems(this.items, newItems)
       this.isShowStockPicker = false
     },
 
@@ -288,10 +292,47 @@ export default {
           const res = await this.exportShipmentStore.removeItems({ running: this.form.running, itemIds })
           if (res) {
             success(this.$t('view.sale.exportShipment.removeSuccess'))
-            this.items = res.items || []
+            this.items = mergeRemovedItems(this.items, itemIds)
           }
         }
       )
+    },
+
+    // สแกนเพิ่ม: คืนผลให้ items-section แสดงข้อความ — error ของ request ไม่เด้ง swal (skipError) เพราะผลแสดงในบรรทัดใต้ช่องสแกน
+    async scanAddItem(code) {
+      let res
+      try {
+        res = await this.exportShipmentStore.addItems(
+          { running: this.form.running, stockNumbers: [code], filter: null },
+          { skipError: true }
+        )
+      } catch {
+        return { status: 'error' }
+      }
+      if (!res) return { status: 'error' }
+
+      if (res.added > 0) {
+        const before = this.items.length
+        this.items = mergeAddedItems(this.items, res.items)
+        const item = this.items.length > before ? this.items[this.items.length - 1] : null
+        return { status: 'added', item }
+      }
+      if ((res.duplicates || []).length || (!Array.isArray(res.duplicates) && res.skipped > 0)) return { status: 'duplicate' }
+      if ((res.notInStock || []).length) return { status: 'notInStock' }
+      if ((res.ambiguous || []).length) return { status: 'ambiguous' }
+      return { status: 'notFound' }
+    },
+
+    async scanRemoveItem(id) {
+      let res
+      try {
+        res = await this.exportShipmentStore.removeItems({ running: this.form.running, itemIds: [id] }, { skipError: true })
+      } catch {
+        return { status: 'error' }
+      }
+      if (!res) return { status: 'error' }
+      this.items = mergeRemovedItems(this.items, [id])
+      return { status: 'removed' }
     },
 
     onRecalcAll() {
