@@ -40,12 +40,12 @@ export const useExportShipmentStore = defineStore('exportShipment', {
       return await api.jewelry.put(`ExportShipment/Delete/${running}`)
     },
 
-    async addItems(payload) {
-      return await api.jewelry.post('ExportShipment/AddItems', payload)
+    async addItems(payload, options) {
+      return await api.jewelry.post('ExportShipment/AddItems', payload, options)
     },
 
-    async removeItems(payload) {
-      return await api.jewelry.post('ExportShipment/RemoveItems', payload)
+    async removeItems(payload, options) {
+      return await api.jewelry.post('ExportShipment/RemoveItems', payload, options)
     }
   }
 })

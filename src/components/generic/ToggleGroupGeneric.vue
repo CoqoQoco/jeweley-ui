@@ -20,13 +20,15 @@
     disabled   — Boolean (false) — ปิดการกดทุกปุ่ม
     size       — 'md' | 'sm' (default 'md' = ขนาดเดิมทุกหน้า) — 'sm' = ปุ่มเล็กลง (fs-sm, padding แคบ) ใช้กับแถวลำดับชั้นล่าง
                  (เช่น แถบแท็บย่อยของ insight) เพื่อให้ลำดับชั้นอ่านออกด้วยขนาด
+    tone       — 'green' | 'main' (default 'green' = ปุ่มที่เลือกพื้น var(--base-green) เหมือนเดิมทุกหน้า) — 'main' = พื้นปุ่มที่เลือกเป็น
+                 var(--base-font-color) (โทน maroon เดียวกับหัวข้อ) ใช้กับ toggle โหมดทำงาน (เช่น เพิ่ม/เอาออก) ที่ไม่ต้องการสีเขียว
 
   โฟกัส: ไม่แสดงกรอบ focus ของ browser เมื่อคลิกเมาส์ — คีย์บอร์ดเห็นวงแหวน :focus-visible
 
   Emits: update:modelValue
 -->
 <template>
-  <div class="toggle-group" :class="{ 'toggle-group--sm': size === 'sm' }" role="tablist" :aria-label="ariaLabel || null">
+  <div class="toggle-group" :class="{ 'toggle-group--sm': size === 'sm', 'toggle-group--main': tone === 'main' }" role="tablist" :aria-label="ariaLabel || null">
     <button
       v-for="option in options"
       :key="option.value"
@@ -70,6 +72,11 @@ export default {
       type: String,
       default: 'md',
       validator: (v) => ['md', 'sm'].includes(v)
+    },
+    tone: {
+      type: String,
+      default: 'green',
+      validator: (v) => ['green', 'main'].includes(v)
     }
   },
 
@@ -129,6 +136,13 @@ export default {
     color: var(--on-inverse);
     cursor: default;
   }
+}
+
+// tone="main" — ปุ่มที่เลือกใช้โทน maroon (default green ไม่เปลี่ยน)
+.toggle-group--main .toggle-group__btn--active,
+.toggle-group--main .toggle-group__btn--active:hover {
+  background: var(--base-font-color);
+  color: var(--on-inverse);
 }
 
 // size="sm" — ปุ่มเล็กลงสำหรับแถวลำดับชั้นล่าง (default md ไม่เปลี่ยน)
