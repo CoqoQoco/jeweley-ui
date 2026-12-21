@@ -82,6 +82,33 @@ describe('axios-helper', () => {
     expect(routerPush).toHaveBeenCalledWith('/login')
   })
 
+  it('on 403 shows the API message without logout or redirect', async () => {
+    adapterImpl = (config) => reply(config, 403, { message: 'ไม่สามารถเปลี่ยนสิทธิ์ของตัวเองได้' })
+    const api = await loadHelper()
+    await expect(api.jewelry.post('User/Update', {})).rejects.toMatchObject({ handledByAxios: true })
+    expect(swAlertError).toHaveBeenCalledTimes(1)
+    expect(swAlertError.mock.calls[0][0]).toBe('ไม่สามารถเปลี่ยนสิทธิ์ของตัวเองได้')
+    await swAlertError.mock.calls[0][2]()
+    expect(logout).not.toHaveBeenCalled()
+    expect(routerPush).not.toHaveBeenCalled()
+  })
+
+  it('on 403 without message falls back to the default Thai message', async () => {
+    adapterImpl = (config) => reply(config, 403, {})
+    const api = await loadHelper()
+    await expect(api.jewelry.get('x')).rejects.toBeTruthy()
+    expect(swAlertError.mock.calls[0][0]).toBe('คุณไม่มีสิทธิ์ทำรายการนี้')
+    expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('skipError suppresses the alert on 403', async () => {
+    adapterImpl = (config) => reply(config, 403, { message: 'no rights' })
+    const api = await loadHelper()
+    await expect(api.jewelry.get('x', {}, { skipError: true })).rejects.toBeTruthy()
+    expect(swAlertError).not.toHaveBeenCalled()
+    expect(logout).not.toHaveBeenCalled()
+  })
+
   it('skipError suppresses the alert on 400 but not on 401', async () => {
     adapterImpl = (config) => reply(config, 400, { message: 'bad' })
     const api = await loadHelper()
