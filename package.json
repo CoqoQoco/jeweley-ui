@@ -15,7 +15,8 @@
     "check:golden": "node scripts/check-golden.mjs",
     "test:scripts": "node --test scripts/check-golden.nodetest.mjs scripts/check-skill-diagrams.nodetest.mjs scripts/api-mocks.nodetest.mjs",
     "test:e2e": "playwright test",
-    "check:diagrams": "node scripts/check-skill-diagrams.mjs"
+    "check:diagrams": "node scripts/check-skill-diagrams.mjs",
+    "check:downloads": "node scripts/check-downloads.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
