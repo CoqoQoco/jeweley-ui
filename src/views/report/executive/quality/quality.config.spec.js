@@ -14,6 +14,7 @@ import { collectBlockIds, findDuplicates, flattenBlocks } from '@/components/ins
 import { validateTabConfig, blocksForTab } from '@/components/insight/page/insight-tabs-helpers.js'
 import { qualityConfig } from './quality.config.js'
 import { CHECK_FINDING_CODE } from './quality-helpers.js'
+import { hasMessageOrGroup } from '../i18n-test-helpers.js'
 
 const makeI18n = (locale, lang, exec) => createI18n({ legacy: false, locale, messages: { [locale]: { view: { productionInsight: lang, executive: exec } } } })
 const th = makeI18n('th', productionInsightTh, executiveTh)
@@ -106,8 +107,8 @@ describe('quality i18n', () => {
     const keys = collectI18nKeys(qualityConfig)
     expect(keys.size).toBeGreaterThan(10)
     keys.forEach((key) => {
-      expect(th.global.te(key, 'th'), `th ${key}`).toBe(true)
-      expect(en.global.te(key, 'en'), `en ${key}`).toBe(true)
+      expect(hasMessageOrGroup(th, key, 'th'), `th ${key}`).toBe(true)
+      expect(hasMessageOrGroup(en, key, 'en'), `en ${key}`).toBe(true)
     })
   })
 

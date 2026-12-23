@@ -15,6 +15,7 @@ import { buildPlanTableRequest } from '@/components/insight/page/blocks/plan-tab
 import { collectBlockIds, findDuplicates, flattenBlocks, buildInitialState, isNodeVisible } from '@/components/insight/page/insight-page-helpers.js'
 import { validateTabConfig, findTabForReportRef, blocksForTab, hasTabs, isSourceTabGated } from '@/components/insight/page/insight-tabs-helpers.js'
 import { salesConfig } from './sales.config.js'
+import { hasMessageOrGroup } from '../i18n-test-helpers.js'
 
 const makeI18n = (locale, lang, exec) => createI18n({ legacy: false, locale, messages: { [locale]: { view: { productionInsight: lang, executive: exec } } } })
 const th = makeI18n('th', productionInsightTh, executiveTh)
@@ -61,8 +62,8 @@ describe('sales config structure', () => {
     const keys = collectI18nKeys(salesConfig)
     expect(keys.size).toBeGreaterThan(20)
     keys.forEach((key) => {
-      expect(th.global.te(key, 'th'), `th ${key}`).toBe(true)
-      expect(en.global.te(key, 'en'), `en ${key}`).toBe(true)
+      expect(hasMessageOrGroup(th, key, 'th'), `th ${key}`).toBe(true)
+      expect(hasMessageOrGroup(en, key, 'en'), `en ${key}`).toBe(true)
     })
   })
 

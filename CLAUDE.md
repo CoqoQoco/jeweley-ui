@@ -64,7 +64,7 @@ src/
 | ❌ ห้าม hardcode สี/px ใน SCSS ใหม่ | ใช้ token `var(--sp-*)`, `var(--radius-*)`, `var(--base-*)` |
 | ✅ Migration loop: แตะหน้าไหน → ใช้ token+generic+$t+composable ในไฟล์นั้น | ดู ui-implementer agent |
 | ✅ ออกแบบ/แก้ UI → ยึด `docs/design-system.md` (source-of-truth); เพิ่ม pattern ใหม่ต้องอัปเดต Decision Log | มาตรฐาน design กลาง |
-| ✅ เว็บ prod ส่ง CSP จาก `public/staticwebapp.config.json` — เพิ่มที่อยู่ภายนอกใหม่ (API/CDN/blob/bridge/iframe/font) ต้องแก้ CSP ทุกก้อนในไฟล์นั้น (globalHeaders + route `/oauth/*` + `/graph-*.html` สองตัว) ในใบเดียวกัน | vite dev ไม่ใช้ header ชุดนี้ จึงพังแค่บน prod · `unsafe-eval` ค้างไว้เพราะ vue-i18n 9.2.2 (ถอดใน TK202612230001) (TK202612030032) |
+| ✅ เว็บ prod ส่ง CSP จาก `public/staticwebapp.config.json` — เพิ่มที่อยู่ภายนอกใหม่ (API/CDN/blob/bridge/iframe/font) ต้องแก้ CSP ทุกก้อนในไฟล์นั้น (globalHeaders + route `/oauth/*` + `/graph-*.html` สองตัว) ในใบเดียวกัน | vite dev ไม่ใช้ header ชุดนี้ จึงพังแค่บน prod · `unsafe-eval` ยังค้างอยู่ แต่ vue-i18n 11 ไม่ใช้ eval แล้ว (TK202612030047) — ตรวจ library อื่นแล้วถอดใน TK202612230001 (TK202612030032) |
 
 ---
 
