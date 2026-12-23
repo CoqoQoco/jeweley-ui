@@ -6,6 +6,7 @@
     "invoice-bill-vat.spec.js",
     "invoice-merge-silver.spec.js",
     "invoice-money.spec.js",
+    "invoice-payment-record.spec.js",
     "invoice-tax-vat.spec.js",
     "plan-gold-return-weight.spec.js",
     "plan-gold-tracking-edit.spec.js",

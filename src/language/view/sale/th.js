@@ -301,6 +301,10 @@ export const invoiceDetail = {
     bankRequired: 'กรุณาเลือกธนาคาร',
     branchRequired: 'กรุณากรอกสาขาธนาคาร',
     compressError: 'ไม่สามารถบีบอัดรูปภาพได้',
+    overpayRemarkRequired: 'รับเกินยอดคงค้าง กรุณากรอกหมายเหตุครับ',
+    paymentOutcomeUnknown:
+      'ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่ กรุณาอย่าออกจากหน้านี้ กดบันทึกอีกครั้งได้ ระบบจะไม่บันทึกซ้ำครับ',
+    overpayLimitExceeded: 'ยอดรับรวมเกิน 110% ของยอดใบ รับครั้งนี้ได้สูงสุด {max}\u00a0{unit} ครับ',
     currencyRequired: 'กรุณากรอกสกุลเงิน',
     exchangeRateRequired: 'กรุณากรอกอัตราแลกเปลี่ยนที่ถูกต้อง',
     deleteReasonRequired: 'กรุณาระบุเหตุผลการยกเลิก Invoice'
@@ -317,6 +321,7 @@ export const invoiceDetail = {
   success: {
     photoSheet: 'สร้าง PDF รูปอย่างเดียวสำเร็จ',
     recordPayment: 'บันทึกการเก็บเงินสำเร็จ',
+    previousPaymentRecorded: 'รายการที่กดบันทึกครั้งก่อนเข้าระบบแล้ว ครั้งนี้ระบบไม่ได้บันทึกเพิ่ม กรุณาตรวจประวัติรับชำระก่อนทำรายการใหม่ครับ',
     exportExcel: 'Export Excel สำเร็จ',
     deliveryNotePDF: 'สร้าง Delivery Note PDF สำเร็จ',
     summaryPdf: 'สร้างใบสรุปตามประเภทสินค้า PDF สำเร็จ',
@@ -363,7 +368,8 @@ export const invoiceDetail = {
     paymentDate: 'เลือกวันที่',
     paymentMethod: '-- เลือกวิธีการชำระ --',
     bank: '-- เลือกธนาคาร --',
-    remark: 'กรอกหมายเหตุ (ถ้ามี)'
+    remark: 'กรอกหมายเหตุ (ถ้ามี)',
+    overpayRemark: 'กรอกเหตุผลที่รับเกินยอดครับ'
   }
 }
 

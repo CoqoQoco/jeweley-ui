@@ -83,11 +83,18 @@
             />
           </FormFieldGeneric>
 
-          <FormFieldGeneric :label="$t('view.mobile.sale.invoicePaymentSheetRemarkLabel')">
+          <FormFieldGeneric
+            ref="remarkField"
+            :label="$t('view.mobile.sale.invoicePaymentSheetRemarkLabel')"
+            :required="remarkRequired"
+            :error="remarkError"
+          >
             <TextareaGeneric
               v-model="paymentData.remark"
               :rows="3"
-              :placeholder="$t('view.mobile.sale.invoicePaymentSheetRemarkPlaceholder')"
+              :placeholder="
+                $t(`view.mobile.sale.invoicePaymentSheet${remarkRequired ? 'OverpayRemark' : 'Remark'}Placeholder`)
+              "
             />
           </FormFieldGeneric>
 
@@ -120,6 +127,7 @@
             icon="bi-check-circle"
             :label="$t('common.btn.save')"
             :block="true"
+            :loading="saving"
             @click="onSave"
           />
           <ButtonGeneric variant="outline" :label="$t('common.btn.cancel')" :block="true" @click="onClose" />
@@ -134,6 +142,8 @@ import { useMasterBankStore } from '@/stores/modules/api/master/master-bank-stor
 import { warning } from '@/services/alert/sweetAlerts.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { compressImage } from '@/services/utils/image-compress.js'
+import { roundHalfUp } from '@/services/utils/money.js'
+import { evaluateOverpay } from '@/services/utils/payment-overpay.js'
 import { PAYMENT_METHODS, MOBILE_SALE_PAYMENT_LABEL_KEYS, getPaymentApiName } from '@/constants/payment-methods.js'
 
 import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
@@ -184,6 +194,25 @@ export default {
     currencyUnit: {
       type: String,
       default: 'THB'
+    },
+    // ยอดใบที่เก็บใน DB — null (ใบเก่า) = server ไม่เช็กการรับเกิน
+    grandTotal: {
+      type: Number,
+      default: null
+    },
+    // มัดจำ + รับแล้ว
+    receivedAmount: {
+      type: Number,
+      default: 0
+    },
+    saving: {
+      type: Boolean,
+      default: false
+    },
+    // true = ยังไม่รู้ผลการบันทึกครั้งก่อน ห้ามล้างฟอร์มตอนเปิดใหม่
+    keepForm: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -199,7 +228,8 @@ export default {
       bankList: [],
       paymentData: emptyPaymentData(this.outstandingAmount),
       compressedImage: null,
-      imagePreview: null
+      imagePreview: null,
+      showRemarkError: false
     }
   },
 
@@ -214,6 +244,19 @@ export default {
       }))
     },
 
+    // server บังคับหมายเหตุเมื่อรับเกินยอดค้างของใบที่มียอดใน DB
+    remarkRequired() {
+      const amount = roundHalfUp(this.paymentData.amount, 2)
+      if (this.grandTotal === null || amount <= 0) return false
+      return evaluateOverpay({ total: this.grandTotal, received: this.receivedAmount, amount }).isOver
+    },
+
+    remarkError() {
+      return this.showRemarkError && this.remarkRequired
+        ? this.$t('view.mobile.sale.invoicePaymentSheetWarnOverpayRemarkRequired')
+        : ''
+    },
+
     showBankField() {
       return this.paymentData.payment === 2 || this.paymentData.payment === 3
     },
@@ -226,10 +269,15 @@ export default {
   watch: {
     // เปิด sheet รอบใหม่ (false → true) = เริ่มบันทึกรับเงินใหม่ ต้องรีเซ็ตฟอร์มเก่าทิ้ง
     visible(newVal) {
-      if (newVal) {
+      if (newVal && !this.keepForm) {
         this.paymentData = emptyPaymentData(this.outstandingAmount)
         this.clearImage()
+        this.showRemarkError = false
       }
+    },
+
+    'paymentData.remark'(value) {
+      if (value?.trim()) this.showRemarkError = false
     }
   },
 
@@ -285,8 +333,7 @@ export default {
         return this.$t('view.mobile.sale.invoicePaymentSheetWarnDateRequired')
       }
 
-      const amount = Number(this.paymentData.amount) || 0
-      if (amount <= 0) {
+      if (roundHalfUp(this.paymentData.amount, 2) <= 0) {
         return this.$t('view.mobile.sale.invoicePaymentSheetWarnAmountRequired')
       }
 
@@ -306,35 +353,68 @@ export default {
     },
 
     onSave() {
+      if (this.saving) return
+
       const errorMsg = this.validate()
       if (errorMsg) {
         warning(errorMsg)
         return
       }
 
-      const amount = Number(this.paymentData.amount) || 0
+      const amount = roundHalfUp(this.paymentData.amount, 2)
+      const enforced = this.grandTotal !== null
+      const overpay = evaluateOverpay({
+        total: enforced ? this.grandTotal : this.outstandingAmount,
+        received: enforced ? this.receivedAmount : 0,
+        amount
+      })
 
-      if (amount > this.outstandingAmount) {
-        confirmThenSubmit(
-          this.$t('view.mobile.sale.invoicePaymentSheetConfirmOverpayMsg', {
-            amount: this.formatCurrency(amount),
-            outstanding: this.formatCurrency(this.outstandingAmount),
+      if (!overpay.isOver) {
+        this.emitSave(amount, false)
+        return
+      }
+
+      if (enforced && overpay.exceedsLimit) {
+        warning(
+          this.$t('view.mobile.sale.invoicePaymentSheetWarnOverpayLimit', {
+            max: this.formatCurrency(overpay.maxAmount),
             unit: this.currencyUnit
-          }),
-          this.$t('view.mobile.sale.invoicePaymentSheetConfirmOverpayTitle'),
-          () => this.emitSave(amount)
+          })
         )
         return
       }
 
-      this.emitSave(amount)
+      if (enforced && !this.paymentData.remark?.trim()) {
+        this.showRemarkError = true
+        this.focusRemark()
+        return
+      }
+
+      confirmThenSubmit(
+        this.$t('view.mobile.sale.invoicePaymentSheetConfirmOverpayMsg', {
+          amount: this.formatCurrency(amount),
+          outstanding: this.formatCurrency(this.outstandingAmount),
+          unit: this.currencyUnit
+        }),
+        this.$t('view.mobile.sale.invoicePaymentSheetConfirmOverpayTitle'),
+        () => this.emitSave(amount, enforced)
+      )
     },
 
-    emitSave(amount) {
+    focusRemark() {
+      this.$nextTick(() => {
+        const textarea = this.$refs.remarkField?.$el?.querySelector?.('textarea')
+        textarea?.focus()
+        textarea?.scrollIntoView?.({ block: 'center' })
+      })
+    },
+
+    emitSave(amount, allowOverpay) {
       this.$emit('save-payment', {
         invoiceNumber: this.invoiceNumber,
         paymentDate: new Date(this.paymentData.paymentDate),
         amount,
+        allowOverpay,
         payment: this.paymentData.payment,
         // paymentName ต้องมาจาก getPaymentApiName(code) เสมอ ห้ามใช้ label ที่แปลด้วย $t
         // กันข้อความ UI หลุดลงคอลัมน์ paymant_name ใน DB

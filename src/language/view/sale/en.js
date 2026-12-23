@@ -301,6 +301,10 @@ export const invoiceDetail = {
     bankRequired: 'Please select a bank',
     branchRequired: 'Please enter bank branch',
     compressError: 'Unable to compress image',
+    overpayRemarkRequired: 'Amount exceeds the outstanding balance. Please enter a remark.',
+    paymentOutcomeUnknown:
+      'We do not know yet whether the payment was saved. Please stay on this page. You can press Save again; it will not be recorded twice.',
+    overpayLimitExceeded: 'Total received would exceed 110% of the invoice amount. Maximum for this payment is {max}\u00a0{unit}.',
     currencyRequired: 'Please enter currency',
     exchangeRateRequired: 'Please enter a valid exchange rate',
     deleteReasonRequired: 'Please enter the reason for cancelling this invoice'
@@ -317,6 +321,7 @@ export const invoiceDetail = {
   success: {
     photoSheet: 'Photo-only PDF created successfully',
     recordPayment: 'Payment recorded successfully',
+    previousPaymentRecorded: 'The payment you saved earlier has already been recorded. Nothing new was saved this time. Please check the payment history before making another entry.',
     exportExcel: 'Export Excel successful',
     deliveryNotePDF: 'Delivery Note PDF created successfully',
     summaryPdf: 'Summary PDF created successfully',
@@ -363,7 +368,8 @@ export const invoiceDetail = {
     paymentDate: 'Select date',
     paymentMethod: '-- Select payment method --',
     bank: '-- Select bank --',
-    remark: 'Enter remarks (if any)'
+    remark: 'Enter remarks (if any)',
+    overpayRemark: 'Enter the reason for receiving more than the balance'
   }
 }
 

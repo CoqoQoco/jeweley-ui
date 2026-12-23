@@ -1,15 +1,9 @@
 import { defineStore } from 'pinia'
 import { storage } from '@/services/storage.js'
 import { isSameStockNumber } from '@/services/helper/stock-number.js'
+import { generateId } from '@/services/utils/generate-id.js'
 
 const CARTS_STORAGE_KEY = 'pos-carts'
-
-function generateId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
 
 // ลูกค้า default ของบิลใหม่ = "หน้าร้าน" (code WALKIN) — ดู reference_preplan... / plan B4
 // WALKIN ต้องมีอยู่จริงใน tbm_customer ก่อน checkout จริง (user รัน SQL เอง — ไม่ใช่ scope ของ UI shard นี้)

@@ -139,7 +139,7 @@
             :paidAmount="paidAmount"
             :grandTotalRounded="grandTotalRounded"
             class="mb-3"
-            @record-payment="showPaymentModal = true"
+            @record-payment="openPaymentForm"
             @delete-payment="confirmDeletePayment"
           />
 
@@ -261,6 +261,8 @@
         :invoiceData="invoiceData"
         :paidAmount="paidAmount"
         :grandTotalRounded="grandTotalRounded"
+        :saving="savingPayment"
+        :keepForm="savingPayment || paymentOutcomeUnknown"
         @close-modal="showPaymentModal = false"
         @save-payment="handleSavePayment"
       />
@@ -338,6 +340,7 @@ import { buildProductTypeLabelMap } from '@/services/helper/sale-summary/sale-su
 import dayjs from 'dayjs'
 import { computeInvoiceTotalExSpecial } from '@/services/helper/print/so-draft-bill.js'
 import { formatDocCurrency } from '@/services/utils/decimal.js'
+import usePaymentSubmit from '@/composables/usePaymentSubmit.js'
 import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
 import { ensureLineKey } from '@/services/utils/line-key.js'
 import { isMaterialInvoice } from '@/constants/invoice-types.js'
@@ -347,6 +350,8 @@ import { classifyMaterial, getDocMaterialMode } from '@/services/helper/sale-mat
 
 export default {
   name: 'InvoiceDetailView',
+
+  mixins: [usePaymentSubmit],
 
   components: {
     InvoiceVersionModal,
@@ -2015,42 +2020,21 @@ export default {
         }
       }
     },
-    async handleSavePayment(paymentData) {
-      // Create FormData for file upload
-      const formData = new FormData()
-      formData.append('InvoiceNumber', paymentData.invoiceNumber)
-      formData.append('PaymentDate', paymentData.paymentDate.toISOString())
-      formData.append('Amount', paymentData.amount)
-      formData.append('Payment', paymentData.payment) // Payment method ID (int)
-      formData.append('PaymentName', paymentData.paymentName) // Payment method name (string)
+    // ==================== Payment (usePaymentSubmit) ====================
+    async reloadPaymentInvoice(invoiceNumber) {
+      await this.loadInvoiceData(invoiceNumber)
+      return true
+    },
 
-      if (paymentData.bankCode) {
-        formData.append('BankCode', paymentData.bankCode)
-      }
+    setPaymentFormVisible(visible) {
+      this.showPaymentModal = visible
+    },
 
-      if (paymentData.bankBranch) {
-        formData.append('BankBranch', paymentData.bankBranch)
-      }
-
-      if (paymentData.referenceNumber) {
-        formData.append('ReferenceNumber', paymentData.referenceNumber)
-      }
-
-      if (paymentData.remark) {
-        formData.append('Remark', paymentData.remark)
-      }
-
-      if (paymentData.receiptImage) {
-        formData.append('ReceiptImage', paymentData.receiptImage)
-      }
-
-      // Call API to save payment record — response = { paymentRunning, message } เมื่อสำเร็จ, ถ้า error axios-helper reject promise ให้แล้ว (ไม่ไหลมาถึงบรรทัดนี้)
-      const response = await this.invoiceStore.createPayment(formData)
-
-      if (response) {
-        await this.loadInvoiceData(paymentData.invoiceNumber)
-        success(this.$t('view.sale.invoiceDetail.success.recordPayment'))
-        this.showPaymentModal = false
+    paymentMessages() {
+      return {
+        recorded: this.$t('view.sale.invoiceDetail.success.recordPayment'),
+        previousRecorded: this.$t('view.sale.invoiceDetail.success.previousPaymentRecorded'),
+        outcomeUnknown: this.$t('view.sale.invoiceDetail.validation.paymentOutcomeUnknown')
       }
     },
 

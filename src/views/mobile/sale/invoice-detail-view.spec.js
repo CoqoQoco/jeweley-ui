@@ -60,7 +60,7 @@ vi.mock('@/services/helper/invoice/build-invoice-pdf-data.js', () => ({
   toInvoicePdfData: vi.fn()
 }))
 
-import { success } from '@/services/alert/sweetAlerts.js'
+import { success, warning } from '@/services/alert/sweetAlerts.js'
 
 function baseInvoiceData(overrides = {}) {
   return {
@@ -95,6 +95,21 @@ function createWrapper({ invoiceData = baseInvoiceData(), invoiceItems = [] } = 
       }
     }
   })
+}
+
+const PAYLOAD = {
+  invoiceNumber: 'INV-0001',
+  paymentDate: new Date('2026-09-09T00:00:00.000Z'),
+  amount: 5000,
+  payment: 1,
+  paymentName: 'เงินสด',
+  allowOverpay: false
+}
+
+function httpError(status) {
+  const err = new Error('http')
+  if (status) err.response = { status }
+  return err
 }
 
 describe('MobileInvoiceDetailView — Payment', () => {
@@ -193,31 +208,152 @@ describe('MobileInvoiceDetailView — Payment', () => {
       expect(wrapper.vm.showPaymentSheet).toBe(false)
     })
 
-    it('d) backend ตอบ falsy (axios-helper ดัก error แล้ว) → ไม่ success/reload แต่ยังปิด sheet', async () => {
+    it('d) backend ตอบ falsy = ไม่รู้ผล → ไม่ success, คง sheet และ key ไว้', async () => {
       mockCreatePayment.mockResolvedValue(null)
       const wrapper = createWrapper()
       await flushPromises()
       wrapper.vm.showPaymentSheet = true
 
-      mockLoadInvoiceContext.mockClear()
-
-      await wrapper.vm.handleSavePayment({
-        invoiceNumber: 'INV-0001',
-        paymentDate: new Date(),
-        amount: 5000,
-        payment: 1,
-        paymentName: 'เงินสด',
-        bankCode: null,
-        bankBranch: null,
-        referenceNumber: null,
-        remark: null,
-        receiptImage: null
-      })
-      await flushPromises()
+      await wrapper.vm.handleSavePayment(PAYLOAD)
 
       expect(success).not.toHaveBeenCalled()
-      expect(mockLoadInvoiceContext).not.toHaveBeenCalled()
+      expect(wrapper.vm.showPaymentSheet).toBe(true)
+      expect(wrapper.vm.paymentOutcomeUnknown).toBe(true)
+      expect(wrapper.vm.paymentKey).toBeTruthy()
+      expect(warning.mock.calls).toEqual([['view.mobile.sale.invoicePaymentSheetOutcomeUnknownMsg']])
+    })
+  })
+
+  describe('วงจร IdempotencyKey', () => {
+    const keyAt = (i) => mockCreatePayment.mock.calls[i][0].get('IdempotencyKey')
+
+    async function open() {
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.showPaymentSheet = true
+      return wrapper
+    }
+
+    it.each([undefined, 500, 504])('ไม่รู้ผล (status %s) → ลองใหม่ใช้ key เดิม', async (status) => {
+      mockCreatePayment.mockRejectedValueOnce(httpError(status)).mockResolvedValueOnce({ paymentRunning: 1 })
+      const wrapper = await open()
+
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+      expect(wrapper.vm.showPaymentSheet).toBe(true)
+      expect(wrapper.vm.paymentOutcomeUnknown).toBe(true)
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+
+      expect(keyAt(0)).toBeTruthy()
+      expect(keyAt(1)).toBe(keyAt(0))
+      expect(mockCreatePayment.mock.calls[1][0].get('AllowOverpay')).toBe('false')
+      expect(wrapper.vm.paymentKey).toBe(null)
       expect(wrapper.vm.showPaymentSheet).toBe(false)
+    })
+
+    it('4xx → คง sheet, โหลดใบใหม่, ครั้งถัดไปใช้ key ใหม่', async () => {
+      mockCreatePayment.mockRejectedValue(httpError(400))
+      const wrapper = await open()
+      mockLoadInvoiceContext.mockClear()
+
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+
+      expect(wrapper.vm.showPaymentSheet).toBe(true)
+      expect(wrapper.vm.paymentOutcomeUnknown).toBe(false)
+      expect(mockLoadInvoiceContext).toHaveBeenCalledTimes(2)
+      expect(keyAt(1)).not.toBe(keyAt(0))
+    })
+
+    it('โหลดใบใหม่ล้มเอง → key และข้อมูลใบเดิมยังอยู่', async () => {
+      mockCreatePayment.mockRejectedValue(httpError())
+      const wrapper = await open()
+      mockLoadInvoiceContext.mockRejectedValue(new Error('offline'))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+
+      expect(wrapper.vm.paymentKey).toBeTruthy()
+      expect(wrapper.vm.invoiceData).toBeTruthy()
+      expect(wrapper.vm.isLoading).toBe(false)
+      expect(wrapper.vm.savingPayment).toBe(false)
+    })
+
+    it('กดซ้ำระหว่างรอ → ยิงครั้งเดียว', async () => {
+      let resolve
+      mockCreatePayment.mockReturnValue(new Promise((r) => (resolve = r)))
+      const wrapper = await open()
+
+      const first = wrapper.vm.handleSavePayment(PAYLOAD)
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+      expect(mockCreatePayment).toHaveBeenCalledTimes(1)
+
+      resolve({ paymentRunning: 1 })
+      await first
+      expect(wrapper.vm.savingPayment).toBe(false)
+    })
+  })
+
+  describe('server บันทึกแล้วแต่ response หาย', () => {
+    const serveRecorded = () =>
+      mockLoadInvoiceContext.mockImplementation(async () => ({
+        invoiceData: baseInvoiceData({
+          payments: [{ amount: 10000, idempotencyKey: mockCreatePayment.mock.calls[0][0].get('IdempotencyKey') }]
+        }),
+        invoiceItems: []
+      }))
+
+    it('โหลดใบใหม่พบ key → ปิด sheet แจ้งสำเร็จครั้งเดียว', async () => {
+      mockCreatePayment.mockRejectedValue(httpError())
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.showPaymentSheet = true
+      serveRecorded()
+
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+
+      expect(wrapper.vm.showPaymentSheet).toBe(false)
+      expect(wrapper.vm.paymentKey).toBe(null)
+      expect(success.mock.calls).toEqual([['view.mobile.sale.invoicePaymentSuccessMsg']])
+    })
+
+    it('ไม่รู้ผล แล้วได้ 4xx และพบ key หลังโหลดใหม่ → ข้อความรายการก่อนหน้า', async () => {
+      mockCreatePayment.mockRejectedValueOnce(httpError()).mockRejectedValueOnce(httpError(400))
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.showPaymentSheet = true
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+
+      const key = mockCreatePayment.mock.calls[0][0].get('IdempotencyKey')
+      mockLoadInvoiceContext
+        .mockResolvedValueOnce({ invoiceData: baseInvoiceData(), invoiceItems: [] })
+        .mockResolvedValueOnce({
+          invoiceData: baseInvoiceData({ payments: [{ amount: 5000, idempotencyKey: key }] }),
+          invoiceItems: []
+        })
+
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+
+      expect(wrapper.vm.showPaymentSheet).toBe(false)
+      expect(warning.mock.calls.at(-1)).toEqual(['view.mobile.sale.invoicePaymentSheetPreviousRecordedMsg'])
+      expect(success).not.toHaveBeenCalled()
+    })
+  
+    it.each(['submit', 'open'])('บันทึกเสร็จหลังโหลดครั้งแรก → ตรวจพบตอน %s แจ้งว่าเป็นรายการก่อนหน้า', async (action) => {
+      mockCreatePayment.mockRejectedValue(httpError())
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.showPaymentSheet = true
+      await wrapper.vm.handleSavePayment(PAYLOAD)
+      wrapper.vm.showPaymentSheet = false
+      serveRecorded()
+
+      if (action === 'submit') await wrapper.vm.handleSavePayment(PAYLOAD)
+      else await wrapper.vm.openPaymentForm()
+
+      expect(mockCreatePayment).toHaveBeenCalledTimes(1)
+      expect(wrapper.vm.showPaymentSheet).toBe(false)
+      expect(warning.mock.calls.at(-1)).toEqual(['view.mobile.sale.invoicePaymentSheetPreviousRecordedMsg'])
+      expect(success).not.toHaveBeenCalled()
     })
   })
 
