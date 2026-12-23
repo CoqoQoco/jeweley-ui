@@ -284,8 +284,10 @@
         <InvoiceCreationForm
           :soData="soData"
           :stockItems="stockItems"
+          :reloadSo="reloadSaleOrderSilently"
+          :soStale="isSoStale"
           @invoice-created="onInvoiceCreated"
-          @cancel="showInvoiceForm = false"
+          @cancel="onInvoiceCancel"
         />
       </div>
 
@@ -430,6 +432,7 @@ export default {
       editCurrencyRate: null,
       // Invoice form
       showInvoiceForm: false,
+      isSoStale: false,
       // Edit mode
       isEditing: false,
       editItems: [],
@@ -584,9 +587,40 @@ export default {
         if (response) {
           this.soData = response
           this.parseItems(response)
+          this.isSoStale = false
         }
       } finally {
         this.isLoading = false
+      }
+    },
+
+    onInvoiceCancel() {
+      this.showInvoiceForm = false
+      // ข้อมูลบนจอเก่า — โหลดใหม่ทั้งหน้า ถ้าล้มจะเหลือหน้า error พร้อมปุ่มลองอีกครั้ง
+      if (this.isSoStale) {
+        // axios-helper แสดง error แล้ว
+        this.loadSaleOrder().catch(() => {})
+      }
+    },
+
+    // ห้ามแตะ isLoading / ล้าง soData — ฟอร์มออกใบจะ unmount และค่าที่กรอกหาย
+    async reloadSaleOrderSilently() {
+      this.isSoStale = true
+      try {
+        const response = await this.saleOrderStore.fetchGet({
+          formValue: { soNumber: this.soNumber }
+        })
+        if (!response) return false
+
+        this.soData = response
+        this.stockItems = []
+        this.copyItems = []
+        this.parseItems(response)
+        this.isSoStale = false
+        return true
+      } catch (err) {
+        // axios-helper แสดง error แล้ว — คง isSoStale ให้ฟอร์มล็อกและให้กดโหลดใหม่
+        return false
       }
     },
 
@@ -620,19 +654,48 @@ export default {
         this.copyItems = parsedData.filter((item) => item.stockNumber == null)
       }
 
-      const stockConfirm = response.stockConfirm || []
-      if (stockConfirm.length > 0) {
-        this.stockItems.forEach((item) => {
-          const confirmed = stockConfirm.find((c) => c.stockNumber === item.stockNumber)
-          if (confirmed) {
-            item.isConfirm = confirmed.isConfirm
-            item.isInvoice = confirmed.isInvoice
-            item.invoice = confirmed.invoice
-            item.isRemainProduct = confirmed.isRemainProduct
-            item.message = confirmed.message
-          }
-        })
+      this.applyStockConfirm(response.stockConfirm || [])
+    },
+
+    // จับคู่แบบใช้แล้วตัดออก: lineKey ก่อนทุกบรรทัด แล้วค่อย fallback เลขสินค้า
+    // fallback: แถวไม่มี lineKey ก่อน แล้วแถวยืนยันแล้วที่ lineKey ไม่เป็นของบรรทัดใดใน SO
+    // (เช่น ลบบรรทัดแล้วสแกนเลขเดิมกลับ) — ไม่แย่งแถวของบรรทัดอื่น
+    applyStockConfirm(stockConfirm) {
+      const pool = [...stockConfirm]
+      const matches = new Map()
+      const take = (item, predicate) => {
+        if (matches.has(item)) return
+        const index = pool.findIndex(predicate)
+        if (index > -1) matches.set(item, pool.splice(index, 1)[0])
       }
+
+      this.stockItems.forEach((item) => {
+        if (item.lineKey) take(item, (c) => c.lineKey === item.lineKey)
+      })
+      this.stockItems.forEach((item) => {
+        take(item, (c) => c.stockNumber === item.stockNumber && !c.lineKey)
+      })
+      const ownedKeys = new Set([...this.stockItems, ...this.copyItems].map((item) => item.lineKey))
+      this.stockItems.forEach((item) => {
+        take(
+          item,
+          (c) => c.stockNumber === item.stockNumber && c.isConfirm && !ownedKeys.has(c.lineKey)
+        )
+      })
+
+      // id ของแถวยืนยันเก็บแยกจาก item.id ที่มาจาก JSON
+      this.stockItems.forEach((item) => {
+        const row = matches.get(item)
+        item.saleOrderProductId = row?.isConfirm && row.id ? row.id : null
+      })
+
+      matches.forEach((confirmed, item) => {
+        item.isConfirm = confirmed.isConfirm
+        item.isInvoice = confirmed.isInvoice
+        item.invoice = confirmed.invoice
+        item.isRemainProduct = confirmed.isRemainProduct
+        item.message = confirmed.message
+      })
     },
 
     // ==================== Edit Mode ====================

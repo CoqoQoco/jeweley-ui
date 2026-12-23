@@ -582,6 +582,10 @@ export const sale = {
   invoiceConfirmTitle: 'Create Invoice',
   invoiceConfirmMsg: 'Confirm create Invoice with {count} items?',
   invoiceErrConfirmStock: 'Unable to confirm stock',
+  invoiceErrCreate: 'Unable to create invoice',
+  invoiceReloadFailed: 'Could not load the latest sale order. Press "Reload sale order", then check the items before creating the invoice',
+  invoiceNoAvailableItems: 'No items are available to invoice. Press "Cancel" to see the latest status',
+  invoiceReloadBtn: 'Reload sale order',
   invoiceSuccessMsg: 'Invoice No.: {number}',
   invoiceSuccessTitle: 'Invoice created successfully',
 
@@ -656,6 +660,9 @@ export const sale = {
   invoiceConfirmDeletePaymentBtn: 'Delete',
   invoiceDeletePaymentSuccessMsg: 'Payment deleted successfully',
   invoicePaymentSuccessMsg: 'Payment recorded successfully',
+  invoicePaymentSheetPreviousRecordedMsg: 'The payment you saved earlier has already been recorded. Nothing new was saved this time. Please check the payment history before making another entry.',
+  invoicePaymentSheetOutcomeUnknownMsg:
+    'We do not know yet whether the payment was saved. Please stay on this page. You can press Save again; it will not be recorded twice.',
 
   // payment-record-sheet
   invoicePaymentSheetTitle: 'Record Payment',
@@ -673,6 +680,7 @@ export const sale = {
   invoicePaymentSheetReferencePlaceholder: 'Enter reference number (optional)',
   invoicePaymentSheetRemarkLabel: 'Remark',
   invoicePaymentSheetRemarkPlaceholder: 'Enter remark (optional)',
+  invoicePaymentSheetOverpayRemarkPlaceholder: 'Enter the reason for receiving more than the balance',
   invoicePaymentSheetImageLabel: 'Receipt Image',
   invoicePaymentSheetCaptureBtn: 'Take Receipt Photo',
   invoicePaymentSheetRemoveImageBtn: 'Remove Image',
@@ -687,6 +695,8 @@ export const sale = {
   invoicePaymentSheetWarnMethodRequired: 'Please select a payment method',
   invoicePaymentSheetWarnBankRequired: 'Please select a bank',
   invoicePaymentSheetWarnBranchRequired: 'Please enter a bank branch',
+  invoicePaymentSheetWarnOverpayRemarkRequired: 'Amount exceeds the outstanding balance. Please enter a remark.',
+  invoicePaymentSheetWarnOverpayLimit: 'Total received would exceed 110% of the invoice amount. Maximum for this payment is {max}\u00a0{unit}.',
   invoicePaymentSheetConfirmOverpayTitle: 'Confirm Amount Exceeds Outstanding',
   invoicePaymentSheetConfirmOverpayMsg: 'The amount entered {amount} {unit} exceeds the outstanding balance {outstanding} {unit}. Continue?',
 

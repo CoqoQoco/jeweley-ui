@@ -15,6 +15,7 @@
             </div>
             <p class="download-desc">{{ $t(item.descKey) }}</p>
             <p class="download-meta">{{ item.sizeLabel }} &middot; {{ item.os }}</p>
+            <p v-if="item.sha256" class="download-meta download-meta--hash">SHA-256: {{ item.sha256 }}</p>
             <div class="download-actions">
               <ButtonGeneric
                 variant="main"
@@ -49,9 +50,10 @@
       </SectionCardGeneric>
     </div>
 
+    <!-- ต้อง mount ค้างไว้แล้วสลับ isShow: vue-neat-modal ไม่แสดงถ้าถูกสร้างมาพร้อมค่า true (ห้ามใช้ v-if / async) -->
     <printBridgeManualView
-      v-if="activeManualId === 'print-bridge'"
-      :isShow="isShowManual"
+      :isShow="isShowManual && activeManualId === 'print-bridge'"
+      :sha256="printBridgeSha256"
       @closeModal="closeManual"
     />
   </div>
@@ -63,12 +65,10 @@ import { defineAsyncComponent } from 'vue'
 import SectionCardGeneric from '@/components/generic/SectionCardGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import bridgeTestPanel from './components/bridge-test-panel.vue'
+import printBridgeManualView from './modal/print-bridge-manual-view.vue'
 import { DOWNLOAD_ITEMS } from '@/config/downloads-config.js'
 
 const pageTitle = defineAsyncComponent(() => import('@/components/custom/page-title.vue'))
-const printBridgeManualView = defineAsyncComponent(
-  () => import('./modal/print-bridge-manual-view.vue')
-)
 
 export default {
   name: 'DownloadsIndexView',
@@ -87,6 +87,12 @@ export default {
       isShowManual: false,
       activeManualId: null,
       activeTestId: null
+    }
+  },
+
+  computed: {
+    printBridgeSha256() {
+      return this.downloadItems.find((item) => item.id === 'print-bridge')?.sha256
     }
   },
 
@@ -191,6 +197,16 @@ export default {
   color: var(--base-font-color);
   opacity: 0.55;
   margin-bottom: var(--sp-md);
+  overflow-wrap: anywhere;
+
+  &:has(+ .download-meta) {
+    margin-bottom: var(--sp-xs);
+  }
+}
+
+.download-meta--hash {
+  font-size: var(--fs-base);
+  opacity: 1;
 }
 
 .download-actions {

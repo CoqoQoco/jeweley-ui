@@ -189,6 +189,12 @@ const configureInterceptors = (instance) => {
           }
           break
 
+        case 429:
+          if (!skipError) {
+            swAlert.error(msg || 'ทำรายการถี่เกินไป กรุณารอสักครู่แล้วลองใหม่', null, () => {}, stacktrace)
+          }
+          break
+
         case 402:
         case 404:
         case 500:

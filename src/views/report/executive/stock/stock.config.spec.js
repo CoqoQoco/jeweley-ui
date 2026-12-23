@@ -13,6 +13,7 @@ import { buildKpiCards } from '@/components/insight/page/blocks/kpi-block-helper
 import { collectBlockIds, findDuplicates, flattenBlocks, computeSourceKeys } from '@/components/insight/page/insight-page-helpers.js'
 import { validateTabConfig, findTabForReportRef, blocksForTab, hasTabs, isSourceTabGated } from '@/components/insight/page/insight-tabs-helpers.js'
 import { stockConfig } from './stock.config.js'
+import { hasMessageOrGroup } from '../i18n-test-helpers.js'
 
 const REPORT_REFS = ['stkCost', 'stkAge', 'stkTrend']
 
@@ -60,8 +61,8 @@ describe('stock config structure', () => {
     const keys = collectI18nKeys(stockConfig)
     expect(keys.size).toBeGreaterThan(20)
     keys.forEach((key) => {
-      expect(th.global.te(key, 'th'), `th ${key}`).toBe(true)
-      expect(en.global.te(key, 'en'), `en ${key}`).toBe(true)
+      expect(hasMessageOrGroup(th, key, 'th'), `th ${key}`).toBe(true)
+      expect(hasMessageOrGroup(en, key, 'en'), `en ${key}`).toBe(true)
     })
   })
 

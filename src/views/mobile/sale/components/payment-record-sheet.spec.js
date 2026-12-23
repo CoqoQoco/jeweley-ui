@@ -279,4 +279,118 @@ describe('PaymentRecordSheet', () => {
       expect(thResult.startsWith('view.')).toBe(false)
     })
   })
+
+  describe('กติกาการรับเกินยอดคงค้าง (ยอดใบจาก DB)', () => {
+    const save = async (props, amount, remark = '') => {
+      const wrapper = createWrapper(props)
+      await flushPromises()
+      wrapper.vm.$.proxy.paymentData.amount = amount
+      wrapper.vm.$.proxy.paymentData.remark = remark
+      wrapper.vm.onPaymentMethodChange(1)
+      wrapper.vm.onSave()
+      return wrapper
+    }
+    const enforced = { grandTotal: 10000, receivedAmount: 200, outstandingAmount: 9800 }
+
+    it('รับเกินไม่มีหมายเหตุ → error ใต้ช่อง ไม่มี popup ไม่ emit · กรอกแล้ว error หาย', async () => {
+      const wrapper = await save(enforced, '9800.01')
+
+      expect(wrapper.vm.remarkRequired).toBe(true)
+      expect(wrapper.vm.remarkError).toBe('view.mobile.sale.invoicePaymentSheetWarnOverpayRemarkRequired')
+      expect(warning).not.toHaveBeenCalled()
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+
+      wrapper.vm.$.proxy.paymentData.remark = 'ปัดขึ้น'
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.remarkError).toBe('')
+    })
+
+    it('เกิน 110% → warning ไม่ emit', async () => {
+      const wrapper = await save(enforced, '10800.01', 'ปัดขึ้น')
+
+      expect(warning.mock.calls[0][0]).toContain('invoicePaymentSheetWarnOverpayLimit')
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+    })
+
+    it('110% พอดี + หมายเหตุ → emit allowOverpay true', async () => {
+      const wrapper = await save(enforced, '10800', 'ปัดขึ้น')
+
+      expect(confirmSubmit).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({ amount: 10800, allowOverpay: true })
+    })
+
+    it('งวดสุดท้ายพอดียอดที่มีสตางค์ (เศษทศนิยมลอย) ไม่ถือว่าเกิน', async () => {
+      // 1000.3 - (1000 + 0.1) = 0.19999999999993
+      const wrapper = await save(
+        { grandTotal: 1000.3, receivedAmount: 1000.1, outstandingAmount: 1000.3 - 1000.1 },
+        '0.20'
+      )
+
+      expect(warning).not.toHaveBeenCalled()
+      expect(confirmSubmit).not.toHaveBeenCalled()
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({ amount: 0.2, allowOverpay: false })
+    })
+
+    it('grandTotal null + ยอดค้างมีเศษลอย → พอดียอดไม่ถามยืนยัน และรับเกินไม่บังคับหมายเหตุ', async () => {
+      const exact = await save({ outstandingAmount: 1000.3 - 1000.1 }, '0.20')
+      expect(confirmSubmit).not.toHaveBeenCalled()
+      expect(exact.emitted('save-payment')).toBeTruthy()
+
+      const over = await save({ outstandingAmount: 100 }, '500')
+      expect(warning).not.toHaveBeenCalled()
+      expect(confirmSubmit).toHaveBeenCalledTimes(1)
+      expect(over.emitted('save-payment')[0][0].allowOverpay).toBe(false)
+    })
+  })
+
+  describe('keepForm / saving', () => {
+    it('keepForm=true เปิดใหม่ไม่ล้างจำนวนเงินและวันที่', async () => {
+      const wrapper = createWrapper()
+      await flushPromises()
+      const date = new Date('2026-01-02T00:00:00')
+      wrapper.vm.$.proxy.paymentData.amount = '123'
+      wrapper.vm.$.proxy.paymentData.paymentDate = date
+
+      await wrapper.setProps({ visible: false, keepForm: true })
+      await wrapper.setProps({ visible: true })
+
+      expect(wrapper.vm.paymentData.amount).toBe('123')
+      expect(wrapper.vm.paymentData.paymentDate).toEqual(date)
+    })
+
+    it('saving=true → ไม่ emit ซ้ำ', async () => {
+      const wrapper = createWrapper({ saving: true })
+      await flushPromises()
+      wrapper.vm.$.proxy.paymentData.amount = '100'
+      wrapper.vm.onPaymentMethodChange(1)
+      wrapper.vm.onSave()
+
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+    })
+  })
+
+  describe('contract ของการส่งซ้ำด้วย key เดิม', () => {
+    it('ปัด Amount 2 ตำแหน่ง และกดส่งซ้ำได้ InvoiceNumber/Amount/Payment/PaymentDate ค่าเดิมเป๊ะ', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 0, 2, 23, 59, 59, 900))
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.$.proxy.paymentData.amount = '100.005'
+      wrapper.vm.onPaymentMethodChange(1)
+
+      wrapper.vm.onSave()
+      vi.setSystemTime(new Date(2026, 0, 3, 10, 0, 0))
+      await wrapper.setProps({ visible: false, keepForm: true })
+      await wrapper.setProps({ visible: true })
+      wrapper.vm.onSave()
+      vi.useRealTimers()
+
+      const [[first], [second]] = wrapper.emitted('save-payment')
+      expect(first.amount).toBe(100.01)
+      expect(second.amount).toBe(first.amount)
+      expect(second.invoiceNumber).toBe(first.invoiceNumber)
+      expect(second.payment).toBe(first.payment)
+      expect(second.paymentDate.getTime()).toBe(first.paymentDate.getTime())
+    })
+  })
 })

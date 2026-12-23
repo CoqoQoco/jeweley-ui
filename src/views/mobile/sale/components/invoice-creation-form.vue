@@ -40,17 +40,21 @@
           <span>{{ $t('view.mobile.sale.invoiceSelectAll', { count: availableItems.length }) }}</span>
         </label>
 
+        <div v-if="availableItems.length === 0" class="summary-row">
+          <span class="summary-label">{{ $t('view.mobile.sale.invoiceNoAvailableItems') }}</span>
+        </div>
+
         <!-- Item Cards with Checkbox -->
         <div
-          v-for="item in availableItems"
-          :key="item.stockNumber"
+          v-for="(item, index) in availableItems"
+          :key="item.lineKey || `${item.stockNumber}-${index}`"
           class="selectable-item"
-          :class="{ selected: selectedItems.includes(item.stockNumber) }"
+          :class="{ selected: selectedItems.includes(selectionKey(item)) }"
           @click="toggleItem(item)"
         >
           <input
             type="checkbox"
-            :checked="selectedItems.includes(item.stockNumber)"
+            :checked="selectedItems.includes(selectionKey(item))"
             @click.stop
             @change="toggleItem(item)"
           />
@@ -235,15 +239,27 @@
 
     <!-- Action Buttons -->
     <div class="action-buttons mobile-mt-3">
+      <template v-if="soStale && !isSubmitting">
+        <div class="summary-row bold" role="alert">
+          <span class="summary-label">
+            <i class="bi bi-exclamation-triangle"></i>
+            {{ $t('view.mobile.sale.invoiceReloadFailed') }}
+          </span>
+        </div>
+        <button class="mobile-btn mobile-btn-outline" data-test="reload-so" @click="handleReloadSo">
+          <i class="bi bi-arrow-clockwise"></i>
+          {{ $t('view.mobile.sale.invoiceReloadBtn') }}
+        </button>
+      </template>
       <button
         class="mobile-btn mobile-btn-success"
         @click="handleCreateInvoice"
-        :disabled="selectedItems.length === 0"
+        :disabled="selectedItems.length === 0 || isSubmitting || soStale"
       >
         <i class="bi bi-file-earmark-check"></i>
         {{ $t('view.mobile.sale.invoiceCreateBtn', { count: selectedItems.length }) }}
       </button>
-      <button class="mobile-btn mobile-btn-outline" @click="$emit('cancel')">
+      <button class="mobile-btn mobile-btn-outline" :disabled="isSubmitting" @click="$emit('cancel')">
         <i class="bi bi-x-circle"></i>
         {{ $t('common.btn.cancel') }}
       </button>
@@ -271,6 +287,8 @@ const VALUE_BY_KEY = {
   credit: 'credit_term'
 }
 
+const RELOAD_FAILED = Symbol('reload-failed')
+
 export default {
   name: 'InvoiceCreationForm',
 
@@ -286,6 +304,15 @@ export default {
     stockItems: {
       type: Array,
       default: () => []
+    },
+    // โหลด SO ใหม่แบบไม่ unmount ฟอร์ม คืน true เมื่อสำเร็จ — ไม่สำเร็จ parent ตั้ง soStale
+    reloadSo: {
+      type: Function,
+      default: () => Promise.resolve(false)
+    },
+    soStale: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -310,7 +337,8 @@ export default {
       depositApplyTouched: false,
       paymentMethod: 'cash',
       paymentDays: 0,
-      dkInvoiceNumber: null
+      dkInvoiceNumber: null,
+      isSubmitting: false
     }
   },
 
@@ -346,7 +374,7 @@ export default {
     },
 
     selectedStockItemsForTotals() {
-      return this.stockItems.filter(item => this.selectedItems.includes(item.stockNumber))
+      return this.availableItems.filter(item => this.selectedItems.includes(this.selectionKey(item)))
     },
 
     // THB && VAT = 0 → server จะตั้งใบนี้เป็น vatIncluded (ราคารวม VAT แล้ว) — preview ต้องใช้กติกาเดียวกัน
@@ -407,6 +435,12 @@ export default {
   },
 
   watch: {
+    availableItems(items) {
+      this.selectedItems = this.selectedItems.filter(key =>
+        items.some(item => this.selectionKey(item) === key)
+      )
+    },
+
     maxDepositApply(newMax) {
       if (!this.hasDepositBalance) return
       if (!this.depositApplyTouched || this.depositApplyAmount > newMax) {
@@ -417,12 +451,12 @@ export default {
 
   async mounted() {
     // Auto-select all available items
-    this.selectedItems = this.availableItems.map(item => item.stockNumber)
+    this.selectedItems = this.availableItems.map(this.selectionKey)
     // Pre-fill special fields from SO data
     this.specialDiscount = Number(this.soData?.specialDiscount) || 0
     this.specialAddition = Number(this.soData?.specialAddition) || 0
     this.freightAndInsurance = Number(this.soData?.freight) || 0
-    this.vatPercent = Number(this.soData?.vatPercent) || 0
+    this.vatPercent = Number(this.soData?.vat) || 0
     await this.loadDepositBalance()
   },
 
@@ -437,6 +471,22 @@ export default {
       const res = await this.depositStore.fetchList({ soNumber })
       this.soDepositBalance = res?.balance || 0
       this.depositApplyAmount = this.soDepositBalance > 0 ? this.maxDepositApply : 0
+    },
+
+    // ยอดที่ผู้ใช้พิมพ์คงไว้ — watcher maxDepositApply ลดให้เมื่อเกินยอดใหม่
+    async refreshDepositBalance() {
+      const soNumber = this.soData?.soNumber
+      if (!soNumber) return
+
+      const res = await this.depositStore.fetchList({ soNumber })
+      // store คืนยอด 0 ทั้งหมดเมื่อโหลดล้ม — คงยอดเดิมไว้
+      if (!res || (!res.balance && !res.totalReceived && this.soDepositBalance > 0)) return
+      this.soDepositBalance = res.balance || 0
+    },
+
+    // บรรทัดที่ไม่มี lineKey แยกกันไม่ได้ในฐานข้อมูล จึงเลือกตามเลขสินค้าเหมือนเดิม
+    selectionKey(item) {
+      return item.lineKey || item.stockNumber
     },
 
     onDepositApplyInput(val) {
@@ -464,20 +514,23 @@ export default {
       if (this.isAllSelected) {
         this.selectedItems = []
       } else {
-        this.selectedItems = this.availableItems.map(item => item.stockNumber)
+        this.selectedItems = this.availableItems.map(this.selectionKey)
       }
     },
 
     toggleItem(item) {
-      const index = this.selectedItems.indexOf(item.stockNumber)
+      const key = this.selectionKey(item)
+      const index = this.selectedItems.indexOf(key)
       if (index > -1) {
         this.selectedItems.splice(index, 1)
       } else {
-        this.selectedItems.push(item.stockNumber)
+        this.selectedItems.push(key)
       }
     },
 
     handleCreateInvoice() {
+      if (this.isSubmitting || this.soStale) return
+
       if (this.selectedItems.length === 0) {
         warning(this.$t('view.mobile.sale.invoiceWarnSelectItems'))
         return
@@ -492,10 +545,55 @@ export default {
       )
     },
 
+    async handleReloadSo() {
+      this.isSubmitting = true
+      try {
+        await this.reloadSoAndDeposit()
+      } finally {
+        this.isSubmitting = false
+      }
+    },
+
+    async reloadSoAndDeposit() {
+      await this.reloadSo()
+      await this.refreshDepositBalance()
+    },
+
     async createInvoice() {
-      const selectedStockItems = this.stockItems.filter(item =>
-        this.selectedItems.includes(item.stockNumber)
-      )
+      if (this.isSubmitting || this.soStale) return
+
+      const selectedStockItems = this.selectedStockItemsForTotals
+      if (selectedStockItems.length === 0) return
+
+      this.isSubmitting = true
+      try {
+        let invoiceResult = null
+        try {
+          invoiceResult = await this.confirmAndCreate(selectedStockItems)
+        } catch (err) {
+          // error จาก API ถูกแสดงโดย axios-helper แล้ว
+          if (!err?.handledByAxios) error(this.$t('view.mobile.sale.invoiceErrCreate'))
+        }
+
+        // โหลด SO หลังยืนยันล้ม — ฟอร์มล็อกอยู่ ให้ผู้ใช้กดโหลดใหม่เอง
+        if (invoiceResult === RELOAD_FAILED) return
+
+        if (!invoiceResult) {
+          // ยืนยันสินค้าอาจสำเร็จไปแล้ว — ต้องได้สถานะล่าสุดก่อนให้กดซ้ำ
+          await this.reloadSoAndDeposit()
+          return
+        }
+
+        const invoiceNumber = invoiceResult.invoiceNumber || invoiceResult
+        success(this.$t('view.mobile.sale.invoiceSuccessMsg', { number: invoiceNumber }), this.$t('view.mobile.sale.invoiceSuccessTitle'))
+        this.$emit('invoice-created', invoiceResult)
+      } finally {
+        this.isSubmitting = false
+      }
+    },
+
+    async confirmAndCreate(items) {
+      let selectedStockItems = items
 
       // Confirm unconfirmed items first
       const unconfirmedItems = selectedStockItems.filter(item => !item.isConfirm)
@@ -504,6 +602,7 @@ export default {
           soNumber: this.soData.soNumber,
           stockItems: unconfirmedItems.map(item => ({
             id: item.id || null,
+            ...(item.lineKey ? { lineKey: item.lineKey } : {}),
             stockNumber: item.stockNumber,
             productNumber: item.productNumber || '',
             qty: Number(item.qty) || 1,
@@ -516,8 +615,25 @@ export default {
 
         if (!confirmResult) {
           error(this.$t('view.mobile.sale.invoiceErrConfirmStock'))
-          return
+          return null
         }
+
+        // saleOrderProductId ของบรรทัดที่เพิ่งยืนยันได้จาก SaleOrder/Get เท่านั้น
+        if (!(await this.reloadSo())) return RELOAD_FAILED
+        await this.$nextTick()
+
+        // รายการที่เลือกเปลี่ยนไปจากที่ผู้ใช้กดยืนยัน = ไม่ออกใบ
+        if (this.selectedStockItemsForTotals.length !== selectedStockItems.length) {
+          error(this.$t('view.mobile.sale.invoiceErrCreate'))
+          return null
+        }
+        selectedStockItems = this.selectedStockItemsForTotals
+      }
+
+      // API รับ saleOrderProductId ครบทุกบรรทัดหรือไม่ส่งเลย
+      const allHaveSaleOrderProductId = selectedStockItems.every(item => item.saleOrderProductId)
+      if (!allHaveSaleOrderProductId) {
+        console.warn('[invoice-creation-form] missing saleOrderProductId — Invoice/Create matches by stockNumber')
       }
 
       const currencyUnit = this.soData.currencyUnit || 'THB'
@@ -537,6 +653,7 @@ export default {
           stockNumber: item.stockNumber,
           stockNumberOrigin: item.stockNumberOrigin || item.stockNumber,
           id: item.id || null,
+          ...(allHaveSaleOrderProductId ? { saleOrderProductId: item.saleOrderProductId } : {}),
           priceOrigin: appraisalPrice,
           currencyUnit: currencyUnit,
           currencyRate: currencyRate,
@@ -586,11 +703,10 @@ export default {
         }
       })
 
-      if (invoiceResult) {
-        const invoiceNumber = invoiceResult.invoiceNumber || invoiceResult
-        success(this.$t('view.mobile.sale.invoiceSuccessMsg', { number: invoiceNumber }), this.$t('view.mobile.sale.invoiceSuccessTitle'))
-        this.$emit('invoice-created', invoiceResult)
+      if (!invoiceResult) {
+        error(this.$t('view.mobile.sale.invoiceErrCreate'))
       }
+      return invoiceResult
     },
 
     formatCurrency(value) {

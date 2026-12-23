@@ -15,6 +15,7 @@ import { resolveFindingParams, formatQtyList, formatQty } from '@/components/ins
 import { materialGemConfig } from './material-gem.config.js'
 import { buildMaterialGemSheets } from '../executive-insight-excel-stock-sales-material.js'
 import { buildGemGroupRows, buildGemItemRows, remapGemFindings, kpiUnitEntries, formatUnitField, formatQtyUnit, policyFieldsFor, validatePolicyForm, buildPolicySaveBody, createPolicyForm } from './material-helpers.js'
+import { hasMessageOrGroup } from '../i18n-test-helpers.js'
 
 const makeI18n = (locale, lang, exec) => createI18n({ legacy: false, locale, messages: { [locale]: { view: { productionInsight: lang, executive: exec, common: {} } } } })
 const th = makeI18n('th', productionInsightTh, executiveTh)
@@ -133,8 +134,8 @@ describe('gem config structure', () => {
     walk(materialGemConfig)
     expect(keys.size).toBeGreaterThan(25)
     keys.forEach((key) => {
-      expect(th.global.te(key, 'th'), `th ${key}`).toBe(true)
-      expect(en.global.te(key, 'en'), `en ${key}`).toBe(true)
+      expect(hasMessageOrGroup(th, key, 'th'), `th ${key}`).toBe(true)
+      expect(hasMessageOrGroup(en, key, 'en'), `en ${key}`).toBe(true)
     })
   })
 

@@ -1,0 +1,309 @@
+import { Buffer } from 'node:buffer'
+import { test, expect } from '@playwright/test'
+import { installApiMocks } from './support/api-mocks.js'
+import { seedAuth } from './support/auth.js'
+import { buildInvoiceFixture, INVOICE_PAGE_MOCKS } from './fixtures/invoice.js'
+
+// flow รับเงินใบแจ้งหนี้: พังแล้วเงินถูกบันทึกซ้ำหรือรับเกินโดยไม่มีที่มา
+// ยอดใบ 1,000 THB -> เพดานรับรวม 1,100
+
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpa9gAAAABJRU5ErkJggg==',
+  'base64'
+)
+
+const field = (body, name) => body.match(new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)\\r\\n`))?.[1]
+
+/**
+ * @param {Array<'ok'|'drop'|'slow'|'lost'>} outcomes ผลของการยิง Payment/Create ครั้งที่ 1, 2, ... (เกินรายการ = ok)
+ *   lost = server บันทึกแล้ว (Invoice/Get รอบถัดไปมีรายการพร้อม key) แต่ response หาย
+ */
+async function setup(page, outcomes = [], { mobile = false } = {}) {
+  const fx = buildInvoiceFixture({ lines: [{ stockNumber: 'E2E-P1', price: 1000 }] })
+  fx.invoice.grandTotalRounded = 1000
+  const api = await installApiMocks(page, {
+    ...INVOICE_PAGE_MOCKS,
+    'Invoice/Get': fx.invoice,
+    'SaleOrder/Get': fx.saleOrder
+  })
+
+  const posts = []
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+
+  // ใส่รายการที่ส่งครั้งที่ index ลงใบ เสมือน server บันทึกเสร็จ
+  const commit = (index) => {
+    const body = posts[index]
+    fx.invoice.payments.push({
+      running: `PAY-E2E-${index + 1}`,
+      amount: Number(field(body, 'Amount')),
+      paymentDate: field(body, 'PaymentDate'),
+      payment: 1,
+      currencyUnit: 'THB',
+      idempotencyKey: field(body, 'IdempotencyKey')
+    })
+  }
+
+  // route ที่ลงทีหลังชนะ catch-all ของ installApiMocks — ต้องจำลองเน็ตหลุดซึ่ง mock กลางทำไม่ได้
+  await page.route('**/Invoice/Payment/Create', async (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+
+    const body = request.postDataBuffer().toString('utf8')
+    posts.push(body)
+    const outcome = outcomes[posts.length - 1] || 'ok'
+    if (outcome === 'lost') commit(posts.length - 1)
+    if (outcome === 'drop' || outcome === 'lost') return route.abort('internetdisconnected')
+    if (outcome === 'slow') await gate
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: cors,
+      body: JSON.stringify({ paymentRunning: 'PAY-E2E-1', message: 'ok' })
+    })
+  })
+
+  await seedAuth(page, mobile ? { permissions: ['dashboard', 'mobile:sale'] } : {})
+  await page.goto(
+    mobile ? `/mobile/sale/invoice/${fx.invoice.invoiceNumber}` : '/invoice-detail?invoiceNumber=' + fx.invoice.invoiceNumber
+  )
+  if (mobile) return { api, posts, commit }
+
+  const form = page.locator('.payment-record-container')
+  const openForm = async () => {
+    await page.getByRole('button', { name: 'บันทึกการเก็บเงิน' }).click()
+    await expect(form).toBeVisible()
+  }
+  const fill = async ({ amount, remark = '' }) => {
+    await form.locator('.p-dropdown').click()
+    await page.locator('.p-dropdown-item').filter({ hasText: 'เงินสด' }).click()
+    await form.locator('.amount-input-group input').fill(amount)
+    await form.locator('textarea').fill(remark)
+  }
+  const save = form.locator('button.btn-main')
+  const dialog = page.locator('.swal2-popup')
+
+  await openForm()
+  return { api, posts, commit, release, form, openForm, fill, save, dialog }
+}
+
+test.describe('รับชำระใบแจ้งหนี้ (เว็บ)', () => {
+  test('กดซ้ำระหว่างรอยิงครั้งเดียว พร้อม IdempotencyKey', async ({ page }) => {
+    const t = await setup(page, ['slow'])
+    await t.fill({ amount: '500' })
+
+    await t.save.evaluate((button) => {
+      button.click()
+      button.click()
+    })
+    await expect.poll(() => t.posts.length).toBe(1)
+    await expect(t.save).toBeDisabled()
+    t.release()
+
+    await expect(t.form).toBeHidden()
+    expect(t.posts).toHaveLength(1)
+    expect(field(t.posts[0], 'IdempotencyKey')).toBeTruthy()
+    expect(field(t.posts[0], 'AllowOverpay')).toBe('false')
+    t.api.assertNoLeak()
+  })
+
+  test('เน็ตหลุด -> ปิดเปิดฟอร์มแล้วลองใหม่ ข้อมูล/สลิป/key เดิม · รายการถัดไปใช้ key ใหม่', async ({ page }) => {
+    const t = await setup(page, ['drop'])
+    await t.fill({ amount: '400', remark: 'งวดแรก' })
+    await t.form.locator('input[type="file"]').setInputFiles({ name: 'slip.png', mimeType: 'image/png', buffer: PNG })
+    await expect(t.form.locator('.preview-image')).toBeVisible()
+    const date = await t.form.locator('.p-calendar input').inputValue()
+
+    await t.save.click()
+    // popup error ของ axios-helper ถูกแทนด้วยคำเตือนไม่รู้ผลใบเดียว
+    await expect(t.dialog).toContainText('ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่')
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(t.dialog).toBeHidden()
+
+    await t.form.locator('button.btn-outline-main').click()
+    await expect(t.form).toBeHidden()
+    await page.getByRole('button', { name: 'บันทึกการเก็บเงิน' }).click()
+    await expect(t.dialog).toContainText('ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่')
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(t.dialog).toBeHidden()
+    await expect(t.form).toBeVisible()
+
+    await expect(t.form.locator('.amount-input-group input')).toHaveValue('400')
+    await expect(t.form.locator('textarea')).toHaveValue('งวดแรก')
+    await expect(t.form.locator('.p-calendar input')).toHaveValue(date)
+    await expect(t.form.locator('.preview-image')).toBeVisible()
+
+    await t.save.click()
+    await expect(t.form).toBeHidden()
+
+    expect(t.posts).toHaveLength(2)
+    for (const name of ['IdempotencyKey', 'InvoiceNumber', 'Amount', 'Payment', 'PaymentDate']) {
+      expect(field(t.posts[1], name), name).toBe(field(t.posts[0], name))
+    }
+    expect(t.posts[1]).toContain('name="ReceiptImage"')
+
+    await t.dialog.getByRole('button').filter({ visible: true }).first().click()
+    await t.openForm()
+    await t.fill({ amount: '100' })
+    await t.save.click()
+    await expect.poll(() => t.posts.length).toBe(3)
+    expect(field(t.posts[2], 'IdempotencyKey')).not.toBe(field(t.posts[0], 'IdempotencyKey'))
+    t.api.assertNoLeak()
+  })
+
+  test('รับเกินไม่มีหมายเหตุไม่ยิง · มีหมายเหตุยิงพร้อม AllowOverpay', async ({ page }) => {
+    const t = await setup(page)
+    await t.fill({ amount: '1050' })
+    const remark = t.form.locator('textarea')
+    await expect(remark).toHaveAttribute('placeholder', 'กรอกเหตุผลที่รับเกินยอดครับ')
+    await expect(t.form.getByRole('alert')).toHaveCount(0)
+    await t.save.click()
+    await expect(t.form.getByRole('alert')).toContainText('กรุณากรอกหมายเหตุ')
+    await expect(remark).toBeFocused()
+    await expect(remark).toHaveAttribute('aria-invalid', 'true')
+    await expect(t.dialog).toHaveCount(0)
+    expect(t.posts).toHaveLength(0)
+
+    await remark.fill('ลูกค้าปัดขึ้น')
+    await expect(t.form.getByRole('alert')).toHaveCount(0)
+    await t.save.click()
+    await t.dialog.getByRole('button', { name: 'ยืนยัน' }).click()
+
+    await expect.poll(() => t.posts.length).toBe(1)
+    expect(field(t.posts[0], 'AllowOverpay')).toBe('true')
+    expect(field(t.posts[0], 'Amount')).toBe('1050')
+    t.api.assertNoLeak()
+  })
+
+  test('รับรวมเกิน 10% ไม่ยิงแม้มีหมายเหตุ', async ({ page }) => {
+    const t = await setup(page)
+    await t.fill({ amount: '1100.01', remark: 'ปัดขึ้น' })
+    await t.save.click()
+
+    await expect(t.dialog).toContainText('110%')
+    await expect(t.dialog).toContainText('1,100.00')
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(t.form).toBeVisible()
+    expect(t.posts).toHaveLength(0)
+    t.api.assertNoLeak()
+  })
+
+  test('server บันทึกแล้วแต่ response หาย รับเต็มยอด -> แจ้งสำเร็จ ไม่ยิงซ้ำ', async ({ page }) => {
+    const t = await setup(page, ['lost'])
+    await t.fill({ amount: '1000' })
+    await t.save.click()
+
+    await expect(t.dialog).toContainText('บันทึกการเก็บเงินสำเร็จ')
+    await expect(t.dialog).toHaveCount(1)
+    await expect(t.form).toBeHidden()
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    // ไม่มี popup error ค้างอยู่ใต้ popup สำเร็จ
+    await expect(t.dialog).toBeHidden()
+    expect(t.posts).toHaveLength(1)
+    t.api.assertNoLeak()
+  })
+
+  test('server บันทึกแล้วแต่ response หาย รับบางส่วน -> งวดสองยอดเท่าเดิมใช้ key ใหม่', async ({ page }) => {
+    const t = await setup(page, ['lost'])
+    await t.fill({ amount: '400' })
+    await t.save.click()
+    await expect(t.dialog).toContainText('บันทึกการเก็บเงินสำเร็จ')
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(t.form).toBeHidden()
+
+    await t.openForm()
+    await t.fill({ amount: '400' })
+    await t.save.click()
+
+    await expect.poll(() => t.posts.length).toBe(2)
+    expect(field(t.posts[1], 'IdempotencyKey')).not.toBe(field(t.posts[0], 'IdempotencyKey'))
+    t.api.assertNoLeak()
+  })
+
+  test('บันทึกเข้าระบบหลังการโหลดครั้งแรก -> กดบันทึกอีกครั้งได้คำเตือนรายการก่อนหน้า ไม่ยิงซ้ำ', async ({ page }) => {
+    const t = await setup(page, ['drop'])
+    await t.fill({ amount: '400' })
+    await t.save.click()
+    await expect(t.dialog).toContainText('ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่')
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(t.dialog).toBeHidden()
+
+    t.commit(0)
+    await t.save.click()
+
+    await expect(t.dialog).toContainText('รายการที่กดบันทึกครั้งก่อนเข้าระบบแล้ว')
+    await expect(t.form).toBeHidden()
+    await t.dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(t.dialog).toBeHidden()
+    expect(t.posts).toHaveLength(1)
+    t.api.assertNoLeak()
+  })
+})
+
+test.describe('รับชำระใบแจ้งหนี้ (มือถือ)', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('เน็ตหลุดและโหลดใบใหม่ล้ม -> ปิดเปิด sheet แล้วลองใหม่ด้วย key และข้อมูลเดิม', async ({ page }) => {
+    const t = await setup(page, ['drop'], { mobile: true })
+    const sheet = page.locator('.payment-record-container')
+    const openSheet = page.getByRole('button', { name: 'บันทึกรับเงิน' })
+    const save = sheet.locator('button.btn-main')
+
+    await openSheet.click()
+    await sheet.locator('.p-dropdown').click()
+    await page.locator('.p-dropdown-item').filter({ hasText: 'เงินสด' }).click()
+    await sheet.locator('input[type="number"]').fill('400')
+    await sheet.locator('textarea').fill('งวดแรก')
+
+    await page.route('**/Invoice/Get', (route) =>
+      route.request().method() === 'OPTIONS' ? route.fallback() : route.abort('internetdisconnected')
+    )
+    await save.click()
+    await expect.poll(() => t.posts.length).toBe(1)
+
+    const ok = page.locator('.swal2-popup').getByRole('button').filter({ visible: true }).first()
+    await expect(page.locator('.swal2-popup')).toContainText('ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่')
+    await ok.click()
+    await expect(page.locator('.swal2-popup')).toBeHidden()
+
+    await sheet.locator('button.btn-outline-main').click()
+    await expect(sheet).toBeHidden()
+    // เปิดใหม่ขณะยังไม่รู้ผล = ลองโหลดใบก่อน (ล้ม) แล้วยังเปิดฟอร์มให้ส่งซ้ำได้
+    await openSheet.click()
+    await expect(page.locator('.swal2-popup')).toContainText('ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่')
+    await ok.click()
+    await expect(page.locator('.swal2-popup')).toBeHidden()
+    await expect(sheet.locator('input[type="number"]')).toHaveValue('400')
+    await expect(sheet.locator('textarea')).toHaveValue('งวดแรก')
+
+    await save.click()
+    await expect(sheet).toBeHidden()
+    // โหลดใบยังล้มอยู่ แต่ popup สุดท้ายที่ผู้ใช้เห็นต้องเป็น "สำเร็จ" ไม่ใช่ error ทับ
+    await expect(page.locator('.swal2-popup')).toContainText('บันทึกรับเงินเรียบร้อยแล้ว')
+    expect(t.posts).toHaveLength(2)
+    for (const name of ['IdempotencyKey', 'InvoiceNumber', 'Amount', 'Payment', 'PaymentDate']) {
+      expect(field(t.posts[1], name), name).toBe(field(t.posts[0], name))
+    }
+    t.api.assertNoLeak()
+  })
+
+  test('server บันทึกแล้วแต่ response หาย รับเต็มยอด -> ปิด sheet แจ้งสำเร็จ ไม่ยิงซ้ำ', async ({ page }) => {
+    const t = await setup(page, ['lost'], { mobile: true })
+    const sheet = page.locator('.payment-record-container')
+    const dialog = page.locator('.swal2-popup')
+
+    await page.getByRole('button', { name: 'บันทึกรับเงิน' }).click()
+    await sheet.locator('.p-dropdown').click()
+    await page.locator('.p-dropdown-item').filter({ hasText: 'เงินสด' }).click()
+    await sheet.locator('input[type="number"]').fill('1000')
+    await sheet.locator('button.btn-main').click()
+
+    await expect(dialog).toContainText('บันทึกรับเงินเรียบร้อยแล้ว')
+    await expect(sheet).toBeHidden()
+    await dialog.getByRole('button', { name: 'ตกลง' }).click()
+    await expect(dialog).toBeHidden()
+    expect(t.posts).toHaveLength(1)
+    t.api.assertNoLeak()
+  })
+})

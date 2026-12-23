@@ -582,6 +582,10 @@ export const sale = {
   invoiceConfirmTitle: 'สร้าง Invoice',
   invoiceConfirmMsg: 'ยืนยันสร้าง Invoice {count} รายการ?',
   invoiceErrConfirmStock: 'ไม่สามารถยืนยันสินค้าได้',
+  invoiceErrCreate: 'ออกใบแจ้งหนี้ไม่สำเร็จ',
+  invoiceReloadFailed: 'โหลดใบสั่งขายล่าสุดไม่สำเร็จ กด "โหลดใบสั่งขายใหม่" แล้วตรวจรายการก่อนสร้าง Invoice',
+  invoiceNoAvailableItems: 'ไม่มีรายการที่ออก Invoice ได้แล้ว กด "ยกเลิก" เพื่อดูสถานะล่าสุด',
+  invoiceReloadBtn: 'โหลดใบสั่งขายใหม่',
   invoiceSuccessMsg: 'เลขที่ Invoice: {number}',
   invoiceSuccessTitle: 'ออก Invoice สำเร็จ',
 
@@ -656,6 +660,9 @@ export const sale = {
   invoiceConfirmDeletePaymentBtn: 'ลบรายการ',
   invoiceDeletePaymentSuccessMsg: 'ลบรายการชำระเรียบร้อยแล้วครับ',
   invoicePaymentSuccessMsg: 'บันทึกรับเงินเรียบร้อยแล้วครับ',
+  invoicePaymentSheetPreviousRecordedMsg: 'รายการที่กดบันทึกครั้งก่อนเข้าระบบแล้ว ครั้งนี้ระบบไม่ได้บันทึกเพิ่ม กรุณาตรวจประวัติรับชำระก่อนทำรายการใหม่ครับ',
+  invoicePaymentSheetOutcomeUnknownMsg:
+    'ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่ กรุณาอย่าออกจากหน้านี้ กดบันทึกอีกครั้งได้ ระบบจะไม่บันทึกซ้ำครับ',
 
   // payment-record-sheet
   invoicePaymentSheetTitle: 'บันทึกรับเงิน',
@@ -673,6 +680,7 @@ export const sale = {
   invoicePaymentSheetReferencePlaceholder: 'กรอกเลขที่อ้างอิง (ถ้ามี)',
   invoicePaymentSheetRemarkLabel: 'หมายเหตุ',
   invoicePaymentSheetRemarkPlaceholder: 'กรอกหมายเหตุ (ถ้ามี)',
+  invoicePaymentSheetOverpayRemarkPlaceholder: 'กรอกเหตุผลที่รับเกินยอดครับ',
   invoicePaymentSheetImageLabel: 'รูปสลิป',
   invoicePaymentSheetCaptureBtn: 'ถ่ายรูปสลิป',
   invoicePaymentSheetRemoveImageBtn: 'ลบรูป',
@@ -687,6 +695,8 @@ export const sale = {
   invoicePaymentSheetWarnMethodRequired: 'กรุณาเลือกวิธีชำระครับ',
   invoicePaymentSheetWarnBankRequired: 'กรุณาเลือกธนาคารครับ',
   invoicePaymentSheetWarnBranchRequired: 'กรุณากรอกสาขาธนาคารครับ',
+  invoicePaymentSheetWarnOverpayRemarkRequired: 'รับเกินยอดคงค้าง กรุณากรอกหมายเหตุครับ',
+  invoicePaymentSheetWarnOverpayLimit: 'ยอดรับรวมเกิน 110% ของยอดใบ รับครั้งนี้ได้สูงสุด {max}\u00a0{unit} ครับ',
   invoicePaymentSheetConfirmOverpayTitle: 'ยืนยันจำนวนเงินเกินยอดคงค้าง',
   invoicePaymentSheetConfirmOverpayMsg: 'จำนวนเงินที่กรอก {amount} {unit} มากกว่ายอดคงค้าง {outstanding} {unit} ต้องการดำเนินการต่อหรือไม่ครับ?',
 

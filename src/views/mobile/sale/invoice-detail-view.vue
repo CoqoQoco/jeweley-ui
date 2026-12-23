@@ -167,7 +167,7 @@
             <span class="info-value">{{ formatCurrency(outstandingAmountDisplay) }} {{ displayCurrency }}</span>
           </div>
           <div v-if="showRecordPaymentBtn" class="record-payment-action">
-            <button class="mobile-btn mobile-btn-primary" @click="showPaymentSheet = true">
+            <button class="mobile-btn mobile-btn-primary" @click="openPaymentForm">
               <i class="bi bi-cash-coin"></i>
               {{ $t('view.mobile.sale.invoiceRecordPaymentBtn') }}
             </button>
@@ -284,6 +284,10 @@
         :invoice-number="invoiceData.invoiceNumber"
         :outstanding-amount="outstandingAmountDisplay"
         :currency-unit="displayCurrency"
+        :grand-total="storedGrandTotal"
+        :received-amount="receivedAmount"
+        :saving="savingPayment"
+        :keep-form="savingPayment || paymentOutcomeUnknown"
         @close="showPaymentSheet = false"
         @save-payment="handleSavePayment"
       />
@@ -316,6 +320,7 @@ import { fetchVoidDocCounts, formatCertificateNos, buildVoidDocsHtml } from '@/s
 import { useCertificateApiStore } from '@/stores/modules/api/sale/certificate-store.js'
 import { getPaymentStatus } from '@/services/utils/payment-status.js'
 import { computeInvoiceTotals } from '@/services/utils/money.js'
+import usePaymentSubmit from '@/composables/usePaymentSubmit.js'
 import { PAYMENT_METHOD_BY_CODE, MOBILE_SALE_PAYMENT_LABEL_KEYS } from '@/constants/payment-methods.js'
 import dayjs from 'dayjs'
 import SoItemCard from './components/so-item-card.vue'
@@ -326,6 +331,8 @@ import ReceiptPrintAction from '@/components/receipt/receipt-print-action.vue'
 
 export default {
   name: 'MobileInvoiceDetailView',
+
+  mixins: [usePaymentSubmit],
 
   components: {
     SoItemCard,
@@ -462,8 +469,18 @@ export default {
       return rounded === null || rounded === undefined ? this.grandTotal : Number(rounded)
     },
 
+    receivedAmount() {
+      return Number(this.invoiceData?.deposit || 0) + this.paymentTotalAmount
+    },
+
+    // ยอดที่เก็บใน DB เท่านั้น (ไม่ fallback) — null = server ไม่เช็กการรับเกิน
+    storedGrandTotal() {
+      const rounded = this.invoiceData?.grandTotalRounded
+      return rounded === null || rounded === undefined ? null : Number(rounded)
+    },
+
     outstandingAmount() {
-      return this.effectiveGrandTotal - Number(this.invoiceData?.deposit || 0) - this.paymentTotalAmount
+      return this.effectiveGrandTotal - this.receivedAmount
     },
 
     // ยอดคงเหลือติดลบไม่มีความหมาย (จ่ายเกิน) — clamp ให้ 0 เฉพาะตอนแสดงผล
@@ -537,6 +554,21 @@ export default {
       } finally {
         this.isLoading = false
       }
+    },
+
+    // โหลดใบใหม่แบบไม่ล้าง invoiceData — ไม่งั้น sheet ถูก unmount แล้วฟอร์มหาย
+    // ล้มเอง (เน็ตยังหลุด) = คงข้อมูลเดิมไว้ axios-helper แสดง error ให้แล้ว
+    async refreshInvoiceData() {
+      const context = await loadInvoiceContext(this.invoiceNumber, {
+        invoiceStore: this.invoiceStore,
+        saleOrderStore: this.saleOrderStore
+      }).catch((err) => console.error(err))
+
+      if (!context || context.isMaterial) return false
+
+      this.invoiceData = context.invoiceData
+      this.invoiceItems = context.invoiceItems
+      return true
     },
 
     // ==================== Print ====================
@@ -674,42 +706,20 @@ export default {
     },
 
     // ==================== Payment ====================
-    async handleSavePayment(paymentData) {
-      const formData = new FormData()
-      formData.append('InvoiceNumber', paymentData.invoiceNumber)
-      formData.append('PaymentDate', paymentData.paymentDate.toISOString())
-      formData.append('Amount', paymentData.amount)
-      formData.append('Payment', paymentData.payment)
-      formData.append('PaymentName', paymentData.paymentName)
+    async reloadPaymentInvoice() {
+      return this.refreshInvoiceData()
+    },
 
-      if (paymentData.bankCode) {
-        formData.append('BankCode', paymentData.bankCode)
+    setPaymentFormVisible(visible) {
+      this.showPaymentSheet = visible
+    },
+
+    paymentMessages() {
+      return {
+        recorded: this.$t('view.mobile.sale.invoicePaymentSuccessMsg'),
+        previousRecorded: this.$t('view.mobile.sale.invoicePaymentSheetPreviousRecordedMsg'),
+        outcomeUnknown: this.$t('view.mobile.sale.invoicePaymentSheetOutcomeUnknownMsg')
       }
-
-      if (paymentData.bankBranch) {
-        formData.append('BankBranch', paymentData.bankBranch)
-      }
-
-      if (paymentData.referenceNumber) {
-        formData.append('ReferenceNumber', paymentData.referenceNumber)
-      }
-
-      if (paymentData.remark) {
-        formData.append('Remark', paymentData.remark)
-      }
-
-      if (paymentData.receiptImage) {
-        formData.append('ReceiptImage', paymentData.receiptImage)
-      }
-
-      const response = await this.invoiceStore.createPayment(formData)
-
-      if (response) {
-        success(this.$t('view.mobile.sale.invoicePaymentSuccessMsg'))
-        await this.loadInvoiceData()
-      }
-
-      this.showPaymentSheet = false
     },
 
     confirmDeletePayment(payment) {
@@ -738,7 +748,7 @@ export default {
       if (!response) return
 
       success(this.$t('view.mobile.sale.invoiceDeletePaymentSuccessMsg'))
-      await this.loadInvoiceData()
+      await this.refreshInvoiceData()
     },
 
     // ==================== Helpers ====================

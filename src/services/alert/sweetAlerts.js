@@ -53,7 +53,6 @@ export function error(msg, title, callback, stacktrace) {
                         id="btnSeeMore"
                         class="ml-1 text-primary cursor"
                         style="font-size: 12px;"
-                        onclick="window.toggleSeeMoreError()"
                       >
                         (See more..)
                       </span>`
@@ -83,23 +82,19 @@ export function error(msg, title, callback, stacktrace) {
     icon: 'error',
     allowOutsideClick: false,
     confirmButtonColor: '#921313', // เปลี่ยนสีปุ่ม Confirm
-    confirmButtonText: 'ปิด'
+    confirmButtonText: 'ปิด',
+    didOpen: () => {
+      const btn = document.getElementById('btnSeeMore')
+      if (!btn) return
+      btn.addEventListener('click', () => {
+        isShowSeeMore = !isShowSeeMore
+        btn.innerText = isShowSeeMore ? '(Hidden)' : '(See More..)'
+        document.getElementById('stacktrace').style.display = isShowSeeMore ? 'block' : 'none'
+      })
+    }
   }).then(() => {
     if (callback) callback()
   })
-
-  // Append function on btnSeeMore after created element
-  window.toggleSeeMoreError = function () {
-    isShowSeeMore = !isShowSeeMore
-
-    if (isShowSeeMore) {
-      document.getElementById('btnSeeMore').innerText = '(Hidden)'
-      document.getElementById('stacktrace').style.display = 'block'
-    } else {
-      document.getElementById('btnSeeMore').innerText = '(See More..)'
-      document.getElementById('stacktrace').style.display = 'none'
-    }
-  }
 }
 export function success(msg, title, callback) {
   let titleShow = null

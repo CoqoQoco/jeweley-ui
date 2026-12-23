@@ -16,6 +16,20 @@
 
         <div class="item-card">
           <div class="item-card-header">
+            <span class="step-title">{{ $t('view.downloads.manual.verifyTitle') }}</span>
+          </div>
+          <div class="item-card-body">
+            <p class="step-desc">{{ $t('view.downloads.manual.verifyOpen') }}</p>
+            <p class="step-desc">{{ $t('view.downloads.manual.verifyType') }}</p>
+            <p class="step-desc">Get-FileHash .\dk</p>
+            <p class="step-desc">{{ $t('view.downloads.manual.verifyCompare') }}</p>
+            <p v-if="sha256" class="step-desc step-desc--hash">SHA-256: {{ sha256 }}</p>
+            <p class="step-desc">{{ $t('view.downloads.manual.verifyMismatch') }}</p>
+          </div>
+        </div>
+
+        <div class="item-card">
+          <div class="item-card-header">
             <span class="step-number">1</span>
             <span class="step-title">{{ $t('view.downloads.manual.step1Title') }}</span>
           </div>
@@ -156,9 +170,7 @@
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue'
-
-const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
+import modal from '@/components/modal/modal-view.vue'
 
 export default {
   name: 'PrintBridgeManualView',
@@ -169,6 +181,10 @@ export default {
     isShow: {
       type: Boolean,
       default: false
+    },
+    sha256: {
+      type: String,
+      default: ''
     }
   },
 
@@ -238,6 +254,10 @@ export default {
   &:last-child {
     margin-bottom: 0;
   }
+}
+
+.step-desc--hash {
+  overflow-wrap: anywhere;
 }
 
 .trouble-list {
