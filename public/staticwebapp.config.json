@@ -1,11 +1,22 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/images/*.{png,jpg,gif,ico,svg}", "/css/*", "/js/*", "/assets/*", "/clear-cache*", "/version.json"]
+    "exclude": [
+      "/images/*.{png,jpg,gif,ico,svg}",
+      "/css/*",
+      "/js/*",
+      "/assets/*",
+      "/clear-cache*",
+      "/version.json"
+    ]
   },
   "globalHeaders": {
-    "Content-Security-Policy": "frame-ancestors 'self'",
-    "X-Frame-Options": "SAMEORIGIN"
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://jewelrystore.blob.core.windows.net; font-src 'self' data:; connect-src 'self' https://api.duangkeaw.com https://jewelrystore.blob.core.windows.net blob: https://localhost:9443 http://localhost:7003; frame-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
   },
   "routes": [
     {
@@ -38,8 +49,22 @@
       "route": "/oauth/*",
       "rewrite": "/index.html",
       "headers": {
-        "Content-Security-Policy": "frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://jewelrystore.blob.core.windows.net; font-src 'self' data:; connect-src 'self' https://api.duangkeaw.com https://jewelrystore.blob.core.windows.net blob: https://localhost:9443 http://localhost:7003; frame-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
         "X-Frame-Options": "DENY",
+        "cache-control": "no-cache, no-store, must-revalidate"
+      }
+    },
+    {
+      "route": "/graph-frontend.html",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://unpkg.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://jewelrystore.blob.core.windows.net; font-src 'self' data:; connect-src 'self' https://api.duangkeaw.com https://jewelrystore.blob.core.windows.net blob: https://localhost:9443 http://localhost:7003; frame-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+        "cache-control": "no-cache, no-store, must-revalidate"
+      }
+    },
+    {
+      "route": "/graph-backend.html",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://unpkg.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://jewelrystore.blob.core.windows.net; font-src 'self' data:; connect-src 'self' https://api.duangkeaw.com https://jewelrystore.blob.core.windows.net blob: https://localhost:9443 http://localhost:7003; frame-src 'self' blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
         "cache-control": "no-cache, no-store, must-revalidate"
       }
     },
@@ -71,6 +96,7 @@
     ".woff": "font/woff",
     ".woff2": "font/woff2",
     ".ttf": "font/ttf",
-    ".eot": "application/vnd.ms-fontobject"
+    ".eot": "application/vnd.ms-fontobject",
+    ".mjs": "text/javascript"
   }
 }
