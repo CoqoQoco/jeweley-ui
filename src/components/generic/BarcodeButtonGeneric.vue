@@ -142,12 +142,13 @@ export default {
       const doc = iframe.contentWindow.document
       doc.open()
       doc.write(
-        `<html><head><title>${this.value}</title></head>` +
+        '<html><head><title></title></head>' +
           '<body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;">' +
-          `<img id="barcode-print-img" src="${pngDataUrl}" style="max-width:100%;" />` +
+          '<img id="barcode-print-img" style="max-width:100%;" />' +
           '</body></html>'
       )
       doc.close()
+      doc.title = this.value
 
       const imgEl = doc.getElementById('barcode-print-img')
       const startPrint = () => {
@@ -157,12 +158,9 @@ export default {
         setTimeout(cleanup, 2000)
       }
 
-      if (imgEl.complete && imgEl.naturalWidth > 0) {
-        startPrint()
-      } else {
-        imgEl.onload = startPrint
-        imgEl.onerror = cleanup
-      }
+      imgEl.onload = startPrint
+      imgEl.onerror = cleanup
+      imgEl.src = pngDataUrl
     }
   }
 }
