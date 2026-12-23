@@ -315,6 +315,8 @@ hasUnconfirmedItems = stockItems.some(item => item.stockNumber && !item.isConfir
 |------|------|----------|-------------|
 | `soData` | object | Yes | ข้อมูล SO |
 | `stockItems` | array | No | items ที่มี stockNumber |
+| `reloadSo` | function | No | โหลด SO ใหม่แบบเงียบ (ฟอร์มไม่ unmount) — detail-view ส่ง `reloadSaleOrderSilently` |
+| `soStale` | boolean | No | โหลดใหม่ไม่สำเร็จ → ล็อกปุ่มออกใบ และแสดงปุ่ม "โหลดใบสั่งขายใหม่" |
 
 ### Emits
 
@@ -327,7 +329,7 @@ hasUnconfirmedItems = stockItems.some(item => item.stockNumber && !item.isConfir
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `selectedItems` | array | `[]` | stockNumbers ที่เลือก |
+| `selectedItems` | array | `[]` | `lineKey` (หรือ `stockNumber`) ของบรรทัดที่เลือก |
 | `specialDiscount` | number | `0` | ส่วนลดพิเศษ (pre-fill จาก SO) |
 | `specialAddition` | number | `0` | ส่วนเพิ่มพิเศษ (pre-fill จาก SO) |
 | `freightAndInsurance` | number | `0` | ค่าขนส่ง (pre-fill จาก SO) |
@@ -342,7 +344,7 @@ hasUnconfirmedItems = stockItems.some(item => item.stockNumber && !item.isConfir
 ```javascript
 mounted() {
   // Auto-select ทุก available items
-  this.selectedItems = availableItems.map(item => item.stockNumber)
+  this.selectedItems = availableItems.map(item => item.lineKey || item.stockNumber)
 
   // Pre-fill financial fields จาก SO
   this.specialDiscount = Number(this.soData?.specialDiscount) || 0
@@ -365,9 +367,19 @@ remaining                          = grandTotal - depositAmount
 
 ### Create Invoice Logic (`createInvoice()`)
 
-1. **Confirm unconfirmed items**: items ที่ยังไม่ confirm → เรียก `SaleOrder/ConfirmStockItems` ก่อน
+1. **Confirm unconfirmed items**: items ที่ยังไม่ confirm → เรียก `SaleOrder/ConfirmStockItems` ก่อน (ส่ง `lineKey` ถ้ามี)
 2. **Build invoice items**: map selected items พร้อม currency conversion
 3. **Call API**: `Invoice/Create` พร้อม financial fields + payment info
+
+รายการที่ `isInvoice` แล้วไม่ถูกเลือก/ไม่ถูกส่ง และระหว่างส่งปุ่มออกใบ/ยกเลิกถูกล็อก
+
+**เมื่อยืนยันหรือออกใบไม่สำเร็จ** (reject หรือคืนค่าว่าง): รอ `reloadSo()` ให้เสร็จก่อนกดซ้ำได้ ค่าที่กรอกในฟอร์มคงเดิม รอบถัดไปจึงข้ามรายการที่ `isConfirm` แล้ว — โหลดใหม่ไม่สำเร็จ = ล็อกจนกว่าจะโหลดสำเร็จ
+
+**จับคู่ `stockConfirm`** (detail-view `applyStockConfirm`) แบบใช้แล้วตัดออก: (1) `lineKey` (2) `stockNumber` กับแถวไม่มี `lineKey` (3) `stockNumber` กับแถวยืนยันแล้วที่ `lineKey` ไม่เป็นของบรรทัดใดใน `stockItems`+`copyItems` — id ของแถวเก็บที่ `item.saleOrderProductId`
+
+**หลังยืนยันสำเร็จ** โหลด SO เงียบก่อนออกใบเพื่อเอา `saleOrderProductId` (โหลดล้ม = ไม่ออกใบ และล็อก) ส่ง `saleOrderProductId` เมื่อมีครบทุกบรรทัดที่เลือกเท่านั้น
+
+**การเลือกรายการ** ใช้ `lineKey` (บรรทัดเก่าไม่มี `lineKey` ใช้ `stockNumber`) — หลังออกใบล้มโหลดยอดมัดจำคงเหลือใหม่ด้วย ยอดที่พิมพ์ลดลงเฉพาะเมื่อเกินยอดคงเหลือ
 
 ```javascript
 // Per-item data ที่ส่ง

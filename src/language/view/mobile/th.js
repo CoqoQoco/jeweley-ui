@@ -582,6 +582,10 @@ export const sale = {
   invoiceConfirmTitle: 'สร้าง Invoice',
   invoiceConfirmMsg: 'ยืนยันสร้าง Invoice {count} รายการ?',
   invoiceErrConfirmStock: 'ไม่สามารถยืนยันสินค้าได้',
+  invoiceErrCreate: 'ออกใบแจ้งหนี้ไม่สำเร็จ',
+  invoiceReloadFailed: 'โหลดใบสั่งขายล่าสุดไม่สำเร็จ กด "โหลดใบสั่งขายใหม่" แล้วตรวจรายการก่อนสร้าง Invoice',
+  invoiceNoAvailableItems: 'ไม่มีรายการที่ออก Invoice ได้แล้ว กด "ยกเลิก" เพื่อดูสถานะล่าสุด',
+  invoiceReloadBtn: 'โหลดใบสั่งขายใหม่',
   invoiceSuccessMsg: 'เลขที่ Invoice: {number}',
   invoiceSuccessTitle: 'ออก Invoice สำเร็จ',
 

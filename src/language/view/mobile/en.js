@@ -582,6 +582,10 @@ export const sale = {
   invoiceConfirmTitle: 'Create Invoice',
   invoiceConfirmMsg: 'Confirm create Invoice with {count} items?',
   invoiceErrConfirmStock: 'Unable to confirm stock',
+  invoiceErrCreate: 'Unable to create invoice',
+  invoiceReloadFailed: 'Could not load the latest sale order. Press "Reload sale order", then check the items before creating the invoice',
+  invoiceNoAvailableItems: 'No items are available to invoice. Press "Cancel" to see the latest status',
+  invoiceReloadBtn: 'Reload sale order',
   invoiceSuccessMsg: 'Invoice No.: {number}',
   invoiceSuccessTitle: 'Invoice created successfully',
 

@@ -128,3 +128,74 @@ describe('InvoiceCreationForm — หักมัดจำจากใบสั�
     expect(wrapper.vm.depositApplyAmount).toBe(0)
   })
 })
+
+describe('InvoiceCreationForm — ออกใบไม่สำเร็จ (TK202612230005)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockConfirmStockItems.mockResolvedValue({ success: true })
+    mockFetchCreate.mockResolvedValue({ invoiceNumber: 'INV-0001' })
+    mockDepositFetchList.mockResolvedValue({ balance: 0 })
+  })
+
+  const unconfirmed = [{ ...sampleStockItems[0], lineKey: 'k1', isConfirm: false }]
+
+  const mountWith = async (props = {}) => {
+    const wrapper = createWrapper()
+    const reloadSo = vi.fn().mockResolvedValue(true)
+    await wrapper.setProps({ reloadSo, ...props })
+    await flushPromises()
+    wrapper.vm.selectedItems = [props.stockItems?.[0].lineKey || 'S1']
+    return { wrapper, reloadSo }
+  }
+
+  it('ส่ง lineKey ไปกับ confirmStockItems', async () => {
+    const { wrapper } = await mountWith({ stockItems: unconfirmed })
+    await wrapper.vm.createInvoice()
+
+    expect(mockConfirmStockItems.mock.calls[0][0].stockItems[0].lineKey).toBe('k1')
+  })
+
+  it('มี saleOrderProductId ไม่ครบทุกบรรทัด -> ไม่ส่งเลยสักบรรทัด', async () => {
+    const stockItems = [
+      { ...sampleStockItems[0], lineKey: 'k1', saleOrderProductId: 11 },
+      { ...sampleStockItems[0], lineKey: 'k2', stockNumber: 'S2' }
+    ]
+    const { wrapper } = await mountWith({ stockItems })
+    wrapper.vm.selectedItems = ['k1', 'k2']
+    await wrapper.vm.createInvoice()
+
+    const sent = mockFetchCreate.mock.calls[0][0].formValue.items
+    expect(sent).toHaveLength(2)
+    sent.forEach((i) => expect(i).not.toHaveProperty('saleOrderProductId'))
+  })
+
+  it.each([
+    ['confirmStockItems', mockConfirmStockItems],
+    ['fetchCreate', mockFetchCreate]
+  ])('%s คืนค่าว่าง -> โหลด SO ใหม่ และไม่ emit invoice-created', async (_, mock) => {
+    mock.mockResolvedValueOnce(null)
+    const { wrapper, reloadSo } = await mountWith({ stockItems: unconfirmed })
+    await wrapper.vm.createInvoice()
+
+    // fetchCreate ว่าง = โหลดหลังยืนยัน 1 ครั้ง + โหลดหลังล้ม 1 ครั้ง
+    expect(reloadSo).toHaveBeenCalledTimes(mock === mockFetchCreate ? 2 : 1)
+    expect(wrapper.emitted('invoice-created')).toBeUndefined()
+  })
+
+  it('soStale -> ไม่ยิง API ใดๆ', async () => {
+    const { wrapper } = await mountWith({ stockItems: unconfirmed, soStale: true })
+    await wrapper.vm.createInvoice()
+
+    expect(mockConfirmStockItems).not.toHaveBeenCalled()
+    expect(mockFetchCreate).not.toHaveBeenCalled()
+  })
+
+  it('เติม VAT จาก soData.vat', () => {
+    const wrapper = shallowMount(InvoiceCreationForm, {
+      global: { plugins: [createPinia()], mocks: { $t: (key) => key } },
+      props: { soData: { ...sampleSoData, vat: 7 }, stockItems: sampleStockItems }
+    })
+
+    expect(wrapper.vm.vatPercent).toBe(7)
+  })
+})
