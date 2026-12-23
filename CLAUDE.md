@@ -19,13 +19,6 @@ npm run lint      # Run ESLint with auto-fix
 npm run format    # Format code with Prettier
 ```
 
-## Docker
-
-```bash
-docker build . -t jewelry-ui
-docker run -d -p 8080:80 jewelry-ui
-```
-
 ---
 
 ## Tech Stack
