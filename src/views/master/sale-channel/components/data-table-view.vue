@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="saleChannelStore.dataSearch.data"
       :totalRecords="saleChannelStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="code"

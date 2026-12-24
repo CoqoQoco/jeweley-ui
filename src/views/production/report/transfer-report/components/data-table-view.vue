@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="transferReportStore.dataSearch.data"
       :totalRecords="transferReportStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       @page="handlePageChange"

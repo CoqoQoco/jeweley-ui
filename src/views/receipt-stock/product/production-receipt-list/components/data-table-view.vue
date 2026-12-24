@@ -9,6 +9,7 @@
     <BaseDataTable
       :items="receiptProductionStore.dataListPlan.data"
       :totalRecords="receiptProductionStore.dataListPlan.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       :scrollHeight="'calc(100vh - 360px)'"

@@ -3,6 +3,7 @@
     <!-- eslint-disable-next-line no-restricted-imports -->
     <DataTable
       :totalRecords="data.total"
+      :first="skip"
       :value="data.data"
       v-model:expandedRows="expnadData"
       dataKey="id"
@@ -107,6 +108,7 @@ export default {
     modelForm: {
       handler(val) {
         this.form = { ...val }
+        this.skip = 0
         this.fetchData()
       },
       deep: true
@@ -136,7 +138,7 @@ export default {
       this.fetchData()
     },
     handlePageChangeSort(e) {
-      this.skip = e.first
+      this.skip = 0
       this.take = e.rows
       this.sort = e.multiSortMeta.map((item) => {
         return { field: item.field, dir: item.order === 1 ? 'asc' : 'desc' }

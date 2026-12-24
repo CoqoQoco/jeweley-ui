@@ -25,6 +25,7 @@
         <BaseDataTable
           :items="stockData.data"
           :totalRecords="stockData.total"
+          :first="skip"
           :columns="columns"
           :perPage="take"
           :scrollHeight="'350px'"

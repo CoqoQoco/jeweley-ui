@@ -8,6 +8,7 @@
       :items="dataList"
       :columns="columns"
       :totalRecords="total"
+      :first="skip"
       :perPage="take"
       :emptyMessage="$t('view.aiAdmin.suspensions.empty')"
       @page="handlePageChange"

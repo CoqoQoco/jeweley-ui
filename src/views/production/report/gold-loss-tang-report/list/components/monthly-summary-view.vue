@@ -10,6 +10,7 @@
       :columns="columns"
       :paginator="true"
       :totalRecords="total"
+      :first="skip"
       :perPage="take"
       dataKey="_rowKey"
       @page="handlePageChange"

@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="wipReportStore.dataSearch.data"
       :totalRecords="wipReportStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="woText"

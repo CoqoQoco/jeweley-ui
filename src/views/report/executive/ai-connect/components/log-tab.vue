@@ -45,6 +45,7 @@
         :items="dataList"
         :columns="columns"
         :totalRecords="total"
+        :first="skip"
         :perPage="take"
         :emptyMessage="emptyMessage"
         @page="handlePageChange"

@@ -58,20 +58,21 @@
                   <InputTextGeneric
                     v-model="search"
                     :placeholder="$t('view.stock.product.imageSearchPlaceholder')"
-                    @keyup.enter="fetchLatestImage"
+                    @keyup.enter="onSearchImage"
                   />
                   <ButtonGeneric
                     variant="main"
                     icon="bi-search"
                     class="ml-2"
                     :title="$t('common.btn.search')"
-                    @click="fetchLatestImage"
+                    @click="onSearchImage"
                   />
                 </div>
 
                 <BaseDataTable
                   :items="latestImage"
                   :totalRecords="latestImageTotalRecords"
+                  :first="skip"
                   :columns="imageColumns"
                   :perPage="take"
                   :selectionMode="true"
@@ -532,6 +533,7 @@ export default {
       this.search = null
       this.selectedItems = []
       this.latestImage = []
+      this.skip = 0
     },
 
     closeModal() {
@@ -591,6 +593,10 @@ export default {
       }
     },
 
+    onSearchImage() {
+      this.skip = 0
+      this.fetchLatestImage()
+    },
     async fetchLatestImage() {
       this.selectedItems = []
       const res = await this.stockProductImageStore.fetchListImage({

@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="planSearchStore.dataPlanSearch.data"
       :totalRecords="planSearchStore.dataPlanSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       @page="handlePageChange"

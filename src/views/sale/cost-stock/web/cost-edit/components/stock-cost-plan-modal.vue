@@ -16,6 +16,7 @@
         <DataTableWithPaging
           :items="planList"
           :totalRecords="totalRecords"
+          :first="skip"
           :perPage="perPage"
           :columns="columns"
           dataKey="running"
@@ -171,6 +172,7 @@ export default {
   watch: {
     visible(newVal) {
       if (newVal) {
+        this.skip = 0
         this.fetchPlans()
       }
     }

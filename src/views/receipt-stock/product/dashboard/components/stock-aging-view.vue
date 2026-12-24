@@ -35,6 +35,7 @@
     <BaseDataTable
       :items="agingItems.data"
       :totalRecords="agingItems.total"
+      :first="skip"
       :columns="itemColumns"
       :perPage="take"
       dataKey="stockNumber"

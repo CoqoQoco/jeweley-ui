@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="gemMovementAnalysisStore.dataSearch.data"
       :totalRecords="gemMovementAnalysisStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="code"

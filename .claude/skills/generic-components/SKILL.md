@@ -575,8 +575,10 @@ columns: [
 | Event | Payload | คำอธิบาย |
 |---|---|---|
 | `@page` | `{ first, rows }` | เปลี่ยนหน้า |
-| `@sort` | `{ first, rows, multiSortMeta }` | เปลี่ยนการ sort |
+| `@sort` | `{ first, rows, multiSortMeta }` | เปลี่ยนการ sort — `first` เป็น 0 เสมอ (ตารางกลับหน้า 1 เอง) |
 | `@update:itemsSelection` | Array | เปลี่ยน selection (เมื่อ selectionMode=true) |
+
+จอที่แบ่งหน้าจาก server ต้องส่ง `:first="skip"` — ค้นหาใหม่ (ตั้ง `skip = 0`) แล้วแถบแบ่งหน้าจึงกลับหน้า 1 ตาม
 
 **✅ Good:**
 ```vue

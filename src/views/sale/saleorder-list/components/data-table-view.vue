@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="saleOrderStore.dataList.data"
       :totalRecords="saleOrderStore.dataList.total"
+      :first="skip"
       dataKey="soNumber"
       :columns="columns"
       :perPage="take"

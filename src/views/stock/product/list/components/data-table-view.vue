@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="productStore.dataSearch.data"
       :totalRecords="productStore.dataSearch.total"
+      :first="skip"
       dataKey="stockNumber"
       :columns="columns"
       :perPage="take"

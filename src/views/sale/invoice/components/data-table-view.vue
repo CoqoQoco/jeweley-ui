@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="invoiceStore.dataList.data"
       :totalRecords="invoiceStore.dataList.total"
+      :first="skip"
       dataKey="invoiceNumber"
       :columns="columns"
       :perPage="take"

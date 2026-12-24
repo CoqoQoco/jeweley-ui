@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="data.data"
       :totalRecords="data.total"
+      :first="skip"
       :columns="columns"
       @page="handlePageChange"
       @sort="handleSortChange"
@@ -114,6 +115,7 @@ export default {
     modelForm: {
       handler(val) {
         this.form = { ...val }
+        this.skip = 0
 
         this.fetchData()
       },

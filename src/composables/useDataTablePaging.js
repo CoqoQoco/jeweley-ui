@@ -39,9 +39,9 @@ const dataTablePaging = {
     },
 
     handleSortChange(e) {
-      this.skip = e.first
+      this.skip = 0
       this.take = e.rows
-      this.sort = e.multiSortMeta.map((item) => ({
+      this.sort = (e.multiSortMeta || []).map((item) => ({
         field: item.field,
         dir: item.order === 1 ? 'asc' : 'desc'
       }))

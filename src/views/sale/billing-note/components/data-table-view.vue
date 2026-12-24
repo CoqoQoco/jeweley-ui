@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="billingNoteStore.dataList.data"
       :totalRecords="billingNoteStore.dataList.total"
+      :first="skip"
       dataKey="running"
       :columns="columns"
       :perPage="take"

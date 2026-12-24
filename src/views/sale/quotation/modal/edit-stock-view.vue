@@ -95,7 +95,7 @@
                     <button
                       type="button"
                       class="btn btn-main btn-sm btn-input-group mt-1"
-                      @click="fetchLatestImage"
+                      @click="onSearchImage"
                     >
                       <span class="bi bi-search"></span>
                     </button>
@@ -108,6 +108,7 @@
                   scrollHeight="200px"
                   :items="latestImage"
                   :totalRecords="latestImageTotalRecords"
+                  :first="skip"
                   :columns="imageColumns"
                   :perPage="take"
                   :rowsPerPageOptions="[10, 20, 50]"
@@ -987,6 +988,7 @@ export default {
       this.imageStage = 'SHOW'
       ;(this.search = null), (this.selectedItems = [])
       this.latestImage = []
+      this.skip = 0
     },
     closeModal() {
       this.$emit('closeModal', { action: 'cancel' })
@@ -1057,6 +1059,10 @@ export default {
         field: item.field,
         dir: item.order === 1 ? 'asc' : 'desc'
       }))
+      this.fetchLatestImage()
+    },
+    onSearchImage() {
+      this.skip = 0
       this.fetchLatestImage()
     },
     async fetchLatestImage() {

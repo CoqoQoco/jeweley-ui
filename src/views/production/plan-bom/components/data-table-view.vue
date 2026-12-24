@@ -4,6 +4,7 @@
     <BaseDataTable
       :items="planBOMApiStore.bomData.data"
       :totalRecords="planBOMApiStore.bomData.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       @page="handlePageChange"

@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="goldCostReportStore.dataSearch.data"
       :totalRecords="goldCostReportStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="runningNumber"

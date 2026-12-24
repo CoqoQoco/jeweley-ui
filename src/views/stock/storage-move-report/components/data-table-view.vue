@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="moveStore.movementSearch.data"
       :totalRecords="moveStore.movementSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="stockNumber"

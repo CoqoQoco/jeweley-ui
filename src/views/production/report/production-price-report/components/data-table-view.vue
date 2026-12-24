@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="productionPriceReportStore.dataSearch.data"
       :totalRecords="productionPriceReportStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="id"

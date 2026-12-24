@@ -36,6 +36,7 @@
       </div>
     </div>
     <DataTable
+      ref="table"
       :key="tableRenderKey"
       :value="items"
       :selection="itemsSelection"
@@ -502,8 +503,10 @@ export default {
     },
 
     handleSortChange(event) {
+      // sortMode multiple ของ PrimeVue ไม่ดีดกลับหน้า 1 เอง — resetPage ยิง update:first ให้ v-model:first ของหน้าด้วย
+      this.$refs.table.resetPage()
       this.$emit('sort', {
-        first: event.first,
+        first: 0,
         rows: event.rows,
         multiSortMeta: event.multiSortMeta
       })

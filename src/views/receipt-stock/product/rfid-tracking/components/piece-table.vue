@@ -16,6 +16,7 @@
     <BaseDataTable
       :items="pagedItems"
       :totalRecords="items.length"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       :rowClass="rowClass"

@@ -41,6 +41,7 @@
       class="mt-2"
       :items="items"
       :totalRecords="total"
+      :first="skip"
       dataKey="sampleStockNumber"
       :columns="columns"
       :perPage="take"

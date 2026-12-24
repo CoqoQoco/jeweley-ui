@@ -34,6 +34,7 @@
           <BaseDataTable
             :items="dataSearch.data"
             :totalRecords="dataSearch.total"
+            :first="skip"
             :columns="columns"
             :perPage="take"
             @page="handlePageChange"
