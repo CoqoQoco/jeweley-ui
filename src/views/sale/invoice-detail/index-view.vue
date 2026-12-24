@@ -22,6 +22,12 @@
           @click="openVersionModal"
         />
         <ButtonGeneric
+          variant="outline"
+          icon="bi-journal-text"
+          :label="$t('view.sale.saleFlowManual.button')"
+          @click="isShowManual = true"
+        />
+        <ButtonGeneric
           class="is-primary"
           icon="bi-printer"
           :label="$t('view.sale.invoiceDetail.printInvoice')"
@@ -46,6 +52,12 @@
         />
       </template>
     </PageHeaderGeneric>
+
+    <SaleFlowManualView
+      :isShow="isShowManual"
+      initialSection="tax"
+      @closeModal="isShowManual = false"
+    />
 
     <!-- Error State -->
     <div v-if="loadError" class="alert alert-danger">
@@ -312,6 +324,7 @@ import MoneySummaryCard from './components/money-summary-card.vue'
 import PageHeaderGeneric from '@/components/generic/PageHeaderGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import ActionMenuGeneric from '@/components/generic/ActionMenuGeneric.vue'
+import SaleFlowManualView from '../manual/sale-flow-manual-view.vue'
 import { useInvoiceApiStore } from '@/stores/modules/api/sale/invoice-store.js'
 import { usrSaleOrderApiStore } from '@/stores/modules/api/sale/sale-order-store.js'
 import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
@@ -373,11 +386,13 @@ export default {
     MoneySummaryCard,
     PageHeaderGeneric,
     ButtonGeneric,
-    ActionMenuGeneric
+    ActionMenuGeneric,
+    SaleFlowManualView
   },
 
   data() {
     return {
+      isShowManual: false,
       showPhotoSheetModal: false,
       isDownloadingImagesZip: false,
       invoiceData: null,

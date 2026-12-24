@@ -655,7 +655,7 @@
                           class="w-100"
                         />
                         <small class="text-muted d-block mt-1">
-                          <i class="bi bi-info-circle mr-1"></i>{{ paymentCollectWarningText }}
+                          <i class="bi bi-info-circle mr-1"></i>{{ $t('view.sale.saleOrder.paymentCollectWarning') }}
                         </small>
                       </div>
                     </div>
@@ -975,15 +975,6 @@ export default {
 
     totalSelectedAmount() {
       return Number(this.documentTotals.subTotal) || 0
-    },
-
-    // ข้อความเตือนใต้ dropdown วิธีชำระเงิน — ต้องยิงชื่อวิธี "เครดิต/เช็ค" ปัจจุบันเข้าไปเสมอ
-    // ห้ามฝัง apiName คงที่ในประโยค เพราะ label บนจอปรับคำได้ ('creditTerm'/'cheque' อยู่ที่ saleOrderList.paymentMethod)
-    paymentCollectWarningText() {
-      return this.$t('view.sale.saleOrder.paymentCollectWarning', {
-        creditLabel: this.$t('view.sale.saleOrderList.paymentMethod.creditTerm'),
-        chequeLabel: this.$t('view.sale.saleOrderList.paymentMethod.cheque')
-      })
     },
 
     // ยอดรวมหลังหักส่วนลดพิเศษและเพิ่มส่วนพิเศษ

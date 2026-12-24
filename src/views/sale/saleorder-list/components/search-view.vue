@@ -7,6 +7,13 @@
       :isShowRightSlot="true"
     >
       <template #rightSlot>
+        <ButtonGeneric
+          class="mr-2"
+          variant="outline"
+          icon="bi-journal-text"
+          :label="$t('view.sale.saleFlowManual.button')"
+          @click="isShowManual = true"
+        />
         <button
           class="btn btn-sm btn-main"
           type="button"
@@ -183,6 +190,12 @@
         </button>
       </div>
     </form>
+
+    <SaleFlowManualView
+      :isShow="isShowManual"
+      initialSection="order"
+      @closeModal="isShowManual = false"
+    />
   </div>
 </template>
 
@@ -191,6 +204,8 @@ import { defineAsyncComponent } from 'vue'
 import pageTitle from '@/components/custom/page-title.vue'
 import CalendarGeneric from '@/components/prime-vue/CalendarGeneric.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
+import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import SaleFlowManualView from '../../manual/sale-flow-manual-view.vue'
 
 const dialogView = defineAsyncComponent(() => import('@/components/prime-vue/DialogSearchView.vue'))
 
@@ -205,7 +220,9 @@ export default {
     CalendarGeneric,
     InputTextGeneric,
     pageTitle,
-    dialogView
+    dialogView,
+    ButtonGeneric,
+    SaleFlowManualView
   },
 
   emits: ['search', 'clear', 'update:modelForm'],
@@ -229,7 +246,8 @@ export default {
   data() {
     return {
       form: { ...this.modelForm },
-      isShow: { ...interfaceIsShow }
+      isShow: { ...interfaceIsShow },
+      isShowManual: false
     }
   },
 

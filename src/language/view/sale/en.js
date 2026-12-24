@@ -584,7 +584,7 @@ export const saleOrder = {
   depositBalanceHint: 'Remaining SO deposit balance {balance}',
   noDepositBalanceHint: 'No deposit balance — if the customer pays a deposit, close this window and record it in the sale order deposit section first, then create the invoice',
   paymentMethod: 'Payment Method',
-  paymentCollectWarning: 'Selecting "Cash", "Transfer", or "Credit Card" records the payment as fully collected immediately. If the customer has not paid yet, please select "{creditLabel}" or "{chequeLabel}" instead',
+  paymentCollectWarning: 'This field is only information on the invoice. The system does not record that the customer has paid. Once you receive the money, press "Record Payment" on the invoice page.',
   saleChannelLabel: 'Sale Channel',
   saleChannelPlaceholder: '-- Select Sale Channel --',
   saleChannelLockedHint: 'Linked to this sale order — invoices must use the same sale channel',
@@ -2409,6 +2409,85 @@ export const photoSheetDialog = {
   cancel: 'Cancel'
 }
 
+const saleFlowManual = {
+  button: 'Manual',
+  title: 'Manual: From Sale Order to Tax Invoice',
+  section: {
+    order: 'Open a Sale Order',
+    invoice: 'Create the Invoice',
+    tax: 'Print the Tax Invoice'
+  },
+  next: 'Next: {section} (step {step})',
+  step: {
+    create: {
+      title: 'Create a sale order',
+      desc: 'Open the Sale menu and choose Sale Order (Product).\nPress the red button with a drum and plus sign at the top right (number 1 in the picture).'
+    },
+    quotation: {
+      title: 'Load a quotation (if any)',
+      desc: 'If you already made a quotation, press "Search Quotation" (number 1 in the picture) and pick it.\nIf not, skip to the next step.',
+      warning: 'Load the quotation before adding products, because it replaces the whole product list.'
+    },
+    currency: {
+      title: 'Check the currency',
+      desc: 'A new sale order starts with US$ at rate 33.\nIf you sell in Thai baht, change "Currency" (number 1 in the picture) to THB and "Rate" (number 2 in the picture) to 1.',
+      warning: 'If you forget to change the rate, the prices on the invoice are divided by 33.'
+    },
+    customer: {
+      title: 'Choose the customer',
+      desc: 'Press "Search" (number 1 in the picture) to choose the customer, or "Add" (number 2 in the picture) for a new customer.\nChoose the customer again even after loading a quotation.'
+    },
+    product: {
+      title: 'Add products',
+      desc: 'Fill in the one field that matches the number you have: "Stock No. (New)", "Stock No. (Old)" or "Product Code" (number 1 in the picture).\nThen press "Search" (number 2 in the picture). The product appears in the table. Repeat until all are added.'
+    },
+    saveDraft: {
+      title: 'Save the draft',
+      desc: 'Check prices and quantities, then press "Save Draft" (number 1 in the picture).\nThe system gives the sale order its number. Save first, otherwise the invoice button stays disabled.'
+    },
+    confirmInvoice: {
+      title: 'Press Confirm + Invoice',
+      desc: 'Press "Confirm + Invoice" (number 1 in the picture) at the bottom of the same sale order.\nA window opens. Do steps 8 to 11 in that window (only the first part of step 11).'
+    },
+    selectItems: {
+      title: 'Select the items to invoice',
+      desc: 'Tick "Select All" (number 1 in the picture), or tick only the items to invoice.\nWhile nothing is selected, the total is 0 and the create button stays disabled.'
+    },
+    vatTotal: {
+      title: 'Check VAT and total',
+      desc: 'Price already includes VAT: enter 0 in "VAT (%)" (number 1 in the picture). The system separates the 7% VAT for you.\nPrice does not include VAT: enter 7.\nThen check that "Invoice Total" (number 2 in the picture) matches what you agreed with the customer.',
+      warning: 'If the price already includes VAT and you enter 7, another 7% is added. For example 25,000 becomes 26,750.'
+    },
+    payment: {
+      title: 'Choose the payment method',
+      desc: 'Choose "Payment Method" (number 1 in the picture) and "Sale Channel" (number 2 in the picture).\nThe payment method here is only information shown on the document.',
+      warning: 'Choosing Cash or Transfer does not mean the system counts the customer as paid. You must record the payment in step 12.'
+    },
+    openInvoice: {
+      title: 'Create the invoice and open it',
+      desc: 'Press "Confirm + Create Invoice" (first picture).\nThe system returns to the sale order. Press the green invoice number (second picture).'
+    },
+    recordPayment: {
+      title: 'Record the payment',
+      desc: 'Once you receive the money, on the same day or later, open the invoice and press "Record Payment" (first picture).\nEnter "Payment Date", "Amount" and "Payment Method", then press "Save" (second picture).\nFor a bank transfer also choose the bank. For a cheque enter the bank and branch.',
+      warning: 'If you do not record it, the invoice stays unpaid.'
+    },
+    print: {
+      title: 'Press Print Invoice',
+      desc: 'Press "Print Invoice" (number 1 in the picture) on the red bar of the invoice page.\nThe tax invoice is printed from this button too. Choose the paper type in the next step.'
+    },
+    paperPrinter: {
+      title: 'Choose paper and printer',
+      desc: 'Look at the paper loaded in the printer and choose "Paper Size" (number 1 in the picture).\nIf the paper has no total quantity box, choose "Continuous — Tax Invoice".\nIf it has a total quantity box, choose "Continuous — Tax Invoice (new form)".\nThen choose the "Printer" (number 2 in the picture).',
+      warning: 'Do not choose the invoice paper.'
+    },
+    previewPrint: {
+      title: 'Preview, then print',
+      desc: 'Press "Preview" (number 1 in the picture) to check the name, amount and VAT.\nIf they are correct, press "Print Document" (number 2 in the picture).'
+    }
+  }
+}
+
 export default {
   invoice,
   invoiceDetail,
@@ -2431,5 +2510,6 @@ export default {
   pipelineDashboard,
   materialSale,
   exportShipment,
-  photoSheetDialog
+  photoSheetDialog,
+  saleFlowManual
 }
