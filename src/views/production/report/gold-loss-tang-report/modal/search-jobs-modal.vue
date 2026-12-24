@@ -29,6 +29,8 @@
             :columns="workerColumns"
             :paginator="filteredWorkers.length > 10"
             :perPage="10"
+            :lazy="false"
+            v-model:first="workerFirst"
             scrollHeight="200px"
             dataKey="code"
           >
@@ -178,6 +180,7 @@ export default {
   data() {
     return {
       workerSearch: '',
+      workerFirst: 0,
       workers: [],
       selectedWorkerCode: '',
       selectedWorkerName: '',
@@ -210,6 +213,10 @@ export default {
   },
 
   watch: {
+    workerSearch() {
+      this.workerFirst = 0
+    },
+
     isShow(val) {
       if (val) {
         this.prefillFromProps()
@@ -228,6 +235,7 @@ export default {
       this.localDateEnd = this.dateEnd || null
       this.localGoldFilter = this.goldFilter ? [...this.goldFilter] : []
       this.workerSearch = ''
+      this.workerFirst = 0
     },
 
     async loadWorkers() {

@@ -110,7 +110,9 @@
           :columns="columns"
           :perPage="50"
           :paginator="true"
-          @page="handleItemsPageChange"
+          :lazy="false"
+          v-model:first="itemsFirst"
+          @sort="itemsFirst = 0"
         >
           <template #statusNameTemplate="{ data }">
             <span :class="getItemStatusBadgeClass(data.status)">
@@ -220,7 +222,7 @@ export default {
       scanValue: '',
       items: [],
       itemsTotal: 0,
-      itemsSkip: 0,
+      itemsFirst: 0,
       isShowStockSearchModal: false,
       isShowCategorySelectModal: false,
 
@@ -431,10 +433,6 @@ export default {
           }
         }
       )
-    },
-
-    handleItemsPageChange(e) {
-      this.itemsSkip = e.first
     },
 
     getStatusBadgeClass(status) {

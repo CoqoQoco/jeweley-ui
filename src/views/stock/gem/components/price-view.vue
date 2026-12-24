@@ -195,8 +195,8 @@ export default {
         { field: 'newPrice', header: this.$t('view.stock.gem.priceHistoryNewQty'), minWidth: '100px', sortable: false },
         { field: 'previousPriceUnit', header: this.$t('view.stock.gem.priceHistoryPrevWeight'), minWidth: '100px', sortable: false },
         { field: 'newPriceUnit', header: this.$t('view.stock.gem.priceHistoryNewWeight'), minWidth: '100px', sortable: false },
-        { field: 'unitCode', header: this.$t('view.stock.gem.unit'), minWidth: '100px' },
-        { field: 'unit', header: this.$t('view.stock.gem.unitCode'), minWidth: '100px' }
+        { field: 'unitCode', header: this.$t('view.stock.gem.unit'), minWidth: '100px', sortable: false },
+        { field: 'unit', header: this.$t('view.stock.gem.unitCode'), minWidth: '100px', sortable: false }
       ]
     },
     unitCodeOptions() {

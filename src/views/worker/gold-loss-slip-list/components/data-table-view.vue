@@ -5,6 +5,7 @@
       :totalRecords="items.length"
       :columns="columns"
       :paginator="false"
+      :lazy="false"
       scrollHeight="calc(100vh - 360px)"
     >
       <template #actionTemplate="{ data }">

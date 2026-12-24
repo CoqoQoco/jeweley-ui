@@ -24,6 +24,10 @@
             :columns="columns"
             :perPage="10"
             :paginator="true"
+            :lazy="false"
+            v-model:first="first"
+            dataKey="customerCode"
+            @sort="first = 0"
             :emptyMessage="$t('view.sale.billingNote.noAvailableCustomer')"
           >
             <template #actionTemplate="{ data }">
@@ -79,6 +83,7 @@ export default {
   data() {
     return {
       searchText: '',
+      first: 0,
       customers: []
     }
   },
@@ -116,8 +121,13 @@ export default {
     showModal(val) {
       if (val) {
         this.searchText = ''
+        this.first = 0
         this.fetchCustomers()
       }
+    },
+
+    searchText() {
+      this.first = 0
     }
   },
 
@@ -125,6 +135,7 @@ export default {
     async fetchCustomers() {
       const res = await this.billingNoteStore.fetchAvailableCustomers()
       this.customers = res || []
+      this.first = 0
     },
 
     onSelectCustomer(customerData) {

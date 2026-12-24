@@ -61,6 +61,7 @@
             :totalRecords="displayedItems.length"
             :columns="tableColumns"
             :paginator="false"
+            :lazy="false"
             scrollHeight="280px"
             dataKey="_key"
           >
@@ -162,7 +163,9 @@
             :totalRecords="typeSummaries.length"
             :columns="typeSummaryColumns"
             :paginator="false"
+            :lazy="false"
             scrollHeight="auto"
+            dataKey="goldType"
           >
             <template #totalWeightLossTemplate="{ data }">
               <span :class="data.totalWeightLoss > 0 ? 'loss-positive' : data.totalWeightLoss < 0 ? 'loss-negative' : ''">

@@ -20,6 +20,8 @@
         </form>
 
         <BaseDataTable
+          :key="tableKey"
+          :first="currentSkip"
           :items="dataList"
           :totalRecords="total"
           :columns="columns"
@@ -28,6 +30,7 @@
           dataKey="stockNumber"
           scrollHeight="400px"
           @page="onPageChange"
+          @sort="handleSortChange"
         >
           <template #actionTemplate="{ data }">
             <ButtonGeneric
@@ -50,8 +53,14 @@ import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
 import { usrStockProductApiStore } from '@/stores/modules/api/stock/product-api.js'
 import { createStockSearchForm } from '@/services/helper/stock/stock-search.js'
+import { toApiSort, withTieBreakers } from '@/services/utils/table-sort.js'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
+
+const SORT_TIE_BREAKERS = [
+  { field: 'stockNumber', dir: 'asc' },
+  { field: 'productCode', dir: 'asc' }
+]
 
 export default {
   name: 'StockPickerView',
@@ -79,7 +88,9 @@ export default {
       dataList: [],
       total: 0,
       pageSize: 10,
-      currentSkip: 0
+      currentSkip: 0,
+      sort: [],
+      tableKey: 0
     }
   },
 
@@ -99,6 +110,9 @@ export default {
   watch: {
     isShow(val) {
       if (val) {
+        this.sort = []
+        // remount ตารางเพื่อล้างลูกศรเรียงที่ค้างจากครั้งก่อน
+        this.tableKey++
         this.onSearch()
       }
     }
@@ -119,7 +133,7 @@ export default {
       const res = await this.productStore.fetchDataSearch({
         take: this.pageSize,
         skip: this.currentSkip,
-        sort: null,
+        sort: withTieBreakers(this.sort, SORT_TIE_BREAKERS),
         formValue: this.form
       })
       if (res) {
@@ -134,6 +148,13 @@ export default {
     onPageChange({ first, rows }) {
       this.currentSkip = first
       this.pageSize = rows
+      this.fetchList()
+    },
+
+    handleSortChange({ rows, multiSortMeta }) {
+      this.sort = toApiSort(multiSortMeta)
+      this.pageSize = rows
+      this.currentSkip = 0
       this.fetchList()
     },
 
