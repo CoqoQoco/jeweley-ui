@@ -563,6 +563,12 @@ export default {
     errorGoldRequired: 'กรุณาเลือกประเภททอง',
     errorGoldSizeRequired: 'กรุณาเลือกเปอร์เซ็นทอง',
     errorMissingWoRows: 'แถวที่ {rows} ยังไม่ได้เลือก WO',
+    saveWarning: {
+      title: 'บันทึกใบเบิกแล้ว แต่มีใบงานต้องตรวจสอบ',
+      savedNote: 'ใบเบิกบันทึกเรียบร้อยแล้ว ไม่ต้องบันทึกซ้ำ',
+      meltedHeading: 'ใบงานที่หลอมแล้ว ({count} ใบ) ไม่ได้เพิ่มรายการทองให้ใบงาน',
+      transferFailedHeading: 'ใบงานที่ย้ายไปขั้นตอนถัดไปไม่ได้ ({count} ใบ)'
+    },
     warnWoLoadFailed: 'ไม่สามารถโหลดแผนผลิตเดิมได้: {wo} — กรุณาเลือก WO ใหม่ในแถวนั้นก่อนบันทึก',
     warnZeroQtyRows: 'แถวที่ {rows} ไม่ระบุจำนวนชิ้น (อะไหล่) — ยืนยันบันทึก?',
     validationTitle: 'กรุณาตรวจสอบข้อมูล',

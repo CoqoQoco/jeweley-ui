@@ -39,7 +39,8 @@
 <script>
 // External dependencies
 import api from '@/axios/axios-helper.js'
-import { success, warning } from '@/services/alert/sweetAlerts.js'
+import { warning } from '@/services/alert/sweetAlerts.js'
+import { showGoldSlipSaved } from '@/services/utils/gold-slip-save-result.js'
 import { hasSelectedPlan, findMissingPlanRows, focusFirstInvalidWo } from '@/services/utils/gold-slip-rows.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { formatISOString } from '@/services/utils/dayjs'
@@ -239,7 +240,7 @@ export default {
 
       const res = await api.jewelry.post('ProductionPlanCost/CreateGoldCost', params)
       if (res) {
-        success(null, null, () => {
+        showGoldSlipSaved(res, (key, values) => this.$t(key, values), () => {
           this.resetForm()
           this.$router.push('/plan-gold-tracking')
         })

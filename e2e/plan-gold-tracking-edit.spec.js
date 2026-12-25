@@ -72,3 +72,64 @@ test('โหลดแผนผลิตเดิมได้ครบ → Update
   expect(body.items.map((x) => x.id)).toEqual([501, 777])
   api.assertNoLeak()
 })
+
+const ALL_WOS = {
+  data: [WO, { ...WO, id: 777, wo: 'WO88', woNumber: '002', woText: 'WO88002' }],
+  total: 2
+}
+const MELTED = { id: 501, wo: 'WO99', woNumber: 1, woText: 'WO991' }
+const FAILED = { id: 777, wo: 'WO88', woNumber: 2, woText: 'WO882', message: 'ไม่พบใบงาน E2E' }
+
+async function saveEdit(page, response) {
+  const api = await installApiMocks(page, {
+    ...mocks(),
+    'ProductionPlan/ProductionPlanSearchByProductionPlanId': ALL_WOS,
+    'ProductionPlanCost/UpdateGoldCost': response
+  })
+  await openEditModal(page)
+  await page.locator('button[type="submit"][form="gold-update-form"]').click()
+  await page.locator('.swal2-confirm').click()
+  return api
+}
+
+// ปิดกล่องผลลัพธ์แล้ว flow ต้องเหมือนเดิม: ปิด modal + โหลดรายการใหม่ ไม่มีกล่องที่สอง
+async function expectClosedAndRefetched(page, api) {
+  await page.locator('.swal2-confirm').click()
+  await expect(page.locator('.swal2-popup')).toHaveCount(0)
+  await expect(page.locator('#gold-update-form')).toBeHidden()
+  await expect.poll(() => api.callsTo('ProductionPlanCost/ListGoldCost').length).toBe(2)
+  api.assertNoLeak()
+}
+
+const WARNING_CASES = [
+  {
+    name: 'ใบงานหลอม',
+    response: { message: 'success', meltedPlans: [MELTED], transferFailedPlans: [] },
+    texts: ['ใบงานที่หลอมแล้ว (1 ใบ)', 'WO99-1']
+  },
+  {
+    name: 'ย้ายขั้นตอนไม่ได้',
+    response: { message: 'success', meltedPlans: [], transferFailedPlans: [FAILED] },
+    texts: ['ย้ายไปขั้นตอนถัดไปไม่ได้ (1 ใบ)', 'WO88-2 : ไม่พบใบงาน E2E']
+  }
+]
+
+for (const { name, response, texts } of WARNING_CASES) {
+  test(`แก้ใบเบิก: ${name} → เตือนว่าบันทึกแล้ว กล่องเดียว`, async ({ page }) => {
+    const api = await saveEdit(page, response)
+    await expect(page.locator('.swal2-title')).toContainText('บันทึกใบเบิกแล้ว')
+    for (const text of texts) await expect(page.locator('.swal2-html-container')).toContainText(text)
+    await expectClosedAndRefetched(page, api)
+  })
+}
+
+for (const [name, response] of [
+  ['response รุ่นเดิม "success"', 'success'],
+  ['ไม่มีเรื่องเตือน', { message: 'success', meltedPlans: [], transferFailedPlans: [] }]
+]) {
+  test(`แก้ใบเบิก: ${name} → สำเร็จตามเดิม`, async ({ page }) => {
+    const api = await saveEdit(page, response)
+    await expect(page.locator('.swal2-title')).toHaveText('สำเร็จ')
+    await expectClosedAndRefetched(page, api)
+  })
+}
