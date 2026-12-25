@@ -56,6 +56,10 @@ export const useUserApiStore = defineStore('userStore', {
       }
     },
 
+    async fetchSaleOptions() {
+      return await api.jewelry.get('User/SaleOptions', null, { skipError: true })
+    },
+
     async fetchGetAccount({ id, skipLoading = false }) {
       const param = {
         id

@@ -77,7 +77,7 @@ export function buildInvoiceFixture({
 export const INVOICE_PAGE_MOCKS = {
   'Invoice/Version/List': { data: [], total: 0 },
   'MasterBank/List': { data: [], total: 0 },
-  'User/List': { data: [], total: 0 },
+  'User/SaleOptions': [],
   'PrintLayout/bill': { layoutJson: null },
   'PrintLayout/vat': { layoutJson: null },
   'PrintLayout/vat-v2': { layoutJson: null },
