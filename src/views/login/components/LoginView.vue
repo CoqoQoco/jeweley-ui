@@ -44,7 +44,7 @@
                 v-model="formLogin.password"
                 :type="showPassword ? 'text' : 'password'"
                 placeholder="รหัสผ่าน"
-                @paste.prevent
+                @paste="onPasteLoginPassword"
                 @copy.prevent
                 @cut.prevent
                 required
@@ -317,6 +317,19 @@ export default {
       if (this.stage.isLogin) {
         this.formRegister = { ...interfaceFormRegister }
       }
+    },
+    // วางรหัสชั่วคราวจากแชทมักติดช่องว่าง/ขึ้นบรรทัดหัวท้าย — ตัดเฉพาะตอนวาง
+    onPasteLoginPassword(event) {
+      const text = event.clipboardData?.getData('text') || ''
+      const trimmed = text.trim()
+      if (trimmed === text) return
+
+      event.preventDefault()
+      const input = event.target
+      const { value, selectionStart, selectionEnd } = input
+      const caret = selectionStart + trimmed.length
+      this.formLogin.password = value.slice(0, selectionStart) + trimmed + value.slice(selectionEnd)
+      this.$nextTick(() => input.setSelectionRange(caret, caret))
     },
     async handleSubmitLogin() {
       const res = await this.authStore.login({

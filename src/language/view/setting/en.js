@@ -126,7 +126,9 @@ export default {
   account: {
     cancelAccount: 'Cancel Account',
     register: 'Register Account',
-    editAccount: 'Edit Account'
+    editAccount: 'Edit Account',
+    lockedReason: 'Only a system developer can edit accounts at this level.',
+    selfLockedReason: 'You cannot change the roles of or cancel your own account.'
   },
   rolePermission: {
     title: 'Manage Permissions (Role - Permission)',

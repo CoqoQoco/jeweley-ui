@@ -126,7 +126,9 @@ export default {
   account: {
     cancelAccount: 'ยกเลิกบัญชี',
     register: 'ลงทะเบียนบัญชี',
-    editAccount: 'แก้ไขบัญชี'
+    editAccount: 'แก้ไขบัญชี',
+    lockedReason: 'บัญชีระดับนี้แก้ไขได้เฉพาะผู้พัฒนาระบบ',
+    selfLockedReason: 'แก้ไขตำแหน่งหรือยกเลิกบัญชีของตัวเองไม่ได้'
   },
   rolePermission: {
     title: 'จัดการสิทธิ์การใช้งาน (Role - Permission)',

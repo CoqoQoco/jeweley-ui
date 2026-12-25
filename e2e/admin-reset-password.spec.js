@@ -4,7 +4,7 @@ import { seedAuth } from './support/auth.js'
 
 const TEMP = 'Kp7#mTw4Rx'
 
-const account = (canResetPassword) => ({
+const account = (canResetPassword, extra = {}) => ({
   id: 7,
   username: 'somsri99',
   firstName: 'สมศรี',
@@ -13,12 +13,13 @@ const account = (canResetPassword) => ({
   isNew: false,
   roles: [],
   masterRoles: [],
-  canResetPassword
+  canResetPassword,
+  ...extra
 })
 
-const open = async (page, canResetPassword) => {
+const open = async (page, canResetPassword, extra) => {
   const api = await installApiMocks(page, {
-    'User/GetAccount': account(canResetPassword),
+    'User/GetAccount': account(canResetPassword, extra),
     'User/ForceResetPassword': { username: 'somsri99', temporaryPassword: TEMP }
   })
   await seedAuth(page, { permissions: ['dashboard', 'user:edit'] })
@@ -116,4 +117,43 @@ test.describe('แอดมินรีเซ็ตรหัสผ่าน', ()
     expect(await page.evaluate(() => window.getSelection().toString().trim())).toBe(TEMP)
     api.assertNoLeak()
   })
+
+  test('บัญชีที่แก้ไม่ได้: ปุ่มและตำแหน่งถูกล็อก บอกเหตุผล ชื่อตำแหน่งเดิมยังแสดง', async ({ page }) => {
+    const dev = { id: 1, name: 'Dev', description: 'ผู้พัฒนาระบบ' }
+    const api = await open(page, false, {
+      canManageAccount: false,
+      roles: [dev],
+      masterRoles: [{ ...dev, canAssign: false }]
+    })
+
+    await expect(page.getByText('บัญชีระดับนี้แก้ไขได้เฉพาะผู้พัฒนาระบบ')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'แก้ไขบัญชี' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'ยกเลิกบัญชี' })).toBeDisabled()
+    await expect(page.locator('.custom-col-role button')).toBeDisabled()
+    await expect(page.locator('.custom-col-role .p-dropdown')).toHaveClass(/p-disabled/)
+    await expect(page.locator('.custom-col-role .p-dropdown-label')).toHaveText('Dev')
+    api.assertNoLeak()
+  })
+})
+
+test('ช่องรหัสผ่านหน้า login วางได้ และตัดช่องว่างหัวท้ายที่ติดมา', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const api = await installApiMocks(page, {
+    'Landing/login': { token: 'temp-token', mustChangePassword: true },
+    'User/Get': { id: 7, username: 'somsri99', mustChangePassword: true },
+    'Permission/MyPermissions': []
+  })
+  await page.goto('/login')
+  await page.getByPlaceholder('ชื่อผู้ใช้งาน').fill('somsri99')
+  await page.evaluate((text) => navigator.clipboard.writeText(text), `  ${TEMP} \n`)
+
+  const password = page.getByPlaceholder('รหัสผ่าน')
+  await password.focus()
+  await page.keyboard.press('ControlOrMeta+v')
+  await expect(password).toHaveValue(TEMP)
+
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).first().click()
+  await expect(page).toHaveURL(/\/change-password/)
+  expect(api.callsTo('Landing/login')[0].body.password).toBe(TEMP)
+  api.assertNoLeak()
 })
