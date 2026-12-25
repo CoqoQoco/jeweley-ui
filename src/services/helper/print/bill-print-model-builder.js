@@ -403,6 +403,8 @@ export function buildBillPrintModel(invoice, layout, options = {}) {
     printerName: options.printerName ?? null,
     paper: { widthHundredthInch: 900, heightHundredthInch: 1100 },
     pages,
-    totals
+    totals,
+    itemFontSize: ifs,
+    itemRows: { y: L.yItemsStart + oy, rowHeight: L.rowHeight, count: L.maxRowsPerPage }
   }
 }
