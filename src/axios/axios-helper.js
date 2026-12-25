@@ -5,6 +5,7 @@ import { useLoadingStore } from '@/stores/modules/master/loading-store.js'
 import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
 import router from '@/router'
 import { buildLoginLocation } from '@/router/device-redirect.js'
+import { buildChangePasswordLocation, CHANGE_PASSWORD_PATH } from '@/router/password-gate.js'
 
 // Load API URLs from environment variables
 const jewelryUrl = import.meta.env.VITE_JEWELRY_API_URL || 'https://localhost:7001/'
@@ -69,6 +70,14 @@ const printerAxiosInstance = axios.create({
 
 // Request tracking
 let activeRequests = new Set()
+
+const redirectToChangePassword = () => {
+  const current = router.currentRoute.value
+  // ยังไม่ resolve route แรก หรืออยู่หน้า login → router guard / ขั้นตอน login พาไปเอง
+  if (current.matched && !current.matched.length) return
+  if (current.path === '/login' || current.path === CHANGE_PASSWORD_PATH) return
+  router.push(buildChangePasswordLocation(current.fullPath))
+}
 
 // Configure request interceptors
 const configureInterceptors = (instance) => {
@@ -173,7 +182,8 @@ const configureInterceptors = (instance) => {
           }
           break
         case 400:
-          if (!skipError) {
+          // skipErrorWhen = ผู้เรียกแสดง error กรณีนั้นเองในหน้า (เช่น ใต้ช่องกรอก)
+          if (!skipError && !error.config?.skipErrorWhen?.(error.response)) {
             if (msg) {
               swAlert.error(msg, null, () => {}, stacktrace)
             } else if (errorSystem) {
@@ -184,6 +194,12 @@ const configureInterceptors = (instance) => {
           break
 
         case 403:
+          // ยังไม่เปลี่ยนรหัสที่แอดมินรีเซ็ต — พาไปหน้าเปลี่ยนรหัสแทน popup (หลาย request พร้อมกันได้)
+          if (error.response?.data?.code === 'MUST_CHANGE_PASSWORD') {
+            authStore.setMustChangePassword(true)
+            redirectToChangePassword()
+            break
+          }
           if (!skipError) {
             swAlert.error(msg || 'คุณไม่มีสิทธิ์ทำรายการนี้', null, () => {}, stacktrace)
           }

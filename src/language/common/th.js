@@ -24,6 +24,8 @@ export default {
     upload: 'Upload',
     copy: 'คัดลอก',
     logout: 'ออกจากระบบ',
+    showPassword: 'แสดงรหัสผ่าน',
+    hidePassword: 'ซ่อนรหัสผ่าน',
     print: 'พิมพ์',
     downloadPng: 'ดาวน์โหลด PNG',
     genBarcode: 'สร้างบาร์โค้ด'

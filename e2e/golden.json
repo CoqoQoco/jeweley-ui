@@ -1,6 +1,7 @@
 {
   "golden": [
     "app-shell.spec.js",
+    "change-password-forced.spec.js",
     "export-shipment-add-all-filter.spec.js",
     "export-shipment-scan.spec.js",
     "invoice-bill-vat.spec.js",
@@ -19,6 +20,10 @@
     "ticket-my-list.spec.js"
   ],
   "excluded": {
+    "admin-reset-password.spec.js": {
+      "reason": "ไม่กระทบเงินหรือสต็อก แอดมินกดรีเซ็ตใหม่ได้ และ flow ฝั่งผู้ใช้ที่พังแล้วเข้าทำงานไม่ได้อยู่ใน change-password-forced.spec.js ซึ่งอยู่ golden แล้ว",
+      "reviewBy": "2027-03-27"
+    },
     "ticket-deploy-badge.spec.js": {
       "reason": "ไม่กระทบเงิน/สต็อก เป็นเครื่องมือภายในทีมพัฒนา",
       "reviewBy": "2027-02-06"

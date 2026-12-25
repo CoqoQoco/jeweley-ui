@@ -27,7 +27,7 @@
           </div>
         </div>
 
-        <div class="mobile-list-item">
+        <div class="mobile-list-item mobile-list-item-clickable" @click="navigateTo('/change-password')">
           <div class="list-icon">
             <i class="bi bi-shield-check"></i>
           </div>

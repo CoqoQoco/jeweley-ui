@@ -8,6 +8,8 @@ import authenRoutes from './web/authen-routes.js'
 import landingRoutes from './web/landing-route.js'
 import publicRoutes from './web/public-routes.js'
 import oauthRoutes from './web/oauth/oauth-routes.js'
+import accountRoutes from './web/account/account-routes.js'
+import { resolvePasswordGate, resolveAfterPasswordChange, CHANGE_PASSWORD_PATH } from './password-gate.js'
 import { resolveMobileRedirect, shouldLookupMobileTwin, shouldSkipDeviceRedirect } from './device-redirect.js'
 
 // Mobile routes
@@ -20,7 +22,8 @@ const routes = [
   ...mobileLandingRoutes,
   ...mobileAuthenRoutes,
   ...publicRoutes,
-  ...oauthRoutes
+  ...oauthRoutes,
+  ...accountRoutes
 ]
 
 const router = createRouter({
@@ -37,6 +40,7 @@ const checkRoutePermission = (user, route) => {
     'mobile-dashboard',
     'mobile-profile',
     'oauth-authorize',
+    'change-password',
     'ticket-create',
     'ticket-create-group',
     'ticket-my',
@@ -124,11 +128,23 @@ router.beforeEach(async (to, from, next) => {
     return next({ path: dashboardPath })
   }
 
+  // ถูกบังคับเปลี่ยนรหัส → ไปได้หน้าเดียวจนกว่าจะเปลี่ยนสำเร็จ
+  const passwordGate = isAuthenticated
+    ? resolvePasswordGate({ mustChangePassword: authStore.mustChangePassword, to })
+    : null
+  if (passwordGate) return next(passwordGate)
+
   // === 3. User Profile Check ===
   // Login แล้วแต่ยังไม่มีข้อมูล user → fetch profile
   if (isAuthenticated && !user) {
+    const wasForced = authStore.mustChangePassword
     try {
       await authStore.fetchUserProfile()
+
+      // refresh หน้าเปลี่ยนรหัสแล้ว server บอกว่าไม่ต้องเปลี่ยนแล้ว → ไปปลายทางเดิม
+      if (wasForced && !authStore.mustChangePassword && to.path === CHANGE_PASSWORD_PATH) {
+        return next(resolveAfterPasswordChange(to.query.redirect))
+      }
       const updatedUser = JSON.parse(localStorage.getItem('user-dk'))
 
       // เช็ค permission หลังจากได้ข้อมูล user
@@ -139,6 +155,11 @@ router.beforeEach(async (to, from, next) => {
 
       return next()
     } catch {
+      // API ปฏิเสธเพราะยังไม่เปลี่ยนรหัส — ห้าม logout ให้ไปหน้าเปลี่ยนรหัสแทน
+      if (authStore.mustChangePassword) {
+        const gate = resolvePasswordGate({ mustChangePassword: true, to })
+        return gate ? next(gate) : next()
+      }
       authStore.logout()
       return next('/login')
     }

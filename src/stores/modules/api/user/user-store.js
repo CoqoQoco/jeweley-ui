@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import api from '@/axios/axios-helper.js'
+import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
 
 // import {
 //   //formatISOString,
@@ -73,7 +74,14 @@ export const useUserApiStore = defineStore('userStore', {
       if (res) {
         localStorage.removeItem('user-dk')
         localStorage.setItem('user-dk', JSON.stringify(res))
+        if (typeof res.mustChangePassword === 'boolean') {
+          useAuthStore().setMustChangePassword(res.mustChangePassword)
+        }
       }
+    },
+
+    async fetchForceResetPassword({ id, username }) {
+      return await api.jewelry.post('User/ForceResetPassword', { id, username })
     },
 
     async fetchUpdateAccount({ formValue }) {

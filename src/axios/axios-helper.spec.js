@@ -4,13 +4,14 @@ import axios from 'axios'
 const swAlertError = vi.fn()
 const logout = vi.fn()
 const routerPush = vi.fn()
+const setMustChangePassword = vi.fn()
 
 vi.mock('@/services/alert/sweetAlerts.js', () => ({ default: { error: (...a) => swAlertError(...a) } }))
 vi.mock('@/stores/modules/master/loading-store.js', () => ({
   useLoadingStore: () => ({ showLoading: vi.fn(), hideLoading: vi.fn() })
 }))
 vi.mock('@/stores/modules/authen/authen-store.js', () => ({
-  useAuthStore: () => ({ logout })
+  useAuthStore: () => ({ logout, setMustChangePassword })
 }))
 vi.mock('@/router', () => ({ default: { currentRoute: { value: { fullPath: '/x' } }, push: (...a) => routerPush(...a) } }))
 vi.mock('@/router/device-redirect.js', () => ({ buildLoginLocation: () => '/login' }))
@@ -44,6 +45,7 @@ describe('axios-helper', () => {
     swAlertError.mockClear()
     logout.mockClear()
     routerPush.mockClear()
+    setMustChangePassword.mockClear()
     seenConfigs = []
     localStorage.setItem('token-dk', 'Bearer abc')
   })
@@ -118,5 +120,31 @@ describe('axios-helper', () => {
     adapterImpl = (config) => reply(config, 401, { message: 'no' })
     await expect(api.jewelry.get('x', {}, { skipError: true })).rejects.toBeTruthy()
     expect(swAlertError).toHaveBeenCalledTimes(1)
+  })
+
+  it('on 403 MUST_CHANGE_PASSWORD sets the flag and redirects without any alert', async () => {
+    adapterImpl = (config) => reply(config, 403, { message: 'change', code: 'MUST_CHANGE_PASSWORD' })
+    const api = await loadHelper()
+    await Promise.allSettled([api.jewelry.get('a'), api.jewelry.get('b', {}, { skipError: true })])
+    expect(setMustChangePassword).toHaveBeenCalledWith(true)
+    expect(routerPush).toHaveBeenCalledWith({ path: '/change-password', query: { redirect: '/x' } })
+    expect(swAlertError).not.toHaveBeenCalled()
+    expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('skipErrorWhen suppresses only the matching 400', async () => {
+    adapterImpl = (config) => reply(config, 400, { message: 'mine' })
+    const api = await loadHelper()
+    const options = { skipErrorWhen: (response) => response.data.message === 'mine' }
+    await expect(api.jewelry.post('x', {}, options)).rejects.toBeTruthy()
+    expect(swAlertError).not.toHaveBeenCalled()
+
+    adapterImpl = (config) => reply(config, 400, { message: 'other' })
+    await expect(api.jewelry.post('x', {}, options)).rejects.toBeTruthy()
+    expect(swAlertError).toHaveBeenCalledTimes(1)
+
+    adapterImpl = (config) => reply(config, 429, { message: 'slow down' })
+    await expect(api.jewelry.post('x', {}, options)).rejects.toBeTruthy()
+    expect(swAlertError).toHaveBeenCalledTimes(2)
   })
 })

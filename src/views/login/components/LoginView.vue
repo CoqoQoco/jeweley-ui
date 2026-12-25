@@ -133,7 +133,6 @@
                 v-model="formRegister.password"
                 :type="showRegisterPassword ? 'text' : 'password'"
                 placeholder="รหัสผ่าน (PASSWORD)"
-                @input="validatePassword"
                 autocomplete="new-password"
                 @paste.prevent
                 @copy.prevent
@@ -149,16 +148,7 @@
               </button>
             </div>
             <!-- Password Validation Messages -->
-            <div class="password-validation" v-if="formRegister.password">
-              <div
-                v-for="(check, index) in passwordChecks"
-                :key="index"
-                :class="['validation-item', check.isValid ? 'valid' : 'invalid']"
-              >
-                <i :class="['bi', check.isValid ? 'bi-check-circle' : 'bi-x-circle']"></i>
-                {{ check.message }}
-              </div>
-            </div>
+            <PasswordRulesGeneric v-if="formRegister.password" :password="formRegister.password" />
 
             <!-- confirm password -->
             <div class="input-with-icon-box mt-2">
@@ -244,6 +234,9 @@ import { debounce } from 'lodash'
 
 import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
 import { success } from '@/services/alert/sweetAlerts.js'
+import { isPasswordValid } from '@/services/helper/password-rules.js'
+
+import PasswordRulesGeneric from '@/components/generic/PasswordRulesGeneric.vue'
 
 const interfaceFormLogin = {
   username: '',
@@ -265,6 +258,8 @@ const interfaceStage = {
 
 export default {
   name: 'LoginView',
+
+  components: { PasswordRulesGeneric },
 
   setup() {
     const authStore = useAuthStore()
@@ -290,16 +285,6 @@ export default {
         { message: 'ต้องขึ้นต้นด้วยตัวอักษร', isValid: false }
         // เพิ่ม condition อื่นๆ ได้ที่นี่
       ],
-      passwordChecks: [
-        { message: 'ความยาว 8-20 ตัวอักษร', isValid: false },
-        { message: 'ต้องมีตัวพิมพ์ใหญ่อย่างน้อย 1 ตัว', isValid: false },
-        { message: 'ต้องมีตัวพิมพ์เล็กอย่างน้อย 1 ตัว', isValid: false },
-        { message: 'ต้องมีตัวเลขอย่างน้อย 1 ตัว', isValid: false },
-        { message: 'ต้องมีอักขระพิเศษอย่างน้อย 1 ตัว', isValid: false },
-        { message: 'ต้องมีตัวอักษรที่ไม่ซ้ำกันอย่างน้อย 4 ตัว', isValid: false },
-        { message: 'ห้ามมีตัวอักษรซ้ำติดกันเกิน 2 ตัว', isValid: false },
-        { message: 'ห้ามมีตัวเลขเรียงกัน', isValid: false }
-      ],
       isConfirmPasswordValid: false
     }
   },
@@ -314,7 +299,7 @@ export default {
 
   computed: {
     isPasswordValid() {
-      return this.passwordChecks.every((check) => check.isValid)
+      return isPasswordValid(this.formRegister.password)
     },
     isUsernameValid() {
       return this.usernameChecks.every((check) => check.isValid) && !this.isDuplicate
@@ -360,64 +345,6 @@ export default {
       }
     },
 
-    validatePassword() {
-      const password = this.formRegister.password
-
-      // Length check
-      this.passwordChecks[0].isValid = password.length >= 8 && password.length <= 20
-
-      // Uppercase check
-      this.passwordChecks[1].isValid = /[A-Z]/.test(password)
-
-      // Lowercase check
-      this.passwordChecks[2].isValid = /[a-z]/.test(password)
-
-      // Number check
-      this.passwordChecks[3].isValid = /[0-9]/.test(password)
-
-      // Special char check
-      this.passwordChecks[4].isValid = /[!@#$%^&*(),.?":{}|<>]/.test(password)
-
-      // Unique chars check
-      const uniqueChars = new Set(password).size
-      this.passwordChecks[5].isValid = uniqueChars >= 4
-
-      // Repeating chars check
-      this.passwordChecks[6].isValid = !/(.)\1{2,}/.test(password)
-
-      // Sequential numbers check
-      this.passwordChecks[7].isValid = !this.hasSequentialNumbers(password)
-    },
-    hasSequentialNumbers(str) {
-      const numbers = str.match(/\d+/g) || []
-      for (const numStr of numbers) {
-        if (numStr.length >= 3) {
-          const num = parseInt(numStr)
-          const strNum = num.toString()
-
-          // Check ascending
-          let isAscending = true
-          for (let i = 0; i < strNum.length - 1; i++) {
-            if (parseInt(strNum[i]) + 1 !== parseInt(strNum[i + 1])) {
-              isAscending = false
-              break
-            }
-          }
-
-          // Check descending
-          let isDescending = true
-          for (let i = 0; i < strNum.length - 1; i++) {
-            if (parseInt(strNum[i]) - 1 !== parseInt(strNum[i + 1])) {
-              isDescending = false
-              break
-            }
-          }
-
-          if (isAscending || isDescending) return true
-        }
-      }
-      return false
-    },
     validateConfirmPassword() {
       this.isConfirmPasswordValid =
         this.formRegister.password === this.formRegister.confirmPassword &&

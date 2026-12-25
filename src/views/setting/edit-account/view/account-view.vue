@@ -114,6 +114,12 @@
 
         <!-- action -->
         <div class="submit-container mr-4">
+          <ResetPasswordAction
+            v-if="data.canResetPassword === true"
+            class="mr-auto ml-4"
+            :userId="data.id"
+            :username="data.username"
+          />
           <button
             :class="['btn btn-sm', shouldShowRegister ? 'btn-outline-main' : 'btn-red']"
             type="button"
@@ -136,6 +142,7 @@
 <script>
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
+import ResetPasswordAction from '../components/reset-password-action.vue'
 
 import { useUserApiStore } from '@/stores/modules/api/user/user-store.js'
 import { formatDate, formatDateTime } from '@/services/utils/dayjs.js'
@@ -144,7 +151,8 @@ import { confirmSubmit, success } from '@/services/alert/sweetAlerts.js'
 export default {
   components: {
     BaseDataTable,
-    DropdownGeneric
+    DropdownGeneric,
+    ResetPasswordAction
   },
 
   setup() {

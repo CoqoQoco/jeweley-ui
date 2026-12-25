@@ -24,6 +24,8 @@ export default {
     upload: 'Upload',
     copy: 'Copy',
     logout: 'Logout',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     print: 'Print',
     downloadPng: 'Download PNG',
     genBarcode: 'Generate barcode'
