@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 
 import { initPdfMake } from '@/services/utils/pdf-make'
+import { createPreviewWatermark, INVOICE_WATERMARK_OPACITY } from '@/services/helper/pdf/shared/pdf-watermark.js'
 
 const A4_WIDTH_PT = 595.28
 const A4_HEIGHT_PT = 841.89
@@ -114,6 +115,7 @@ export const buildPrintModelA4DocDefinition = (model, { generatedAt = new Date()
     pageOrientation: 'portrait',
     pageMargins: 0,
     defaultStyle: { font: PRINT_FONT },
+    watermark: createPreviewWatermark({ opacity: INVOICE_WATERMARK_OPACITY }),
     content
   }
 }

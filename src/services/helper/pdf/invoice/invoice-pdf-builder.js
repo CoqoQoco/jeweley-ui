@@ -8,6 +8,7 @@ import { buildDocumentHeader } from '@/services/helper/pdf/shared/pdf-sections.j
 import { COMPANY_INFO, loadCompanyInfo } from '@/config/company-info.js'
 import { removeTableColumn } from '@/services/helper/pdf/shared/pdf-cells.js'
 import { formatItemStyleCode } from '@/services/utils/item-code.js'
+import { createPreviewWatermark, INVOICE_WATERMARK_OPACITY } from '@/services/helper/pdf/shared/pdf-watermark.js'
 import {
   classifyMaterial,
   getColumnHeaders,
@@ -1110,11 +1111,12 @@ export class InvoicePdfBuilder {
     return `INV-${timestamp}`
   }
 
-  async generatePDF() {
+  async generatePDF({ preview = false } = {}) {
     try {
       await this.preparePDF()
       const pdfMake = initPdfMake()
       const docDefinition = this.getDocDefinition()
+      if (preview) docDefinition.watermark = createPreviewWatermark({ opacity: INVOICE_WATERMARK_OPACITY })
       return pdfMake.createPdf(docDefinition)
     } catch (error) {
       console.error('Error generating PDF:', error)
@@ -1133,9 +1135,9 @@ export class InvoicePdfBuilder {
     }
   }
 
-  async openPDF() {
+  async openPDF({ preview = false } = {}) {
     try {
-      const pdf = await this.generatePDF()
+      const pdf = await this.generatePDF({ preview })
       pdf.open()
     } catch (error) {
       console.error('Error opening PDF:', error)
@@ -1144,7 +1146,7 @@ export class InvoicePdfBuilder {
   }
 
   async getPreviewUrl() {
-    const pdf = await this.generatePDF()
+    const pdf = await this.generatePDF({ preview: true })
     return new Promise((resolve) => {
       pdf.getBlob((blob) => resolve(URL.createObjectURL(blob)))
     })

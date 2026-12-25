@@ -41,6 +41,20 @@ Modal สำหรับยืนยันและแก้ไขข้อม�
 | close-modal | - | ปิด modal |
 | confirm-print | Object | ยืนยันการพิมพ์พร้อมข้อมูลที่แก้ไข |
 
+### การปิด drawer หลังกดพิมพ์
+
+- กระดาษ `a4` (ไม่ใช่ `draftMode`): modal ส่ง `confirm-print` อย่างเดียว ไม่ปิดเอง — parent (`index-view.vue` `printA4Invoice`) บันทึกประวัติ (`Invoice/PrintLog/Create`, `skipError`) ให้สำเร็จก่อน แล้วสร้าง PDF แล้วจึงปิด drawer
+  - บันทึกประวัติล้ม (4xx แสดงข้อความจาก API · network/5xx แสดง `view.sale.invoiceDetail.error.printLogFailed`) → ไม่ออกใบ drawer และข้อมูลที่กรอกยังอยู่
+  - แสดง loading กลางตั้งแต่บันทึกประวัติจนสร้าง PDF เสร็จ
+  - บันทึกประวัติสำเร็จแต่สร้าง PDF ล้ม → แสดง `view.sale.invoiceDetail.error.pdfFailedAfterLog` (บอกว่าบันทึกประวัติแล้ว กดพิมพ์ใหม่ได้) drawer ยังเปิด และโหลดรายการประวัติการพิมพ์ใหม่ผ่าน prop `historyVersion` (ไม่ prefill ซ้ำ ค่าที่กรอกไว้คงเดิม)
+  - กดซ้ำระหว่างรอไม่บันทึกซ้ำ (`isPrintingA4`)
+  - ปุ่มดาวน์โหลดในหน้าตัวอย่าง A4 ปิดตัวอย่างเฉพาะเมื่อออกใบสำเร็จ
+- กระดาษอื่น และ `draftMode`: ส่ง `confirm-print` แล้วปิดทันทีเหมือนเดิม
+
+### ลายน้ำ "ตัวอย่าง"
+
+PDF ที่ไม่ผ่านการบันทึกประวัติมีลายน้ำ: ตัวอย่าง A4 (standard + summary), PDF เวอร์ชัน (เปิดจากรายการเวอร์ชันและจาก version modal), และ "ดาวน์โหลด A4 เพื่อตรวจ" ของกระดาษต่อเนื่อง — ไฟล์ที่ดาวน์โหลดจากการพิมพ์จริงไม่มีลายน้ำ
+
 ## ข้อมูลที่ส่งกลับ (confirm-print event)
 
 ```javascript

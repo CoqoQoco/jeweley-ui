@@ -740,6 +740,10 @@ export default {
     draftMode: {
       type: Boolean,
       default: false
+    },
+    historyVersion: {
+      type: Number,
+      default: 0
     }
   },
 
@@ -1023,6 +1027,10 @@ export default {
       },
       immediate: true
     },
+    // โหลดเฉพาะรายการประวัติ — ห้าม prefill ซ้ำ จะทับค่าที่ผู้ใช้กรอกไว้
+    historyVersion() {
+      if (this.isShowModal && !this.draftMode) this.loadPrintLogList()
+    },
     previewWatchSnapshot() {
       this.scheduleAutoPreview()
     },
@@ -1190,15 +1198,15 @@ export default {
         return
       }
       if (!this.invoiceData || !this.invoiceData.invoiceNumber) return
-      const res = await this.invoiceStore.fetchPrintLogList({ invoiceNumber: this.invoiceData.invoiceNumber })
-      if (res && res.data) {
-        this.printLogs = res.data
-      } else {
-        this.printLogs = []
-      }
+      await this.loadPrintLogList()
       this.prefillPrintedInvoiceNumber()
       this.prefillCustomRemark()
       this.prefillGemColumnMap()
+    },
+
+    async loadPrintLogList() {
+      const res = await this.invoiceStore.fetchPrintLogList({ invoiceNumber: this.invoiceData.invoiceNumber })
+      this.printLogs = res?.data || []
     },
 
     restoreSystemInvoiceNumber() {
@@ -1421,11 +1429,15 @@ export default {
       storage.setItem('bill-print-column-flags', JSON.stringify(toSave))
     },
 
-    closeModal() {
+    clearAutoPreviewTimer() {
       if (this.autoPreviewTimer) {
         clearTimeout(this.autoPreviewTimer)
         this.autoPreviewTimer = null
       }
+    },
+
+    closeModal() {
+      this.clearAutoPreviewTimer()
       this.$emit('close-modal')
     },
 
@@ -1485,8 +1497,10 @@ export default {
       if (!this.validatePrintData()) return
 
       confirmIfBarcodePrinter(this.selectedPrinter, getBarcodePrinterName(), this.barcodePrinterConfirmTexts(), () => {
+        this.clearAutoPreviewTimer()
         this.$emit('confirm-print', this.buildPrintData())
-        this.closeModal()
+        // A4: parent ปิดเองหลังออกใบสำเร็จ — บันทึกประวัติล้มต้องเหลือข้อมูลที่กรอกไว้
+        if (this.draftMode || this.paperSize !== 'a4') this.closeModal()
       })
     },
 

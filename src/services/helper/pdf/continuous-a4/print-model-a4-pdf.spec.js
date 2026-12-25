@@ -61,6 +61,12 @@ describe('buildPrintModelA4DocDefinition', () => {
     expect(notes[0].table.body[0][0].text).toContain('14/11/2026 09:05')
   })
 
+  it('has the preview watermark so the file cannot pass as a real document', () => {
+    const def = buildPrintModelA4DocDefinition(buildModel(), { generatedAt })
+    expect(def.watermark.text).toBe('ตัวอย่าง')
+    expect(def.watermark.opacity).toBe(0.2)
+  })
+
   it('collapses newlines in text to a single space', () => {
     const model = { pages: [[{ x: 1, y: 1, text: 'a\nb\r\nc', fontSize: 10 }]] }
     const def = buildPrintModelA4DocDefinition(model, { generatedAt })

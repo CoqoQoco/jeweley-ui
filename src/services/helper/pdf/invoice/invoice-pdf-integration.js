@@ -66,7 +66,7 @@ export class InvoicePdfIntegration {
 
       // Open PDF in new tab if requested
       if (options.open) {
-        await this.pdfBuilder.openPDF()
+        await this.pdfBuilder.openPDF({ preview: !!options.watermark })
       }
 
       return {

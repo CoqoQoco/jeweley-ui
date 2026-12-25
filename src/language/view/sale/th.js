@@ -67,7 +67,7 @@ export const invoiceDetail = {
   menuExcel: 'Excel',
   menuMore: 'เพิ่มเติม',
   menuCancelGroup: 'การยกเลิก',
-  printVersionTooltip: 'พิมพ์ PDF',
+  printVersionTooltip: 'ดูตัวอย่าง PDF',
   exportSummaryExcel: 'Excel ใบสรุปตามประเภท',
   summaryTitle: 'ใบสรุปตามประเภทสินค้า',
   cancelInvoiceOnly: 'ยกเลิก Invoice',
@@ -316,6 +316,9 @@ export const invoiceDetail = {
     noDeliveryNote: 'ไม่พบข้อมูล Delivery Note',
     cannotCreatePDF: 'ไม่สามารถสร้าง PDF ได้',
     noInvoiceData: 'ไม่พบข้อมูล Invoice',
+    printLogFailedTitle: 'บันทึกประวัติไม่สำเร็จ',
+    printLogFailed: 'บันทึกประวัติการพิมพ์ไม่สำเร็จ จึงยังไม่ออกใบ ข้อมูลที่กรอกไว้ยังอยู่ กดพิมพ์ใหม่ได้เลยครับ',
+    pdfFailedAfterLog: 'บันทึกประวัติการพิมพ์ครั้งนี้แล้ว แต่สร้างไฟล์ไม่สำเร็จ กดพิมพ์ใหม่ได้เลยครับ',
     cannotCancel: 'ไม่สามารถยกเลิก Invoice ได้',
     noPaymentData: 'ไม่พบข้อมูลการชำระเงิน',
     cannotDelete: 'ไม่สามารถลบได้'

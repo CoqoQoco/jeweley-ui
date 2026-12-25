@@ -67,7 +67,7 @@ export const invoiceDetail = {
   menuExcel: 'Excel',
   menuMore: 'More',
   menuCancelGroup: 'Cancellation',
-  printVersionTooltip: 'Print PDF',
+  printVersionTooltip: 'Preview PDF',
   exportSummaryExcel: 'Summary Excel',
   summaryTitle: 'SUMMARY BY PRODUCT TYPE',
   cancelInvoiceOnly: 'Cancel invoice',
@@ -316,6 +316,9 @@ export const invoiceDetail = {
     noDeliveryNote: 'Delivery Note data not found',
     cannotCreatePDF: 'Cannot create PDF',
     noInvoiceData: 'Invoice data not found',
+    printLogFailedTitle: 'Could not save history',
+    printLogFailed: 'Could not save the print history, so the invoice was not issued. Your entries are kept, so you can print again right away',
+    pdfFailedAfterLog: 'This print was recorded in the history, but the file could not be created. You can print again',
     cannotCancel: 'Cannot cancel Invoice',
     noPaymentData: 'Payment data not found',
     cannotDelete: 'Cannot delete'

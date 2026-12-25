@@ -3,6 +3,7 @@ import 'dayjs/locale/en'
 import { initPdfMake } from '@/services/utils/pdf-make'
 import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
 import { formatItemStyleCode } from '@/services/utils/item-code.js'
+import { createPreviewWatermark, INVOICE_WATERMARK_OPACITY } from '@/services/helper/pdf/shared/pdf-watermark.js'
 import { COMPANY_INFO, COMPANY_TAX_ID, COMPANY_BANK, loadCompanyInfo } from '@/config/company-info.js'
 import { PDF_COLORS, PDF_STYLES, PDF_FONT } from '../shared/pdf-theme.js'
 import { formatPrice, formatQtyText } from '../shared/pdf-format.js'
@@ -301,10 +302,12 @@ export class InvoiceSummaryPdfBuilder {
     }
   }
 
-  async generatePDF() {
+  async generatePDF({ preview = false } = {}) {
     await this.preparePDF()
     const pdfMake = initPdfMake()
-    return pdfMake.createPdf(this.getDocDefinition())
+    const docDefinition = this.getDocDefinition()
+    if (preview) docDefinition.watermark = createPreviewWatermark({ opacity: INVOICE_WATERMARK_OPACITY })
+    return pdfMake.createPdf(docDefinition)
   }
 
   async downloadPDF() {
@@ -313,13 +316,13 @@ export class InvoiceSummaryPdfBuilder {
     pdf.download(filename)
   }
 
-  async openPDF() {
-    const pdf = await this.generatePDF()
+  async openPDF({ preview = false } = {}) {
+    const pdf = await this.generatePDF({ preview })
     pdf.open()
   }
 
   async getPreviewUrl() {
-    const pdf = await this.generatePDF()
+    const pdf = await this.generatePDF({ preview: true })
     return new Promise(resolve => {
       pdf.getBlob(blob => resolve(URL.createObjectURL(blob)))
     })

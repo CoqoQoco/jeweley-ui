@@ -135,7 +135,7 @@
                         @click.stop="printVersion(version)"
                         :title="$t('view.sale.invoiceDetail.printVersionTooltip')"
                       >
-                        <i class="bi bi-printer"></i>
+                        <i class="bi bi-eye"></i>
                       </button>
                     </div>
                   </div>
@@ -198,6 +198,7 @@
         :invoiceData="invoiceData"
         :isPreviewOpen="isShowPreviewModal || isShowContinuousPreview"
         :sellerName="sellerName"
+        :historyVersion="printHistoryVersion"
         :invoiceItems="invoiceItems"
         :invoiceTotalExSpecial="invoiceTotalExSpecial"
         @close-modal="showConfirmPrintModal = false"
@@ -343,6 +344,7 @@ import { deliveryPdfService } from '@/services/helper/pdf/delivery/delivery-pdf-
 import { guaranteeCardPdfService } from '@/services/helper/pdf/guarantee-card/guarantee-card-pdf-integration.js'
 import { checkCardPrinterReady } from '@/services/helper/pdf/guarantee-card/guarantee-card-printer-check.js'
 import { useLoadingStore } from '@/stores/modules/master/loading-store.js'
+import { loadCompanyInfo } from '@/config/company-info.js'
 import { printCardsInBatches } from '@/services/helper/pdf/guarantee-card/guarantee-card-batch-print.js'
 import { certificatePdfService } from '@/services/helper/pdf/certificate/certificate-pdf-integration.js'
 import { useCertificateApiStore } from '@/stores/modules/api/sale/certificate-store.js'
@@ -419,6 +421,8 @@ export default {
       showDeleteReasonModal: false,
       showSaleTeamModal: false,
       isShowPreviewModal: false,
+      isPrintingA4: false,
+      printHistoryVersion: 0,
       previewUrl: '',
       previewSource: 'invoice',
       lastGuaranteeCards: null,
@@ -892,7 +896,7 @@ export default {
 
       if (response && response.data) {
         const versionData = JSON.parse(response.data)
-        this.generateVersionPDF(versionData, { open: true, download: false })
+        this.generateVersionPDF(versionData)
       }
     },
 
@@ -1759,7 +1763,7 @@ export default {
       this.showVersionModal = false
     },
     handlePreviewVersion(versionData) {
-      this.generateVersionPDF(versionData, { open: true, download: false })
+      this.generateVersionPDF(versionData)
     },
     async handleConfirmPrint(printData) {
       if (!printData || !printData.invoiceNumber) {
@@ -1848,7 +1852,37 @@ export default {
             data: JSON.stringify(withBridgeDiagnostics(logPayload, bridgeResult))
           })
           return
-        } else {
+        }
+
+        return await this.printA4Invoice(printData, pdfData, options)
+      }
+    },
+    // บันทึกประวัติให้สำเร็จก่อนออกใบ — ไม่มีประวัติ ห้ามได้ใบ
+    async printA4Invoice(printData, pdfData, options) {
+      if (this.isPrintingA4) return false
+      this.isPrintingA4 = true
+      useLoadingStore().showLoading()
+      try {
+        try {
+          await this.invoiceStore.createPrintLog({
+            invoiceNumber: printData.invoiceNumber,
+            invoiceRunning: this.invoiceData.invoiceNumber,
+            paperType: printData.invoiceTemplate === 'summary' ? 'a4-summary' : 'a4',
+            data: JSON.stringify({ flags: null, billOffset: null, continuousOffset: null, printerName: printData.printerName, template: printData.invoiceTemplate, mergeSilverLines: options.mergeSilverLines, showImages: options.showImages })
+          }, { skipError: true })
+        } catch (logError) {
+          if (isClientRejection(logError)) {
+            this.showClientRejection(logError)
+            return false
+          }
+          error(this.$t('view.sale.invoiceDetail.error.printLogFailed'), this.$t('view.sale.invoiceDetail.error.printLogFailedTitle'))
+          return false
+        }
+
+        try {
+          // โหลดข้อมูลบริษัท (cache) ก่อน แล้วเปิด loading ใหม่ — axios ซ่อน loading เมื่อ request จบ ต้องยังแสดงระหว่างสร้าง PDF
+          await loadCompanyInfo()
+          useLoadingStore().showLoading()
           if (printData.invoiceTemplate === 'summary') {
             await invoiceSummaryPdfService.generateInvoiceSummaryPDF(pdfData, options)
           } else {
@@ -1859,15 +1893,19 @@ export default {
               showSeller: printData.showSeller !== undefined ? printData.showSeller : true
             })
           }
+        } catch {
+          // ประวัติถูกบันทึกแล้ว — ให้ drawer ที่ยังเปิดโหลดรายการใหม่
+          this.printHistoryVersion++
+          error(this.$t('view.sale.invoiceDetail.error.pdfFailedAfterLog'), this.$t('view.sale.invoiceDetail.error.cannotCreatePDF'))
+          return false
         }
+
+        this.showConfirmPrintModal = false
         success(this.$t('view.sale.invoiceDetail.success.createPDF'), 'Invoice PDF')
-        const a4PaperType = printData.invoiceTemplate === 'summary' ? 'a4-summary' : 'a4'
-        this.invoiceStore.createPrintLog({
-          invoiceNumber: printData.invoiceNumber,
-          invoiceRunning: this.invoiceData.invoiceNumber,
-          paperType: a4PaperType,
-          data: JSON.stringify({ flags: null, billOffset: null, continuousOffset: null, printerName: printData.printerName, template: printData.invoiceTemplate, mergeSilverLines: options.mergeSilverLines, showImages: options.showImages })
-        })
+        return true
+      } finally {
+        this.isPrintingA4 = false
+        useLoadingStore().hideLoading()
       }
     },
     async handlePreviewPrint(printData) {
@@ -1975,13 +2013,14 @@ export default {
       this.previewSource = 'invoice'
     },
 
-    handlePreviewDownload() {
+    async handlePreviewDownload() {
       if (this.previewSource === 'guarantee') {
         this.handleConfirmGuaranteePrint(this.lastGuaranteeCards)
       } else if (this.previewSource === 'certificate') {
         this.handleConfirmCertificatePrint(this.lastCertificateData)
       } else {
-        this.handleConfirmPrint(this.lastPreviewPrintData)
+        const issued = await this.handleConfirmPrint(this.lastPreviewPrintData)
+        if (!issued) return
       }
       this.closePreviewModal()
     },
@@ -1996,7 +2035,8 @@ export default {
       this.closeContinuousPreview()
     },
 
-    async generateVersionPDF(versionData, options = { open: false, download: true }) {
+    // PDF เวอร์ชันไม่บันทึกประวัติการพิมพ์ จึงเปิดแบบมีลายน้ำเท่านั้น
+    async generateVersionPDF(versionData) {
       {
         const pdfData = {
           saleOrder: {
@@ -2029,18 +2069,15 @@ export default {
 
         const pdfOptions = {
           invoiceNo: `${this.invoiceData.invoiceNumber}-V${versionData.versionNumber}`,
-          invoiceDate: dayjs(this.invoiceData.createDate).format('DD/MM/YYYY'),
+          invoiceDate: dayjs(this.invoiceData.createDate),
           sellerName: this.sellerName,
           showSeller: true,
-          download: options.download,
-          open: options.open
+          download: false,
+          open: true,
+          watermark: true
         }
 
         await invoicePdfService.generateInvoicePDF(pdfData, pdfOptions)
-
-        if (options.download) {
-          success(this.$t('view.sale.invoiceDetail.success.createPDF'), 'Invoice Version PDF')
-        }
       }
     },
     // ==================== Payment (usePaymentSubmit) ====================

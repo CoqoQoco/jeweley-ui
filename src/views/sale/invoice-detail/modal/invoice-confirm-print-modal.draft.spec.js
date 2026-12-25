@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import InvoiceConfirmPrintModal from './invoice-confirm-print-modal.vue'
 
@@ -98,6 +98,54 @@ describe('InvoiceConfirmPrintModal - draftMode', () => {
     vm.onBillFlagChange()
     expect(setItem).toHaveBeenCalledWith('bill-print-column-flags', expect.any(String))
     expect(fetchPrintLogList).toHaveBeenCalled()
+  })
+})
+
+describe('InvoiceConfirmPrintModal - closing after print', () => {
+  beforeEach(() => {
+    fetchPrintLogList.mockReset()
+  })
+
+  it.each([
+    ['a4', false, false],
+    ['bill', false, true],
+    ['vat-bridge', false, true],
+    ['bill', true, true]
+  ])('paper %s draft=%s -> closes itself: %s', async (paperSize, draftMode, closes) => {
+    const wrapper = create({ draftMode, invoiceData: { invoiceNumber: 'INV-1' } })
+    await wrapper.vm.$nextTick()
+    const vm = wrapper.vm.$.proxy
+    vm.paperSize = paperSize
+    vm.selectedPrinter = null
+    vm.onConfirmPrint()
+    expect(wrapper.emitted('confirm-print')).toBeTruthy()
+    expect(!!wrapper.emitted('close-modal')).toBe(closes)
+  })
+})
+
+describe('InvoiceConfirmPrintModal - reload print history', () => {
+  beforeEach(() => {
+    fetchPrintLogList.mockReset()
+  })
+
+  it('reloads the list on historyVersion change without overwriting typed values', async () => {
+    fetchPrintLogList.mockResolvedValue({ data: [] })
+    const wrapper = create({ invoiceData: { invoiceNumber: 'INV-1' } })
+    await flushPromises()
+    const vm = wrapper.vm.$.proxy
+    vm.printData.invoiceNumber = 'TYPED-1'
+    vm.printData.sellerName = 'typed seller'
+    vm.customRemark = 'typed remark'
+    fetchPrintLogList.mockResolvedValue({
+      data: [{ running: 1, invoiceNo: 'OTHER-9', paperType: 'bill', printedAt: '2026-01-01', data: JSON.stringify({ customRemark: 'old', flags: {} }) }]
+    })
+    await wrapper.setProps({ historyVersion: 1 })
+    await flushPromises()
+    expect(fetchPrintLogList).toHaveBeenCalledTimes(2)
+    expect(vm.printLogs).toHaveLength(1)
+    expect(vm.printData.invoiceNumber).toBe('TYPED-1')
+    expect(vm.printData.sellerName).toBe('typed seller')
+    expect(vm.customRemark).toBe('typed remark')
   })
 })
 

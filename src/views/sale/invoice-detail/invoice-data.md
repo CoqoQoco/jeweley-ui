@@ -624,7 +624,7 @@ const options = {
 await invoicePdfService.generateInvoicePDF(pdfData, options)
 ```
 
-### 11.2 generateVersionPDF(versionData, options)
+### 11.2 generateVersionPDF(versionData)
 
 **หน้าที่**: สร้าง PDF จากข้อมูล Version
 
@@ -632,6 +632,7 @@ await invoicePdfService.generateInvoicePDF(pdfData, options)
 - ใช้ข้อมูล `versionData` แทน `invoiceData` สำหรับ currency และ financial data
 - ใช้ `versionData.items` แทน `invoiceItems`
 - Invoice number ต่อท้ายด้วย `{invoiceNumber}-V{versionNumber}`
+- เปิดในแท็บใหม่พร้อมลายน้ำ "ตัวอย่าง" เท่านั้น ไม่ดาวน์โหลด ไม่บันทึกประวัติการพิมพ์
 
 ---
 

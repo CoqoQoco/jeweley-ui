@@ -4,6 +4,7 @@
     "change-password-forced.spec.js",
     "export-shipment-add-all-filter.spec.js",
     "export-shipment-scan.spec.js",
+    "invoice-a4-print-log.spec.js",
     "invoice-bill-vat.spec.js",
     "invoice-merge-silver.spec.js",
     "invoice-money.spec.js",
