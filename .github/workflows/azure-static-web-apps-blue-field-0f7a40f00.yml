@@ -1,5 +1,7 @@
 # Security hardening per TK202612030020: actions pinned by SHA, deploy only on push to release.
-# To bump an action, look up the new tag SHA with `git ls-remote https://github.com/<owner>/<repo> <tag>`.
+# Dependabot (.github/dependabot.yml, TK202612210015) opens a monthly PR as a reminder only: do NOT merge it on GitHub.
+# To bump an action, edit the SHA on local main and verify it with `git ls-remote https://github.com/<owner>/<repo> "<tag>*"`.
+# For an annotated tag, use the `<tag>^{}` value.
 name: Azure Static Web Apps CI/CD
 
 on:
