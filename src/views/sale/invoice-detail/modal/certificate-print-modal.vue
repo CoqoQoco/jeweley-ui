@@ -199,6 +199,9 @@
             :label="$t('view.sale.certificate.printThisCertificate')"
             class="mb-2"
           />
+          <p v-if="!certificate.selected" class="card-locked-note">
+            {{ $t('view.sale.certificate.cardLockedHint') }}
+          </p>
 
           <div
             class="issue-badge mb-3"
@@ -1103,5 +1106,11 @@ export default {
     align-items: center;
     justify-content: flex-start;
   }
+}
+
+.card-locked-note {
+  margin: 0 0 var(--sp-md);
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
 }
 </style>

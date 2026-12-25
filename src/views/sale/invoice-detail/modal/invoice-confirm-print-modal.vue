@@ -366,6 +366,7 @@
                   <RadioGroupGeneric
                     v-model="billElementFlags.productCodeMode"
                     :disabled="!billElementFlags.showProductNumber"
+                    :disabledReason="$t('view.sale.invoiceDetail.productCodeModeLockedHint')"
                     :options="productCodeModeOptions"
                     optionLabel="label"
                     optionValue="value"
@@ -581,15 +582,13 @@
                   optionLabel="label"
                   optionValue="value"
                   :disabled="isTaxVatModeLocked"
+                  :disabledReason="$t('view.sale.invoiceDetail.taxVatModeLockedHint')"
                 />
               </FormFieldGeneric>
-              <small v-if="isTaxVatModeLocked" class="form-text text-muted">
-                {{ $t('view.sale.invoiceDetail.taxVatModeLockedHint') }}
-              </small>
-              <small v-else-if="taxVatMode === 'include' && Number(taxVatPercent) > 0" class="form-text text-muted">
+              <small v-if="!isTaxVatModeLocked && taxVatMode === 'include' && Number(taxVatPercent) > 0" class="form-text text-muted">
                 {{ $t('view.sale.invoiceDetail.taxVatModeIncludeHint') }}
               </small>
-              <small v-else-if="taxVatMode === 'exclude'" class="form-text text-muted">
+              <small v-else-if="!isTaxVatModeLocked && taxVatMode === 'exclude'" class="form-text text-muted">
                 {{ $t('view.sale.invoiceDetail.taxVatModeExcludeHint') }}
               </small>
             </div>

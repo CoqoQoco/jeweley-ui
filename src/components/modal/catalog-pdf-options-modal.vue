@@ -16,14 +16,15 @@
           v-model="showPrice"
           :label="$t('common.catalogPdf.showPrice')"
           :disabled="!canShowPrice"
+          :disabledReason="disabledReason"
         />
-        <p v-if="disabledReason" class="pdf-options__reason">{{ disabledReason }}</p>
 
         <div class="pdf-options__strike">
           <CheckboxGeneric
             v-model="showStrike"
             :label="$t('common.catalogPdf.showStrike')"
             :disabled="!showPrice"
+            :disabledReason="canShowPrice ? $t('common.catalogPdf.reasonShowPriceFirst') : ''"
           />
         </div>
 
@@ -123,12 +124,6 @@ export default {
   display: flex;
   flex-direction: column;
   gap: var(--sp-md);
-
-  &__reason {
-    margin: 0;
-    font-size: var(--fs-sm);
-    color: var(--base-red);
-  }
 
   &__strike {
     padding-left: var(--sp-xl);

@@ -512,6 +512,10 @@ export default {
       )
     },
 
+    noItemsHint() {
+      return this.invoiceItems.length ? '' : this.$t('view.sale.invoiceDetail.noItemsHint')
+    },
+
     otherDocMenuItems() {
       return [
         {
@@ -525,7 +529,7 @@ export default {
           icon: 'bi-patch-check',
           label: this.$t('view.sale.invoiceDetail.printGuarantee'),
           disabled: !this.canPrintGuarantee,
-          hint: this.canPrintGuarantee ? '' : this.$t('view.sale.invoiceDetail.guaranteeNotAvailable'),
+          hint: this.canPrintGuarantee ? '' : this.noItemsHint || this.$t('view.sale.invoiceDetail.guaranteeNotAvailable'),
           command: this.printGuaranteeCard
         },
         {
@@ -533,7 +537,7 @@ export default {
           icon: 'bi-award',
           label: this.$t('view.sale.invoiceDetail.printCertificate'),
           disabled: !this.canPrintCertificate,
-          hint: this.canPrintCertificate ? '' : this.$t('view.sale.invoiceDetail.certificateNotAvailable'),
+          hint: this.canPrintCertificate ? '' : this.noItemsHint || this.$t('view.sale.invoiceDetail.certificateNotAvailable'),
           command: this.printCertificate
         },
         {
@@ -541,6 +545,7 @@ export default {
           icon: 'bi-images',
           label: this.$t('view.sale.invoiceDetail.printPhotoSheet'),
           disabled: !this.invoiceItems.length,
+          hint: this.noItemsHint,
           command: this.printPhotoSheet
         },
         {
@@ -548,6 +553,7 @@ export default {
           icon: 'bi-download',
           label: this.$t('view.sale.invoiceDetail.downloadImagesZip'),
           disabled: !this.invoiceItems.length || this.isDownloadingImagesZip,
+          hint: this.noItemsHint,
           command: this.onDownloadImagesZip
         },
         {
@@ -555,6 +561,7 @@ export default {
           icon: 'bi-file-earmark-pdf',
           label: this.$t('view.sale.invoiceDetail.printSummaryPdf'),
           disabled: !this.invoiceItems.length,
+          hint: this.noItemsHint,
           command: this.printSummary
         }
       ]
@@ -573,6 +580,7 @@ export default {
           icon: 'bi-file-earmark-excel',
           label: this.$t('view.sale.invoiceDetail.exportSummaryExcel'),
           disabled: !this.invoiceItems.length,
+          hint: this.noItemsHint,
           command: this.exportSummaryExcel
         }
       ]

@@ -318,7 +318,6 @@ export default {
     align-items: center;
     min-height: 32px;
     padding-right: var(--sp-sm);
-    cursor: pointer;
   }
 }
 

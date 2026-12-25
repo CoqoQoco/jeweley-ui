@@ -331,7 +331,7 @@
             </div>
           </div>
 
-          <div class="form-row">
+          <div class="form-row code-mode-form-row">
             <label class="form-label-col">{{ $t('view.sale.invoiceDetail.billProductCodeMode') }}</label>
             <div class="form-input-col">
               <RadioGroupGeneric
@@ -340,6 +340,7 @@
                 optionLabel="label"
                 optionValue="value"
                 :disabled="!form.showProductNumber"
+                :disabledReason="$t('view.sale.invoiceDetail.productCodeModeLockedHint')"
                 inline
               />
             </div>
@@ -990,7 +991,8 @@ export default {
   gap: 12px;
   margin-bottom: 8px;
 
-  &.printer-form-row {
+  &.printer-form-row,
+  &.code-mode-form-row {
     align-items: flex-start;
   }
 

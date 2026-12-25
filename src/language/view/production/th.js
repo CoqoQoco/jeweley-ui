@@ -692,6 +692,7 @@ export default {
     emptyJobsHint: 'กดค้นหาเพื่อแสดงรายการงานของช่าง',
     countInCalc: 'คิด',
     countInLoss: 'คิด %Loss',
+    countInLossLockedHint: 'บรรทัดที่ไม่ได้ติ๊ก "คิด" จะเลือก "คิด %Loss" ไม่ได้',
     lossBaseLabel: 'ฐานคำนวณ %Loss',
     notCounted: 'ไม่นำมาคิด',
     printTitle: 'พิมพ์เอกสาร',

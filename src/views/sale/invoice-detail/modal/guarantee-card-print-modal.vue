@@ -240,6 +240,9 @@
             :label="$t('view.sale.guaranteeCard.printThisCard')"
             class="mb-3"
           />
+          <p v-if="!card.selected" class="card-locked-note">
+            {{ $t('view.sale.guaranteeCard.cardLockedHint') }}
+          </p>
 
           <div
             class="issue-badge mb-3"
@@ -1072,5 +1075,11 @@ export default {
     background: var(--color-highlight-bg);
     color: #6c757d;
   }
+}
+
+.card-locked-note {
+  margin: 0 0 var(--sp-md);
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
 }
 </style>

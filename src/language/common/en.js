@@ -101,6 +101,7 @@ export default {
     countWithoutPrice: '{count} item(s) without price (price will not be shown)',
     reasonNoPrice: 'No item has a price yet, so prices cannot be shown',
     reasonNoPermission: 'You do not have permission to view prices',
+    reasonShowPriceFirst: 'Turn on "Show prices" first',
     confirm: 'Generate PDF'
   },
   lang: {

@@ -101,6 +101,7 @@ export default {
     countWithoutPrice: 'ไม่มีราคา {count} รายการ (จะไม่แสดงราคา)',
     reasonNoPrice: 'ยังไม่มีสินค้าที่กรอกราคา จึงเปิดแสดงราคาไม่ได้',
     reasonNoPermission: 'คุณไม่มีสิทธิ์ดูราคา',
+    reasonShowPriceFirst: 'เปิด "แสดงราคา" ก่อน จึงจะเลือกได้',
     confirm: 'สร้าง PDF'
   },
   lang: {

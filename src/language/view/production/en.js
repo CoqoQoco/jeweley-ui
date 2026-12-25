@@ -692,6 +692,7 @@ export default {
     emptyJobsHint: 'Press Search to display worker jobs',
     countInCalc: 'Count',
     countInLoss: 'Loss %',
+    countInLossLockedHint: 'Lines not counted in the calculation cannot be included in Loss %',
     lossBaseLabel: '%Loss Base',
     notCounted: 'Not counted',
     printTitle: 'Print Document',

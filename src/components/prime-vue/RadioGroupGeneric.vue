@@ -12,6 +12,7 @@
         :modelValue="modelValue"
         :name="groupId"
         :disabled="disabled"
+        :pt="inputPt"
         @update:modelValue="$emit('update:modelValue', $event)"
       />
       <label
@@ -22,6 +23,7 @@
         {{ getOptionLabel(option) }}
       </label>
     </div>
+    <p v-if="showReason" :id="reasonId" class="radio-reason">{{ disabledReason }}</p>
   </div>
 </template>
 
@@ -60,6 +62,10 @@ export default {
     disabled: {
       type: Boolean,
       default: false
+    },
+    disabledReason: {
+      type: String,
+      default: ''
     }
   },
 
@@ -69,6 +75,20 @@ export default {
     _uid++
     return {
       groupId: `radio-group-${_uid}`
+    }
+  },
+
+  computed: {
+    showReason() {
+      return this.disabled && !!this.disabledReason
+    },
+
+    reasonId() {
+      return `${this.groupId}-reason`
+    },
+
+    inputPt() {
+      return { input: { 'aria-describedby': this.showReason ? this.reasonId : undefined } }
     }
   },
 
@@ -102,7 +122,8 @@ export default {
   &.is-inline {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: var(--sp-md);
+    column-gap: var(--sp-md);
+    row-gap: var(--sp-xs);
   }
 }
 
@@ -121,9 +142,21 @@ export default {
   color: var(--base-font-color);
 
   &.is-disabled {
-    opacity: 0.5;
+    color: var(--base-sub-color);
+    opacity: 0.75;
     cursor: not-allowed;
   }
+}
+
+.radio-reason {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: var(--lh-sm);
+  color: var(--base-sub-color);
+}
+
+.radio-group-wrapper.is-inline .radio-reason {
+  flex-basis: 100%;
 }
 
 :deep(.p-radiobutton) {
