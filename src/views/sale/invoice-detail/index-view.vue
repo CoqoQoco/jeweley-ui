@@ -1302,7 +1302,7 @@ export default {
       }
       this.showCertificateModal = true
     },
-    async handlePreviewCertificate({ certificates, signerTitle, brand }) {
+    async handlePreviewCertificate({ certificates, signerTitle, brand, saveBrandAsCustomerDefault }) {
       try {
         const res = await certificatePdfService.generateCertificatePDF(certificates, {
           preview: true,
@@ -1310,7 +1310,7 @@ export default {
           invoiceNumber: this.invoiceData.invoiceNumber,
           brand
         })
-        this.lastCertificateData = { certificates, signerTitle, brand }
+        this.lastCertificateData = { certificates, signerTitle, brand, saveBrandAsCustomerDefault }
         this.previewSource = 'certificate'
         this.previewUrl = res.previewUrl
         this.isShowPreviewModal = true

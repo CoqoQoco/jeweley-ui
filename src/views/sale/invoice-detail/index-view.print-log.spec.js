@@ -2,12 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const generateInvoicePDF = vi.fn().mockResolvedValue()
 const generateGuaranteeCardPDF = vi.fn().mockResolvedValue()
+const generateCertificatePDF = vi.fn().mockResolvedValue({ previewUrl: 'blob:preview' })
 
 vi.mock('@/services/helper/pdf/invoice/invoice-pdf-integration.js', () => ({
   invoicePdfService: { generateInvoicePDF: (...a) => generateInvoicePDF(...a) }
 }))
 vi.mock('@/services/helper/pdf/guarantee-card/guarantee-card-pdf-integration.js', () => ({
   guaranteeCardPdfService: { generateGuaranteeCardPDF: (...a) => generateGuaranteeCardPDF(...a) }
+}))
+vi.mock('@/services/helper/pdf/certificate/certificate-pdf-integration.js', () => ({
+  certificatePdfService: { generateCertificatePDF: (...a) => generateCertificatePDF(...a) }
 }))
 vi.mock('@/services/alert/sweetAlerts.js', () => ({
   error: vi.fn(), success: vi.fn(), warning: vi.fn(), confirm: vi.fn()
@@ -31,6 +35,54 @@ function makeCtx() {
     }
   }
 }
+
+function makeCertificateCtx() {
+  const createCertificates = vi.fn().mockResolvedValue({})
+  const ctx = {
+    $t: (k) => k,
+    certificateStore: { createCertificates, uploadImage: vi.fn() },
+    invoiceData: { invoiceNumber: 'SYS-1', customerCode: 'C001' },
+    certificateHistoryVersion: 0,
+    lastCertificateData: null,
+    previewSource: 'invoice',
+    previewUrl: '',
+    isShowPreviewModal: false,
+    showClientRejection: vi.fn()
+  }
+  const names = [
+    'handlePreviewCertificate',
+    'handlePreviewDownload',
+    'handleConfirmCertificatePrint',
+    'saveCertificateHistory',
+    'finishCertificatePrint',
+    'closePreviewModal'
+  ]
+  names.forEach((name) => {
+    ctx[name] = InvoiceDetailView.methods[name].bind(ctx)
+  })
+  return { createCertificates, ctx }
+}
+
+describe('invoice-detail certificate preview download keeps saveBrandAsCustomerDefault', () => {
+  beforeEach(() => {
+    generateCertificatePDF.mockClear()
+    URL.revokeObjectURL = vi.fn()
+  })
+
+  it.each([true, false])('flag %s ถูกส่งต่อถึง createCertificates', async (flag) => {
+    const { ctx, createCertificates } = makeCertificateCtx()
+    await ctx.handlePreviewCertificate({
+      certificates: [{ certificateNo: 'CT1', stockNumber: 'S1', itemNo: 1 }],
+      signerTitle: 't',
+      brand: { mode: 'customer', name: 'ABC', logoPath: 'brand/a.png' },
+      saveBrandAsCustomerDefault: flag
+    })
+    ctx.handlePreviewDownload()
+    await vi.waitFor(() => expect(ctx.certificateHistoryVersion).toBe(1))
+    expect(createCertificates).toHaveBeenCalledTimes(1)
+    expect(createCertificates.mock.calls[0][0].saveBrandAsCustomerDefault).toBe(flag)
+  })
+})
 
 describe('invoice-detail print log sends invoiceRunning = system number', () => {
   beforeEach(() => {
