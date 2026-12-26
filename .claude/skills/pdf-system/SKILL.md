@@ -7,7 +7,7 @@ description: การสร้าง PDF ด้วย pdfmake — ใช้เ�
 
 ## กฎหลัก
 
-ใช้ **pdfmake** สร้างเอกสาร PDF — font ที่ใช้จริงในทุก builder ปัจจุบันคือ **`PDF_FONT`** (ChakraPetch) จาก `shared/pdf-theme.js` ดูตาราง "การเลือก font" ด้านล่างสำหรับรายละเอียด
+ใช้ **pdfmake** สร้างเอกสาร PDF — ใช้ค่าคงที่ฟอนต์จาก `shared/pdf-theme.js`: ปกติ **`PDF_FONT`** (ChakraPetch), สลิปหัวเข็ม **`PDF_FONT_DOT_MATRIX`** (Prompt) ดูตาราง "การเลือก font" ด้านล่างสำหรับรายละเอียดและ builder ที่ใช้ฟอนต์อื่น
 
 ---
 
@@ -131,11 +131,13 @@ export const initPdfMake = () => {
 
 | ประเภทเอกสาร | Font | หมายเหตุ |
 |---|---|---|
-| Builder ทุกตัวใน `src/services/helper/pdf/` (billing-note, invoice-summary, material-sale, quotation, sale-order, invoice, delivery, gold-loss-tang, appraisal, gem-barcode, worker-wages, pre-plan-order-form, product-catalog, FilePlanProduction, FilePlanEmbed ฯลฯ) | `PDF_FONT` (= `'ChakraPetch'`) จาก `shared/pdf-theme.js` | มาตรฐานปัจจุบัน — ทุก builder ที่มีอยู่ตอนนี้ใช้ `defaultStyle: { font: PDF_FONT }` แล้วทั้งหมด รองรับภาษาไทยในตัว |
-| THSarabunNew / AngsanaNew / Prompt | ลงทะเบียนไว้ใน `initPdfMake()` | ยังไม่มี builder ใดอ้างอิงอยู่ในปัจจุบัน — เผื่อไว้สำหรับความต้องการ font พิเศษในอนาคต ไม่ใช่ตัวเลือก default |
+| Builder ทั่วไปใน `src/services/helper/pdf/` (billing-note, invoice-summary, material-sale, quotation, sale-order, invoice, delivery, gold-loss-tang, appraisal, gem-barcode, worker-wages, pre-plan-order-form, product-catalog, FilePlanProduction ฯลฯ) | `PDF_FONT` (= `'ChakraPetch'`) จาก `shared/pdf-theme.js` | มาตรฐานปัจจุบัน — ใช้ `defaultStyle: { font: PDF_FONT }` รองรับภาษาไทยในตัว |
+| `FilePlanEmbed.js` (สลิปจ่ายฝัง พิมพ์หัวเข็ม) | `PDF_FONT_DOT_MATRIX` (= `'Prompt'`) จาก `shared/pdf-theme.js` | ChakraPetch พิมพ์หัวเข็มแล้วเลข 6/8/9 แยกไม่ออก โดยเฉพาะใบสำเนา · ค่าตัวเลข 9.5pt, เลข W.O./mold 10pt (TK202612260008) |
+| `receipt-80mm-builder`, `cost-check-pdf-builder`, `print-model-a4-pdf`, `goods-receipt-report-pdf-builder`, `photo-sheet-pdf-builder` | `'THSarabunNew'` (ค่าคงที่ภายในไฟล์) | builder ที่มีอยู่เดิมซึ่งใช้ฟอนต์เฉพาะ |
+| `guarantee-card-pdf-builder` (บางข้อความ) | `'AngsanaNew'` | builder ที่มีอยู่เดิมซึ่งใช้ฟอนต์เฉพาะ |
 | AcherusGrotesque | ลงทะเบียนไว้ใน `initPdfMake()` | ⚠️ **ไม่มี glyph ภาษาไทย** — ห้ามใช้กับข้อความไทยเด็ดขาด (เจอปัญหาจริงในงาน catalog PDF) ใช้ได้เฉพาะข้อความอังกฤษ/ตัวเลข (เช่น accent text ในงาน catalog) |
 
-**กฎ**: import `PDF_FONT` จาก `shared/pdf-theme.js` แล้วใช้ใน `defaultStyle.font` เสมอ — ห้าม hardcode ชื่อ font เป็น string ตรงๆ ใน builder
+**กฎ**: ใช้ค่าคงที่ฟอนต์จาก `shared/pdf-theme.js` ใน `defaultStyle.font`: ปกติ `PDF_FONT`, สลิปหัวเข็ม `PDF_FONT_DOT_MATRIX` — ห้าม hardcode ชื่อ font เป็น string ตรงๆ ใน builder ใหม่
 
 ```javascript
 // ✅ Good
@@ -186,7 +188,7 @@ async prepareImages() {
 
 ## สิ่งที่ห้ามทำ
 
-- ❌ ห้าม hardcode ชื่อ font (เช่น `'ChakraPetch'`, `'THSarabunNew'`) ตรงๆ ใน builder — ใช้ `PDF_FONT` จาก `shared/pdf-theme.js` เสมอ
+- ❌ ห้าม hardcode ชื่อ font (เช่น `'ChakraPetch'`, `'THSarabunNew'`) ตรงๆ ใน builder ใหม่ — ใช้ค่าคงที่ฟอนต์จาก `shared/pdf-theme.js`: ปกติ `PDF_FONT`, สลิปหัวเข็ม `PDF_FONT_DOT_MATRIX`
 - ❌ ห้ามใช้ font ที่ไม่ได้ลงทะเบียนใน `initPdfMake()`
 - ❌ ห้ามใช้ `AcherusGrotesque` กับข้อความภาษาไทย — ไม่มี glyph ไทย ข้อความจะแสดงผิดเพี้ยน
 - ❌ ห้ามลืม `initPdfMake()` ก่อน createPdf
