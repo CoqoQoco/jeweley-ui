@@ -586,7 +586,7 @@ export default {
       transferFailedHeading: 'Plans that could not move to the next step ({count})',
       transferFailedHint: 'Check the steps of these plans on the production tracking page.'
     },
-    warnWoLoadFailed: 'Could not load these existing production plans: {wo} - please re-select the WO on those rows before saving',
+    warnAllRowsRemoved: 'All {count} existing return body items will be deleted',
     warnZeroQtyRows: 'Row {rows} has no piece quantity (spare part) — confirm save?',
     validationTitle: 'Please check the information',
 

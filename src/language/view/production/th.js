@@ -586,7 +586,7 @@ export default {
       transferFailedHeading: 'ใบงานที่ย้ายไปขั้นตอนถัดไปไม่ได้ ({count} ใบ)',
       transferFailedHint: 'ให้ตรวจสอบขั้นตอนของใบงานที่หน้าติดตามงานผลิต'
     },
-    warnWoLoadFailed: 'ไม่สามารถโหลดแผนผลิตเดิมได้: {wo} — กรุณาเลือก WO ใหม่ในแถวนั้นก่อนบันทึก',
+    warnAllRowsRemoved: 'รายการคืนตัวเรือนเดิม {count} รายการจะถูกลบทั้งหมด',
     warnZeroQtyRows: 'แถวที่ {rows} ไม่ระบุจำนวนชิ้น (อะไหล่) — ยืนยันบันทึก?',
     validationTitle: 'กรุณาตรวจสอบข้อมูล',
 
