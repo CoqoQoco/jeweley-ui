@@ -42,7 +42,7 @@ export class InvoicePdfIntegration {
         printItems,
         customer,
         invoiceDate,
-        { ...saleOrder, showCifLabel: options.showCifLabel !== undefined ? options.showCifLabel : true, showSeller: options.showSeller, hideCompanyHeader: options.hideCompanyHeader || false, showImages: options.showImages !== false, showDecimals: options.showDecimals, sellerName: options.sellerName, supportName: options.supportName },
+        { ...saleOrder, showCifLabel: options.showCifLabel !== undefined ? options.showCifLabel : true, showSeller: options.showSeller, hideCompanyHeader: options.hideCompanyHeader || false, showImages: options.showImages !== false, showDecimals: options.showDecimals, sellerName: options.sellerName, supportName: options.supportName, a4PriceOptions: options.a4PriceOptions },
         currencyUnit,
         currencyRate,
         invoiceNo,

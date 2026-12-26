@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import 'dayjs/locale/en'
 import { initPdfMake } from '@/services/utils/pdf-make'
-import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
+import { computeInvoiceTotals, computeInvoicePricing } from '@/services/utils/money.js'
 import { formatItemStyleCode } from '@/services/utils/item-code.js'
 import { createPreviewWatermark, INVOICE_WATERMARK_OPACITY } from '@/services/helper/pdf/shared/pdf-watermark.js'
 import { COMPANY_INFO, COMPANY_TAX_ID, COMPANY_BANK, loadCompanyInfo } from '@/config/company-info.js'
@@ -63,7 +63,7 @@ export class InvoiceSummaryPdfBuilder {
     this.vatIncluded = !!saleOrderData.vatIncluded
 
     // Compute financial totals — ปัดเศษผ่านตัวกลาง money.js (computeInvoiceTotals)
-    const totals = computeInvoiceTotals(this.data, {
+    const header = {
       vatIncluded: this.vatIncluded,
       currencyRate: this.currencyRate,
       currencyUnit: this.currencyUnit,
@@ -71,8 +71,12 @@ export class InvoiceSummaryPdfBuilder {
       specialAddition: this.specialAddition,
       freight: this.freightAndInsurance,
       vatPercent: this.vatPercent
-    })
-    if (this.vatIncluded) this.vatPercent = totals.vatPercent
+    }
+    // ยอดในระบบ ใช้คิดยอดคงเหลือเมื่อมีการชำระแล้ว
+    const systemTotal = computeInvoiceTotals(this.data, header).grandTotalRounded
+    this.pricing = computeInvoicePricing(this.data, header, saleOrderData.a4PriceOptions)
+    const totals = this.pricing.totals
+    this.vatPercent = totals.vatPercent
     this.subtotal = totals.subTotal
     this.specialDiscount = totals.specialDiscount
     this.specialAddition = totals.specialAddition
@@ -88,8 +92,9 @@ export class InvoiceSummaryPdfBuilder {
     // Seek-specific fields
     this.deposit = Number(saleOrderData.deposit) || 0
     this.amountPaid = (Number(saleOrderData.amountPaid) || 0) + this.deposit
-    this.thisInvoice = this.grandTotalRounded
-    this.netPayable = this.grandTotalRounded - this.amountPaid
+    // ยังไม่มีการชำระ: ใบต้องมียอดเดียวตามโหมดที่พิมพ์ · มีการชำระแล้ว: ยอดคงเหลือยึดยอดในระบบ
+    this.thisInvoice = this.amountPaid > 0 ? systemTotal : this.grandTotalRounded
+    this.netPayable = this.thisInvoice - this.amountPaid
     this.createDate = saleOrderData.createDate || null
     this.paymentDay = Number(saleOrderData.paymentDay) || 0
     this.remark = saleOrderData.remark || ''
@@ -148,12 +153,8 @@ export class InvoiceSummaryPdfBuilder {
 
       // ปัดที่ราคาต่อชิ้นก่อนเสมอผ่านตัวกลาง money.js
       const qty = Number(item.qty) || 0
-      const convertedPrice = this.vatIncluded
-        ? vatIncludedUnitEx(item)
-        : convertedUnitPrice(item, this.currencyRate, this.currencyUnit)
-      const amount = this.vatIncluded
-        ? vatIncludedRowEx(item)
-        : lineAmount(item, this.currencyRate, this.currencyUnit)
+      const convertedPrice = this.pricing.unit(item)
+      const amount = this.pricing.row(item)
 
       body.push([
         setTableCell((actualIndex + 1).toString()),

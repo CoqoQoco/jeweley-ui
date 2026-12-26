@@ -2,7 +2,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/en'
 import { initPdfMake } from '@/services/utils/pdf-make'
 import { formatMoney } from '@/services/utils/decimal.js'
-import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
+import { computeInvoiceTotals, computeInvoicePricing } from '@/services/utils/money.js'
 import { PDF_FONT, PDF_COLORS } from '@/services/helper/pdf/shared/pdf-theme.js'
 import { buildDocumentHeader } from '@/services/helper/pdf/shared/pdf-sections.js'
 import { COMPANY_INFO, loadCompanyInfo } from '@/config/company-info.js'
@@ -61,7 +61,7 @@ export class InvoicePdfBuilder {
     this.vatIncluded = !!saleOrderData.vatIncluded
 
     // Calculate totals with new fields — ปัดเศษผ่านตัวกลาง money.js (computeInvoiceTotals)
-    const totals = computeInvoiceTotals(this.data, {
+    const header = {
       vatIncluded: this.vatIncluded,
       currencyRate: this.currencyRate,
       currencyUnit: this.currencyUnit,
@@ -69,8 +69,12 @@ export class InvoicePdfBuilder {
       specialAddition: this.specialAddition,
       freight: this.freightAndInsurance,
       vatPercent: this.vatPercent
-    })
-    if (this.vatIncluded) this.vatPercent = totals.vatPercent
+    }
+    // ยอดคงเหลือยึดยอดในระบบเสมอ ไม่ขึ้นกับโหมดราคาที่เลือกพิมพ์
+    const systemTotal = computeInvoiceTotals(this.data, header).grandTotalRounded
+    this.pricing = computeInvoicePricing(this.data, header, saleOrderData.a4PriceOptions)
+    const totals = this.pricing.totals
+    this.vatPercent = totals.vatPercent
     this.subtotal = totals.subTotal
     this.specialDiscount = totals.specialDiscount
     this.specialAddition = totals.specialAddition
@@ -87,7 +91,7 @@ export class InvoicePdfBuilder {
     // (ตามแบบ invoice-summary-builder.js) แสดงเป็นบรรทัดเดียวหลัง GRAND TOTAL เพื่อไม่ให้เกินงบความสูงหน้า
     this.deposit = Number(saleOrderData.deposit) || 0
     this.amountPaid = (Number(saleOrderData.amountPaid) || 0) + this.deposit
-    this.netPayable = this.grandTotalRounded - this.amountPaid
+    this.netPayable = systemTotal - this.amountPaid
   }
 
   get materialMode() {
@@ -420,12 +424,8 @@ export class InvoicePdfBuilder {
 
       // คำนวณราคาและจำนวน — ปัดที่ราคาต่อชิ้นก่อนเสมอผ่านตัวกลาง money.js
       const qty = Number(item.qty) || 0
-      const convertedPrice = this.vatIncluded
-        ? vatIncludedUnitEx(item)
-        : convertedUnitPrice(item, this.currencyRate, this.currencyUnit)
-      const amount = this.vatIncluded
-        ? vatIncludedRowEx(item)
-        : lineAmount(item, this.currencyRate, this.currencyUnit)
+      const convertedPrice = this.pricing.unit(item)
+      const amount = this.pricing.row(item)
 
       sumQty += qty
       sumAmount += amount

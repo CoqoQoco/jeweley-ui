@@ -201,6 +201,7 @@
         :historyVersion="printHistoryVersion"
         :invoiceItems="invoiceItems"
         :invoiceTotalExSpecial="invoiceTotalExSpecial"
+        :invoiceGrandTotal="documentTotals.grandTotalRounded"
         @close-modal="showConfirmPrintModal = false"
         @confirm-print="handleConfirmPrint"
         @preview-print="handlePreviewPrint"
@@ -357,12 +358,25 @@ import dayjs from 'dayjs'
 import { computeInvoiceTotalExSpecial } from '@/services/helper/print/so-draft-bill.js'
 import { formatDocCurrency } from '@/services/utils/decimal.js'
 import usePaymentSubmit from '@/composables/usePaymentSubmit.js'
-import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
+import { computeInvoiceTotals, computeInvoicePricing, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
 import { ensureLineKey } from '@/services/utils/line-key.js'
 import { isMaterialInvoice } from '@/constants/invoice-types.js'
 import { toMaterialInvoiceItems } from '@/services/helper/invoice/material-invoice-items.js'
 import MaterialInvoiceItemsTable from './components/material-invoice-items-table.vue'
 import { classifyMaterial, getDocMaterialMode } from '@/services/helper/sale-material-columns.js'
+
+// ค่าราคา/VAT ที่พิมพ์จริงของใบ A4 สำหรับเก็บในประวัติการพิมพ์
+function a4PriceLogFields(pdfData, a4PriceOptions) {
+  if (!a4PriceOptions) return {}
+  const { saleOrder, currency, items } = pdfData
+  const { options, totals } = computeInvoicePricing(items, {
+    ...saleOrder,
+    freight: saleOrder.freightAndInsurance,
+    currencyUnit: currency.unit,
+    currencyRate: currency.rate
+  }, a4PriceOptions)
+  return { ...options, printedTotal: totals.grandTotalRounded }
+}
 
 export default {
   name: 'InvoiceDetailView',
@@ -1827,7 +1841,8 @@ export default {
           showImages: printData.showImages !== false,
           showDecimals: printData.showDecimals,
           mergeSilverLines: printData.invoiceTemplate !== 'summary' && printData.mergeSilverLines === true,
-          itemsPerPage: Number(printData.itemsPerPage) || 10
+          itemsPerPage: Number(printData.itemsPerPage) || 10,
+          a4PriceOptions: printData.a4PriceOptions
         }
 
         if (isTaxContinuousPaper(printData.paperSize) || printData.paperSize === 'bill') {
@@ -1869,7 +1884,7 @@ export default {
             invoiceNumber: printData.invoiceNumber,
             invoiceRunning: this.invoiceData.invoiceNumber,
             paperType: printData.invoiceTemplate === 'summary' ? 'a4-summary' : 'a4',
-            data: JSON.stringify({ flags: null, billOffset: null, continuousOffset: null, printerName: printData.printerName, template: printData.invoiceTemplate, mergeSilverLines: options.mergeSilverLines, showImages: options.showImages })
+            data: JSON.stringify({ flags: null, billOffset: null, continuousOffset: null, printerName: printData.printerName, template: printData.invoiceTemplate, mergeSilverLines: options.mergeSilverLines, showImages: options.showImages, ...a4PriceLogFields(pdfData, options.a4PriceOptions) })
           }, { skipError: true })
         } catch (logError) {
           if (isClientRejection(logError)) {
@@ -1988,7 +2003,8 @@ export default {
         showImages: printData.showImages !== false,
         showDecimals: printData.showDecimals,
         mergeSilverLines: printData.invoiceTemplate !== 'summary' && printData.mergeSilverLines === true,
-        itemsPerPage: Number(printData.itemsPerPage) || 10
+        itemsPerPage: Number(printData.itemsPerPage) || 10,
+        a4PriceOptions: printData.a4PriceOptions
       }
 
       const res = printData.invoiceTemplate === 'summary'
