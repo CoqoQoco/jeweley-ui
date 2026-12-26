@@ -102,7 +102,7 @@ export default {
       partialTitle: 'โอนสำเร็จ {success} ใบ ไม่สำเร็จ {failed} ใบ',
       failedTitle: 'โอนไม่สำเร็จ',
       partialNote: 'ใบที่สำเร็จโอนเรียบร้อยแล้ว ไม่ต้องโอนซ้ำ',
-      failedNote: 'ยังไม่มีใบงานไหนถูกโอน',
+      failedNote: 'ครั้งนี้ไม่มีใบงานไหนถูกโอน',
       failedHeading: 'ใบงานที่โอนไม่สำเร็จ ({count} ใบ)',
       exportFailedTitle: 'โอนแล้ว แต่ออกเอกสารไม่ได้',
       exportFailedNote: 'ใบงานถูกโอนเรียบร้อยแล้ว ไม่ต้องโอนซ้ำ',

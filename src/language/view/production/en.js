@@ -102,7 +102,7 @@ export default {
       partialTitle: 'Transferred: {success}, failed: {failed}',
       failedTitle: 'Transfer failed',
       partialNote: 'Successful jobs have been transferred. Do not transfer them again.',
-      failedNote: 'No job has been transferred.',
+      failedNote: 'No jobs were transferred this time.',
       failedHeading: 'Jobs not transferred ({count})',
       exportFailedTitle: 'Transferred, but the document could not be created',
       exportFailedNote: 'The jobs have been transferred. Do not transfer them again.',

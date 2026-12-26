@@ -133,7 +133,7 @@ test('ไม่ผ่านทุกใบ → หน้าต่างและ
   await confirmTransfer(page, submit)
 
   await expect(page.locator('.swal2-title')).toHaveText('โอนไม่สำเร็จ')
-  await expect(page.locator('.swal2-html-container')).toContainText('ยังไม่มีใบงานไหนถูกโอน')
+  await expect(page.locator('.swal2-html-container')).toContainText('ครั้งนี้ไม่มีใบงานไหนถูกโอน')
   await page.locator('.swal2-confirm').click()
 
   await expect(page.locator('.swal2-popup')).toHaveCount(0)

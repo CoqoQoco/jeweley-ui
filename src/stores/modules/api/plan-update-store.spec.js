@@ -83,7 +83,7 @@ describe('submitTransfer', () => {
 
     expect(await transfer()).toMatchObject({ success: false, successCount: 0 })
     expect(warning.mock.calls[0][1]).toBe('โอนไม่สำเร็จ')
-    expect(warning.mock.calls[0][0]).toContain('ยังไม่มีใบงานไหนถูกโอน')
+    expect(warning.mock.calls[0][0]).toContain('ครั้งนี้ไม่มีใบงานไหนถูกโอน')
   })
 
   it('escape เลขใบงานและข้อความจาก API', async () => {
