@@ -120,6 +120,45 @@ export default {
     }
   },
 
+  detailTab: {
+    report: 'Fix report',
+    docs: 'Documents',
+    history: 'History'
+  },
+
+  backlinks: {
+    title: 'Tickets referring to this one'
+  },
+
+  doc: {
+    kind: 'Type',
+    name: 'Document name',
+    namePlaceholder: 'Same name = new version',
+    nameRequired: 'Please enter a document name',
+    attach: 'Attach file',
+    rule: 'HTML, PNG, JPG, WebP up to 10 MB · The reporter cannot see this tab',
+    empty: 'No documents yet',
+    unavailable: 'Documents cannot be loaded right now',
+    openHint: 'click to open in the Documents tab',
+    confirmApprove: 'Approve this mock?',
+    approveSuccess: 'Mock approved',
+    uploadSuccess: 'File attached'
+  },
+
+  history: {
+    noteType: 'Note type',
+    oldReport: 'Show previous report',
+    badge: {
+      analysis: 'Analysis',
+      change: 'Change',
+      report: 'Report edited'
+    },
+    audience: {
+      analysis: 'Visible to ticket managers only',
+      change: 'The reporter can see this message'
+    }
+  },
+
   thread: {
     analysisTitle: 'Dev Analysis',
     responseTitle: 'Response to Reporter',

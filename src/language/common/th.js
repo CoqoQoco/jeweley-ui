@@ -1,4 +1,21 @@
 export default {
+  doc: {
+    kind: { mock: 'Mock', read: 'สรุปงาน', screenshot: 'รูปจอจริง' },
+    approved: 'อนุมัติแล้ว',
+    approve: 'อนุมัติ mock นี้',
+    compare: 'เทียบกับจอจริง',
+    realScreen: 'จอจริง',
+    fullscreen: 'เต็มจอ',
+    version: 'เวอร์ชัน',
+    reload: 'โหลดใหม่',
+    loading: 'กำลังโหลดเอกสาร',
+    error: 'เปิดเอกสารไม่ได้',
+    actualSize: 'ขนาดจริง',
+    fitWidth: 'ย่อพอดีกรอบ',
+    differentName: 'รูปนี้คนละชื่อกับ mock',
+    embed: 'เอกสารแนบ: {name}',
+    expired: 'ลิงก์หมดอายุ'
+  },
   btn: {
     save: 'บันทึก',
     cancel: 'ยกเลิก',

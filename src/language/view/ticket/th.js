@@ -120,6 +120,45 @@ export default {
     }
   },
 
+  detailTab: {
+    report: 'รายงานการแก้',
+    docs: 'เอกสารแนบ',
+    history: 'ประวัติ'
+  },
+
+  backlinks: {
+    title: 'ใบที่อ้างถึงใบนี้'
+  },
+
+  doc: {
+    kind: 'ชนิด',
+    name: 'ชื่อเอกสาร',
+    namePlaceholder: 'ชื่อเดิม = เพิ่มเวอร์ชันใหม่',
+    nameRequired: 'กรุณาระบุชื่อเอกสาร',
+    attach: 'แนบไฟล์',
+    rule: 'HTML, PNG, JPG, WebP ไม่เกิน 10 MB · ผู้แจ้งไม่เห็นเอกสารในแท็บนี้',
+    empty: 'ยังไม่มีเอกสารแนบ',
+    unavailable: 'โหลดเอกสารแนบไม่ได้ในขณะนี้',
+    openHint: 'กดเพื่อเปิดในแท็บเอกสารแนบ',
+    confirmApprove: 'ยืนยันอนุมัติ mock',
+    approveSuccess: 'อนุมัติ mock สำเร็จ',
+    uploadSuccess: 'แนบไฟล์สำเร็จ'
+  },
+
+  history: {
+    noteType: 'ชนิดบันทึก',
+    oldReport: 'ดูรายงานฉบับก่อนหน้า',
+    badge: {
+      analysis: 'วิเคราะห์',
+      change: 'สิ่งที่แก้',
+      report: 'แก้รายงาน'
+    },
+    audience: {
+      analysis: 'เห็นเฉพาะผู้จัดการใบ',
+      change: 'ผู้แจ้งเห็นข้อความนี้ด้วย'
+    }
+  },
+
   thread: {
     analysisTitle: 'ผลการวิเคราะห์ (Dev)',
     responseTitle: 'คำตอบถึงผู้แจ้ง',

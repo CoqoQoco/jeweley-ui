@@ -9,6 +9,10 @@ const mapDeployFields = (t) => ({
   commitApi: t.commitApi || null
 })
 
+// เอกสารแนบ / ใบอ้างถึง เป็นส่วนเสริมของหน้าใบ: ล้มแล้วคืน null เงียบๆ หน้าเดิมต้องใช้ต่อได้
+const postOptional = (url, data) =>
+  api.jewelry.post(url, data, { skipError: true, skipLoading: true }).catch(() => null)
+
 export const useTicketStore = defineStore('ticket', {
   state: () => ({
     dataList: [],
@@ -80,6 +84,36 @@ export const useTicketStore = defineStore('ticket', {
       const res = await api.jewelry.post('Ticket/CountMyUnread', {}, { skipLoading: true })
       this.myUnreadCount = typeof res === 'number' ? res : 0
       return this.myUnreadCount
+    },
+
+    async uploadDoc(formData) {
+      return await api.jewelry.post('Ticket/DocUpload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+    },
+
+    async fetchDocs(ticketId) {
+      const res = await postOptional('Ticket/Docs', { ticketId })
+      return Array.isArray(res) ? res : null
+    },
+
+    async approveDoc(docId) {
+      return await api.jewelry.post('Ticket/DocApprove', { docId })
+    },
+
+    async fetchDocViewLink(docId) {
+      const res = await postOptional('Ticket/DocViewLink', { docId })
+      return res?.url || null
+    },
+
+    async fetchBacklinks(ticketId) {
+      const res = await postOptional('Ticket/Backlinks', { ticketId })
+      return Array.isArray(res) ? res : null
+    },
+
+    async fetchTicketSummaries(ticketNos) {
+      const res = await postOptional('Ticket/Summary', { ticketNos })
+      return Array.isArray(res) ? res : null
     },
 
     async fetchDashboard(params) {

@@ -17,7 +17,20 @@
           <div class="ticket-ref">{{ ticket.ticketNo }} — {{ ticket.title }}</div>
         </div>
 
-        <div v-if="ticket.latestAnalysis" class="analysis-text-box">{{ ticket.latestAnalysis }}</div>
+        <div v-if="ticket.latestAnalysis" class="analysis-text-box">
+          <MarkdownViewGeneric
+            :text="ticket.latestAnalysis"
+            :loadSummaries="loadSummaries"
+            :summaryRoute="ticketRoute"
+            maxHeight="400px"
+          >
+            <template #summary="{ summary }">
+              <div class="summary-title">{{ summary.title }}</div>
+              <ticketStatusBadge :statusId="summary.statusId" />
+              <ticketDeployBadge class="ml-1" :deployStatus="summary.deployStatus || 'none'" />
+            </template>
+          </MarkdownViewGeneric>
+        </div>
         <div v-else class="analysis-empty">{{ $t('view.ticket.thread.empty') }}</div>
       </div>
     </template>
@@ -36,6 +49,10 @@
 import { defineAsyncComponent } from 'vue'
 
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import MarkdownViewGeneric from '@/components/generic/MarkdownViewGeneric.vue'
+import { useTicketStore } from '@/stores/modules/api/ticket-store.js'
+import ticketStatusBadge from '../../components/ticket-status-badge.vue'
+import ticketDeployBadge from '../../components/ticket-deploy-badge.vue'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
 
@@ -44,7 +61,10 @@ export default {
 
   components: {
     modal,
-    ButtonGeneric
+    ButtonGeneric,
+    MarkdownViewGeneric,
+    ticketStatusBadge,
+    ticketDeployBadge
   },
 
   props: {
@@ -58,13 +78,32 @@ export default {
     }
   },
 
-  emits: ['closeModal']
+  emits: ['closeModal'],
+
+  setup() {
+    return { ticketStore: useTicketStore() }
+  },
+
+  methods: {
+    ticketRoute(ticket) {
+      return { name: 'ticket-manage-detail', params: { id: ticket.id } }
+    },
+
+    loadSummaries(ticketNos) {
+      return this.ticketStore.fetchTicketSummaries(ticketNos)
+    }
+  }
 }
 </script>
 
 <style lang="scss" scoped>
 @import '@/assets/scss/custom-style/standard-form.scss';
 @import '@/assets/scss/responsive-style/web';
+
+.summary-title {
+  font-weight: 600;
+  margin-bottom: var(--sp-xs);
+}
 
 .ticket-ref {
   font-weight: 600;
@@ -77,16 +116,9 @@ export default {
 }
 
 .analysis-text-box {
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 400px;
-  overflow-y: auto;
   padding: var(--sp-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  font-size: var(--fs-base);
-  line-height: var(--lh-md);
-  color: var(--base-font-color);
   background: var(--color-card-bg);
 }
 

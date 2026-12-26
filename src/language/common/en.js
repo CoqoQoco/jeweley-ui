@@ -1,4 +1,21 @@
 export default {
+  doc: {
+    kind: { mock: 'Mock', read: 'Summary', screenshot: 'Screenshot' },
+    approved: 'Approved',
+    approve: 'Approve this mock',
+    compare: 'Compare with real screen',
+    realScreen: 'Real screen',
+    fullscreen: 'Full screen',
+    version: 'Version',
+    reload: 'Reload',
+    loading: 'Loading document',
+    error: 'Cannot open the document',
+    actualSize: 'Actual size',
+    fitWidth: 'Fit width',
+    differentName: 'This image has a different name from the mock',
+    embed: 'Attachment: {name}',
+    expired: 'The link has expired'
+  },
   btn: {
     save: 'Save',
     cancel: 'Cancel',

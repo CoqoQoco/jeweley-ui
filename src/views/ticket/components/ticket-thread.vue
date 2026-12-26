@@ -9,7 +9,7 @@
     <template v-else>
       <!-- Timeline variant -->
       <div v-if="variant === 'timeline'" class="thread-timeline">
-        <div v-for="entry in entries" :key="entry.id" class="timeline-entry">
+        <div v-for="entry in entries" :key="entry.key || entry.id" class="timeline-entry">
           <span class="timeline-dot"></span>
           <div class="timeline-body">
             <div class="timeline-meta">
@@ -18,6 +18,9 @@
               <span class="meta-date">{{ formatDate(entry.createDate) }}</span>
               <span v-if="entry.authorRole === 'system'" class="system-badge">
                 {{ $t('view.ticket.thread.systemBadge') }}
+              </span>
+              <span v-if="entry.badge" :class="['entry-badge', `entry-badge--${entry.badge.tone}`]">
+                {{ entry.badge.label }}
               </span>
               <ButtonGeneric
                 v-if="canDelete(entry)"
@@ -28,7 +31,8 @@
                 @click="$emit('delete', entry)"
               />
             </div>
-            <div class="timeline-message">{{ entry.message }}</div>
+            <div v-if="entry.message" class="timeline-message">{{ entry.message }}</div>
+            <slot name="entry-extra" :entry="entry" />
           </div>
         </div>
       </div>
@@ -66,6 +70,7 @@
 
     <!-- Composer -->
     <div v-if="canPost" class="thread-composer">
+      <slot name="composer-header" />
       <TextareaGeneric
         v-model="draft"
         :rows="2"
@@ -135,6 +140,11 @@ export default {
     deleteMode: {
       type: String,
       default: 'none'
+    },
+    // true = parent เรียก clearDraft() เองเมื่อส่งสำเร็จ (ส่งไม่สำเร็จข้อความยังอยู่)
+    manualClear: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -159,6 +169,7 @@ export default {
     },
 
     canDelete(entry) {
+      if (entry.deletable === false) return false
       if (this.deleteMode === 'all') return entry.authorRole !== 'system'
       if (this.deleteMode === 'own') return entry.authorRole === 'user'
       return false
@@ -167,6 +178,10 @@ export default {
     onPost() {
       if (!this.draft || !this.draft.trim()) return
       this.$emit('post', this.draft)
+      if (!this.manualClear) this.clearDraft()
+    },
+
+    clearDraft() {
       this.draft = ''
     }
   }
@@ -333,6 +348,24 @@ export default {
   color: #0066a1;
   font-size: var(--fs-sm);
   font-weight: 600;
+}
+
+.entry-badge {
+  display: inline-block;
+  padding: var(--sp-xs) var(--sp-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+
+  &--main {
+    background: var(--color-highlight-bg);
+    color: var(--base-font-color);
+  }
+
+  &--green {
+    background: var(--color-green-bg);
+    color: var(--base-green);
+  }
 }
 
 // Delete button subtle override
