@@ -16,6 +16,7 @@
     "plan-update-process-editable.spec.js",
     "production/plan-gem-return.spec.js",
     "receipt-gem-inbound-plan-link.spec.js",
+    "receipt-gold-mismatch.spec.js",
     "receipt-silver-lot-suggest.spec.js",
     "rfid-bind.spec.js",
     "stock-label-full-price.spec.js",
