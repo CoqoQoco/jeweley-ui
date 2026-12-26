@@ -29,20 +29,25 @@
     binary     — true/false mode (default: true)
     label      — label text ที่แสดงข้างๆ checkbox
     disabled   — disable checkbox
+    disabledReason — เหตุผลที่ล็อก แสดงใต้ตัวเลือกเฉพาะเมื่อ disabled
 
   Emits: update:modelValue
 -->
 <template>
-  <div class="checkbox-wrapper">
+  <div class="checkbox-wrapper" :class="{ 'has-reason': showReason }">
     <Checkbox
       :modelValue="modelValue"
       :value="value"
       :binary="binary"
       :disabled="disabled"
       :inputId="inputId"
+      :pt="inputPt"
       @update:modelValue="$emit('update:modelValue', $event)"
     />
-    <label v-if="label" :for="inputId" class="checkbox-label">{{ label }}</label>
+    <label v-if="label" :for="inputId" class="checkbox-label" :class="{ 'is-disabled': disabled }">
+      {{ label }}
+    </label>
+    <p v-if="showReason" :id="reasonId" class="checkbox-reason">{{ disabledReason }}</p>
   </div>
 </template>
 
@@ -76,6 +81,10 @@ export default {
     disabled: {
       type: Boolean,
       default: false
+    },
+    disabledReason: {
+      type: String,
+      default: ''
     }
   },
 
@@ -85,6 +94,20 @@ export default {
     _uid++
     return {
       inputId: `checkbox-generic-${_uid}`
+    }
+  },
+
+  computed: {
+    showReason() {
+      return this.disabled && !!this.disabledReason
+    },
+
+    reasonId() {
+      return `${this.inputId}-reason`
+    },
+
+    inputPt() {
+      return { input: { 'aria-describedby': this.showReason ? this.reasonId : undefined } }
     }
   }
 }
@@ -102,6 +125,27 @@ export default {
     font-size: var(--fs-base);
     line-height: var(--lh-sm);
     user-select: none;
+
+    &.is-disabled {
+      color: var(--base-sub-color);
+      opacity: 0.75;
+      cursor: not-allowed;
+    }
+  }
+
+  // grid ให้เหตุผลลงบรรทัดใต้กล่อง+label โดยไม่ต้องห่อ element เพิ่ม
+  &.has-reason {
+    display: inline-grid;
+    grid-template-columns: auto 1fr;
+    row-gap: var(--sp-xs);
+  }
+
+  .checkbox-reason {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--fs-base);
+    line-height: var(--lh-sm);
+    color: var(--base-sub-color);
   }
 }
 

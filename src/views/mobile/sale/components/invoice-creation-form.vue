@@ -284,6 +284,7 @@ const VALUE_BY_KEY = {
   transfer: 'transfer',
   cheque: 'cheque',
   creditCard: 'credit_card',
+  alipay: 'alipay',
   credit: 'credit_term'
 }
 

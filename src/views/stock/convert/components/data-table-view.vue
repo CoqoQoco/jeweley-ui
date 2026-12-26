@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="items"
       :totalRecords="total"
+      :first="skip"
       dataKey="running"
       :columns="columns"
       :perPage="take"
@@ -69,6 +70,10 @@ export default {
     take: {
       type: Number,
       default: 10
+    },
+    skip: {
+      type: Number,
+      default: 0
     }
   },
 

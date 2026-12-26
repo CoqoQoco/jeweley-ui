@@ -230,6 +230,7 @@ async function openPlan(page, { lots, stocks = [planStock()], plan = {} }) {
     },
     'ReceiptLot/SuggestByProduct': (_req, { body }) =>
       body.productNumbers.map((productNumber) => ({ productNumber, lots })),
+    'ReceiptLot/SkuGold': [],
     'StockProduct/PriceCheck': [],
     'ReceiptProduction/Darft': { success: true },
     'ReceiptProduction/Confirm': { stocks: [] }

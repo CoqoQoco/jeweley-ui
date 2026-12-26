@@ -26,6 +26,7 @@
           :formBarcode="formBarcode"
           :type="type"
           :locationOptions="locationOptions"
+          :goldNotes="goldNotes"
           :masterStud="masterStud"
           :masterMaterialType="masterMaterialType"
           :masterGold="masterGold"
@@ -70,6 +71,13 @@
       @edit="onPriceCheckEdit"
       @useSuggested="onPriceCheckUseSuggested"
       @confirm="onPriceCheckConfirm"
+    />
+
+    <GoldMismatchConfirmModal
+      :isShow="goldCheckModal.show"
+      :rows="goldCheckModal.rows"
+      @edit="onGoldCheckEdit"
+      @confirm="onGoldCheckConfirm"
     />
 
     <modalBarcodePrint :isShow="isShow.barcodePrint" :modelStock="res" @closeModal="closeModal" />
@@ -120,6 +128,8 @@ import { getAzureBlobUrl } from '@/config/azure-storage-config.js'
 import priceCheckConfirm from '@/composables/usePriceCheckConfirm.js'
 import { summarizeMaterials } from '@/services/helper/price-check/price-check.js'
 import PriceOutlierConfirmModal from '@/components/modal/price-outlier-confirm-modal.vue'
+import GoldMismatchConfirmModal from '@/components/modal/gold-mismatch-confirm-modal.vue'
+import { useReceiptLotApiStore } from '@/stores/modules/api/receipt/receipt-lot-api.js'
 import lotSuggest, { stripAllSuggestFields, stripSuggestFields } from '../components/lot-suggest-mixin.js'
 import imageSuggest from '../components/image-suggest-mixin.js'
 import { clearImageSuggestFlag, stripImageSuggestFields } from '../components/image-suggest.js'
@@ -131,9 +141,13 @@ import modalBarcodePrint from './modal/barcode-print-view.vue'
 import modalSearchProductName from './modal/search-product-name-view.vue'
 import modalEditAllMaterials from './modal/edit-all-materials-view.vue'
 import modalAdjustBreakdown from './modal/adjust-breakdown-view.vue'
-import { isSilverMetal, stripGoldRunningSuffix, validateReceiptQty } from '@/services/helper/receipt-lot/receipt-lot.js'
+import { isSilverMetal, normalizeProductNumber, stripGoldRunningSuffix, validateReceiptQty } from '@/services/helper/receipt-lot/receipt-lot.js'
 import { isGoldOrSilverMaterial } from './gold-barcode-text.js'
 import { buildMaterialBarcodeText } from './material-barcode-text.js'
+import { evaluateGoldRow, formatGoldResult } from './gold-mismatch.js'
+
+const SKU_GOLD_DEBOUNCE_MS = 500
+const SKU_GOLD_BATCH_SIZE = 500
 
 const interfaceBarcode = {
   madeIn: 'MADE IN THAILAND',
@@ -155,6 +169,7 @@ export default {
 
   components: {
     PriceOutlierConfirmModal,
+    GoldMismatchConfirmModal,
     headerView,
     ProductFormTable,
     modalSelectImage,
@@ -174,7 +189,8 @@ export default {
     const receiptProductionStore = useReceiptProductionApiStore()
     const masterStore = useMasterApiStore()
     const stockLocationStore = useStockLocationApiStore()
-    return { receiptProductionStore, masterStore, stockLocationStore }
+    const receiptLotStore = useReceiptLotApiStore()
+    return { receiptProductionStore, masterStore, stockLocationStore, receiptLotStore }
   },
 
   computed: {
@@ -204,6 +220,26 @@ export default {
         }
       })
       return options
+    },
+    // เลขล็อตที่แถวทองกำลังจะเติม -- ต้องรู้สี/% ของล็อตเพื่อเตือน
+    topUpNumbers() {
+      if (this.isSilverPlan) return []
+      const numbers = this.form
+        .filter((row) => !row.isReceipt && row.topUpStockNumber)
+        .map((row) => normalizeProductNumber(row.topUpStockNumber))
+      return [...new Set(numbers)]
+    },
+    // รหัสของแถวรับใหม่ที่ต้องเช็กว่ามี SKU เดิมหรือไม่
+    skuGoldNumbers() {
+      return this.newSkuNumbers(this.form)
+    },
+    goldNotes() {
+      const notes = {}
+      this.form.forEach((row) => {
+        const result = this.describeGoldRow(row)
+        if (result.warnings.length || result.info) notes[row.stockReceiptNumber] = result
+      })
+      return notes
     },
     requiredStud() {
       const res = this.data.productType === 'ES'
@@ -259,7 +295,7 @@ export default {
           field: 'productNameEn',
           header: this.$t('view.receiptStock.product.grProduction.colProductNameEn'),
           sortable: false,
-          minWidth: '150px'
+          minWidth: '220px'
         },
         {
           field: 'productNameTh',
@@ -377,6 +413,14 @@ export default {
       selectedItems: [],
       itemsToDisable: [],
       itemsToPreSelect: [],
+      topUpLots: {},
+      skuGold: {},
+      skuFailed: {},
+      skuGoldTimer: null,
+      isSubmitChecking: false,
+      loadSeq: 0, // เลขรอบการโหลดใบ — submit ที่ค้างจากรอบก่อนต้องถูกยกเลิก
+      goldCheckModal: { show: false, rows: [], pending: null },
+
       masterMaterialType: [
         { value: 'Gold', description: 'Gold' },
         { value: 'Silver', description: 'Silver' },
@@ -399,7 +443,144 @@ export default {
     }
   },
 
+  watch: {
+    topUpNumbers(numbers) {
+      this.loadTopUpLots(numbers)
+    },
+    skuGoldNumbers(numbers) {
+      clearTimeout(this.skuGoldTimer)
+      this.skuGoldTimer = setTimeout(() => this.loadSkuGold(numbers), SKU_GOLD_DEBOUNCE_MS)
+    }
+  },
+
+  beforeUnmount() {
+    clearTimeout(this.skuGoldTimer)
+  },
+
   methods: {
+    newSkuNumbers(rows) {
+      if (this.isSilverPlan) return []
+      const numbers = rows
+        .filter((row) => !row.isReceipt && !row.topUpStockNumber)
+        .map((row) => row.productNumber)
+        .filter((number) => String(number ?? '').trim())
+      return [...new Set(numbers)]
+    },
+
+    // คืนเลขล็อตที่ตรวจไม่ได้ -- การตรวจเป็นตัวช่วย API ล้มต้องยังรับสินค้าได้ และไม่จำผลที่ล้ม
+    async loadTopUpLots(numbers, { skipLoading = true } = {}) {
+      const failed = []
+      await Promise.all(
+        numbers
+          .filter((number) => !(number in this.topUpLots))
+          .map(async (number) => {
+            try {
+              const lots = await this.receiptLotStore.fetchSearch(number, {
+                skipError: true,
+                skipLoading
+              })
+              this.topUpLots[number] =
+                lots.find((lot) => normalizeProductNumber(lot.stockNumber) === number) || null
+            } catch {
+              failed.push(number)
+            }
+          })
+      )
+      return failed
+    },
+
+    async loadSkuGold(numbers, { force = false } = {}) {
+      const targets = force ? numbers : numbers.filter((number) => !(number in this.skuGold))
+      const failed = []
+      for (let i = 0; i < targets.length; i += SKU_GOLD_BATCH_SIZE) {
+        const batch = targets.slice(i, i + SKU_GOLD_BATCH_SIZE)
+        try {
+          const found = await this.receiptLotStore.fetchSkuGold(batch, { skipLoading: !force })
+          batch.forEach((number) => {
+            this.skuGold[number] = found.find((sku) => sku.productNumber === number) || null
+            delete this.skuFailed[number]
+          })
+        } catch {
+          batch.forEach((number) => {
+            delete this.skuGold[number]
+            this.skuFailed[number] = true
+          })
+          failed.push(...batch)
+        }
+      }
+      return failed
+    },
+
+    describeGoldRow(row) {
+      const result = evaluateGoldRow({
+        row,
+        planType: this.data?.gold || (this.needsMetalSelect ? this.selectedProductionType : ''),
+        planGoldSize: this.data?.goldSize,
+        masterGold: this.masterGold || [],
+        lot: this.topUpLots[normalizeProductNumber(row.topUpStockNumber)],
+        sku: this.skuGold[row.productNumber]
+      })
+      // ตรวจ SKU ไม่ได้ = ไม่รู้ว่าคลังจะแสดงอะไร ห้ามบอกผลการบันทึก
+      if (!row.topUpStockNumber && this.skuFailed[row.productNumber]) {
+        result.consequences = []
+        result.info = null
+      }
+      return formatGoldResult((key, params) => this.$t(key, params), this.$i18n.locale, result)
+    },
+
+    // items = แถวที่จะส่งจริง
+    async goldMismatchRows(items) {
+      const rows = items.filter((item) => !item.isReceipt)
+      const topUpNumbers = this.isSilverPlan
+        ? []
+        : rows.map((row) => normalizeProductNumber(row.topUpStockNumber)).filter(Boolean)
+      const [failedLots, failedSkus] = await Promise.all([
+        this.loadTopUpLots([...new Set(topUpNumbers)], { skipLoading: false }),
+        this.loadSkuGold(this.newSkuNumbers(rows), { force: true })
+      ])
+
+      return rows
+        .map((row) => {
+          const { warnings, consequences } = this.describeGoldRow(row)
+          const uncheckedOnly = !warnings.length
+          const lotNumber = normalizeProductNumber(row.topUpStockNumber)
+          if (failedLots.includes(lotNumber)) {
+            warnings.push(
+              this.$t('view.receiptStock.product.goldMismatch.lotUnchecked', {
+                stockNumber: row.topUpStockNumber
+              })
+            )
+          }
+          if (!lotNumber && failedSkus.includes(row.productNumber)) {
+            warnings.push(
+              this.$t('view.receiptStock.product.goldMismatch.skuUnchecked', {
+                productNumber: row.productNumber
+              })
+            )
+          }
+          const key = row.stockReceiptNumber
+          const label = [key, row.productNumber].filter(Boolean).join(' · ')
+          return { key, label, warnings, consequences, uncheckedOnly }
+        })
+        .filter((row) => row.warnings.length)
+    },
+
+    onGoldCheckEdit() {
+      this.goldCheckModal = { show: false, rows: [], pending: null }
+      this.isSubmitChecking = false
+    },
+
+    async onGoldCheckConfirm() {
+      const { pending } = this.goldCheckModal
+      if (!pending) return
+      this.goldCheckModal = { show: false, rows: [], pending: null }
+      try {
+        await this.submitReceipt(pending.items, pending.formValue)
+      } finally {
+        this.isSubmitChecking = false
+      }
+    },
+
     setBtnClearRef(ref) {
       this.btnClearImg = ref
     },
@@ -778,7 +959,13 @@ export default {
     },
 
     async onSubmit(event) {
-      var confirm = this.selectedItems.filter((item) => !item.isReceipt)
+      // ปุ่มบันทึกเป็น type=submit และ emit ด้วย คลิกเดียวจึงเข้ามาสองครั้ง
+      if (this.isSubmitChecking) return
+
+      // หยิบแถวจาก form ปัจจุบัน ไม่ใช้ object ที่การเลือกจำไว้
+      var confirm = this.selectedItems
+        .map((item) => this.form.find((row) => row.stockReceiptNumber === item.stockReceiptNumber))
+        .filter((row) => row && !row.isReceipt)
       if (!this.validateForm(confirm)) {
         event.preventDefault()
         return false
@@ -810,10 +997,28 @@ export default {
       }
       if (this.needsMetalSelect) formValue.productionType = this.selectedProductionType
 
-      if (!(await this.checkPrices(confirm))) return
+      this.isSubmitChecking = true
+      const seq = this.loadSeq
+      try {
+        const rows = await this.goldMismatchRows(formValue.Stocks)
+        if (seq !== this.loadSeq) return
+        if (rows.length) {
+          this.goldCheckModal = { show: true, rows, pending: { items: confirm, formValue } }
+          return
+        }
+
+        await this.submitReceipt(confirm, formValue)
+      } finally {
+        if (seq === this.loadSeq && !this.goldCheckModal.show) this.isSubmitChecking = false
+      }
+    },
+
+    async submitReceipt(items, formValue) {
+      const seq = this.loadSeq
+      if (!(await this.checkPrices(items)) || seq !== this.loadSeq) return
 
       swAlert.confirmSubmit('', this.$t('view.receiptStock.product.grProduction.confirmSave'), async () => {
-        this.fetchConfirm(formValue)
+        if (seq === this.loadSeq) this.fetchConfirm(formValue)
       })
     },
 
@@ -882,10 +1087,22 @@ export default {
       this.fetchData(true)
     },
 
+    cancelPendingSubmit() {
+      this.loadSeq++
+      this.goldCheckModal = { show: false, rows: [], pending: null }
+      this.finishPriceCheck(false)
+      this.isSubmitChecking = false
+    },
+
     async fetchData(skipLoading = false) {
+      this.cancelPendingSubmit()
+      this.selectedItems = []
       this.header = []
       this.gems = []
       this.form = []
+      this.topUpLots = {}
+      this.skuGold = {}
+      this.skuFailed = {}
       this.itemsToDisable = []
       this.itemsToPreSelect = []
 
@@ -964,6 +1181,8 @@ export default {
     },
 
     async fetchDraft() {
+      // โหลดใบล้ม = form ว่าง ห้ามบันทึกร่างว่างทับของเดิม
+      if (!this.form.length) return
       this.isOnDraft = true
 
       try {
@@ -1002,13 +1221,18 @@ export default {
     },
 
     async fetchConfirm(formValue) {
+      if (this.receiptProductionStore.isConfirming(formValue.receiptNumber)) {
+        swAlert.warning(this.$t('view.receiptStock.product.grProduction.savingInProgress'))
+        return
+      }
       this.res = []
-      this.selectedItems = []
       const response = await this.receiptProductionStore.fetchConfirm({
         formValue: formValue
       })
 
+      // ล้างรายการที่เลือกเมื่อสำเร็จเท่านั้น โดนปฏิเสธต้องเหลือของที่กรอกไว้บนจอ
       if (response) {
+        this.selectedItems = []
         this.selectedProductionType = ''
         this.goldProductNumbers = {}
         this.res = [...response.stocks]

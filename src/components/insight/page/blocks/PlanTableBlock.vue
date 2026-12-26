@@ -40,6 +40,7 @@
       <BaseDataTable
         :items="rows"
         :totalRecords="total"
+        :first="skip"
         :columns="tableColumns"
         :perPage="take"
         :dataKey="node.dataKey || 'planId'"

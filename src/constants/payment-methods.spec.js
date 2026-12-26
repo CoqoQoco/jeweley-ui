@@ -3,14 +3,16 @@ import {
   PAYMENT_METHODS,
   PAYMENT_METHOD_BY_CODE,
   getPaymentApiName,
-  getPaymentLabelKey
+  getPaymentLabelKey,
+  joinReceivedMethods,
+  MOBILE_SALE_PAYMENT_LABEL_KEYS
 } from './payment-methods.js'
 
 const ASCII_ONLY = /^[\x20-\x7E]+$/
 
 describe('payment-methods constants', () => {
-  it('ครอบรหัส 0-5 ครบทุกตัว', () => {
-    expect(Object.keys(PAYMENT_METHOD_BY_CODE).map(Number).sort()).toEqual([0, 1, 2, 3, 4, 5])
+  it('ครอบรหัส 0-6 ครบทุกตัว', () => {
+    expect(Object.keys(PAYMENT_METHOD_BY_CODE).map(Number).sort()).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 
   it('ทุกรหัสมี apiName ไม่ว่าง', () => {
@@ -26,13 +28,13 @@ describe('payment-methods constants', () => {
     })
   })
 
-  it('selectable ได้ 5 ตัว ไม่มีรหัส 0', () => {
+  it('selectable ได้ 6 ตัว ไม่มีรหัส 0', () => {
     const selectableCodes = Object.values(PAYMENT_METHOD_BY_CODE)
       .filter((m) => m.selectable)
       .map((m) => m.code)
       .sort()
 
-    expect(selectableCodes).toEqual([1, 2, 3, 4, 5])
+    expect(selectableCodes).toEqual([1, 2, 3, 4, 5, 6])
     expect(selectableCodes).not.toContain(0)
   })
 
@@ -65,8 +67,29 @@ describe('payment-methods constants', () => {
     expect(getPaymentLabelKey(999)).toBe(null)
   })
 
-  it('PAYMENT_METHODS (list ตัวเลือกที่กดได้) มี 5 ตัวเท่านั้น ไม่มีรหัส 0', () => {
-    expect(PAYMENT_METHODS.length).toBe(5)
+  it('PAYMENT_METHODS (list ตัวเลือกที่กดได้) มี 6 ตัวเท่านั้น ไม่มีรหัส 0', () => {
+    expect(PAYMENT_METHODS.length).toBe(6)
     expect(PAYMENT_METHODS.some((m) => m.code === 0)).toBe(false)
+  })
+
+  it('รหัส 6 = Alipay รับเงินจริง บันทึกรับชำระได้', () => {
+    expect(PAYMENT_METHOD_BY_CODE[6]).toMatchObject({
+      key: 'alipay',
+      apiName: 'อาลีเพย์ (Alipay)',
+      receiptLabel: 'Alipay',
+      labelKey: 'paymentMethodAlipay',
+      settlesImmediately: true,
+      selectable: true,
+      recordableAsReceipt: true
+    })
+    expect(MOBILE_SALE_PAYMENT_LABEL_KEYS.alipay).toBe('invoicePaymentMethodAlipay')
+  })
+
+  it('joinReceivedMethods แปลจากรหัส ไม่ซ้ำ รหัสที่ไม่รู้จักใช้ข้อความเดิมของรายการ', () => {
+    const rows = [{ payment: 1 }, { payment: 6 }, { payment: 1 }, { paymentMethod: 'Cash เก่า' }, {}]
+
+    expect(joinReceivedMethods(rows, (key) => `t:${key}`)).toBe('t:cash, t:alipay, Cash เก่า')
+    expect(joinReceivedMethods([], (key) => key)).toBe('')
+    expect(joinReceivedMethods(undefined, (key) => key)).toBe('')
   })
 })

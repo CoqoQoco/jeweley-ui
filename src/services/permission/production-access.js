@@ -13,6 +13,14 @@ export function hasProductionEditAccess() {
   return permissionService().hasPermission(PERMISSIONS.PRODUCTION_EDIT)
 }
 
+// ใบสำเร็จต้องมีสองสิทธิ์ (ตาม API ProductionPlanUpdateHeader)
+export function hasCompletedPlanEditAccess() {
+  return permissionService().hasAllPermissions([
+    PERMISSIONS.PRODUCTION_EDIT,
+    PERMISSIONS.PRODUCTION_EDIT_COMPLETED
+  ])
+}
+
 // ตาม API: CreateGoldCost รับทั้ง create หรือ edit
 export function hasProductionCreateAccess() {
   return permissionService().hasAnyPermission([PERMISSIONS.PRODUCTION_CREATE, PERMISSIONS.PRODUCTION_EDIT])

@@ -364,42 +364,50 @@ export default {
         {
           field: 'type',
           header: this.$t('view.receiptStock.product.grProduction.matType'),
-          width: '120px'
+          width: '120px',
+          sortable: false
         },
         {
           field: 'typeCode',
           header: this.$t('view.receiptStock.product.grProduction.matTypeCode'),
-          width: '170px'
+          width: '170px',
+          sortable: false
         },
         {
           field: 'qty',
           header: this.$t('view.receiptStock.product.grProduction.colQty'),
-          width: '140px'
+          width: '140px',
+          sortable: false
         },
         {
           field: 'weight',
           header: this.$t('view.receiptStock.product.grProduction.colQtyWeight'),
-          width: '170px'
+          width: '170px',
+          sortable: false
         },
         {
           field: 'price',
           header: this.$t('view.receiptStock.product.grProduction.colPriceQty'),
-          width: '140px'
+          width: '140px',
+          sortable: false
         },
         {
           field: 'region',
           header: this.$t('view.receiptStock.product.grProduction.colRegion'),
-          width: '100px'
+          width: '100px',
+          sortable: false
         },
         {
           field: 'typeBarcode',
           header: this.$t('view.receiptStock.product.grProduction.colBarcode'),
-          minWidth: '150px'
+          minWidth: '150px',
+          sortable: false
         },
         {
           field: 'action',
           header: '',
-          width: '60px'
+          width: '60px',
+          sortable: false
         }
       ]
     }

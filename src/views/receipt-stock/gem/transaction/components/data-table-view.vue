@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="data.data"
       :totalRecords="data.total"
+      :first="skip"
       dataKey="id"
       :columns="columns"
       :perPage="take"
@@ -97,6 +98,7 @@ export default {
     modelForm: {
       handler(val) {
         this.form = { ...val }
+        this.skip = 0
         this.fetchData()
       },
       deep: true

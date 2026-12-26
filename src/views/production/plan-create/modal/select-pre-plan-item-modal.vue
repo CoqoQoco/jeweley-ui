@@ -25,6 +25,10 @@
           :columns="columns"
           :perPage="10"
           :paginator="true"
+          :lazy="false"
+          v-model:first="first"
+          dataKey="itemId"
+          @sort="first = 0"
         >
           <template #actionTemplate="{ data }">
             <button class="btn btn-sm btn-main" type="button" @click="onSelect(data)">
@@ -92,6 +96,7 @@ export default {
         moldCode: '',
       },
       items: [],
+      first: 0,
     }
   },
 
@@ -102,7 +107,7 @@ export default {
         { field: 'moldImage', header: this.$t('view.production.planCreate.prePlanColImage'), width: '70px', sortable: false, align: 'center' },
         { field: 'orderNo', header: this.$t('view.production.planCreate.prePlanColOrderNo'), minWidth: '140px' },
         { field: 'moldCode', header: this.$t('view.production.planCreate.prePlanColMoldCode'), minWidth: '130px' },
-        { field: 'productType', header: this.$t('view.production.planCreate.prePlanColProductType'), minWidth: '130px' },
+        { field: 'productType', header: this.$t('view.production.planCreate.prePlanColProductType'), minWidth: '130px', sortable: false },
         { field: 'productQty', header: this.$t('view.production.planCreate.prePlanColQty'), minWidth: '80px', align: 'center' },
         { field: 'deliveryDate', header: this.$t('view.production.planCreate.prePlanColDeliveryDate'), minWidth: '110px', sortable: false },
       ]
@@ -130,6 +135,7 @@ export default {
       const res = await this.prePlanStore.getAvailableForPlan(this.search.moldCode || undefined)
       if (res) {
         this.items = Array.isArray(res) ? res : res.data || []
+        this.first = 0
       }
     },
 

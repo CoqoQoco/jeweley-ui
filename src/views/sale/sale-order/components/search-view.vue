@@ -10,6 +10,13 @@
             :isShowRightSlot="true"
           >
             <template #rightSlot>
+              <ButtonGeneric
+                class="mr-2"
+                variant="outline"
+                icon="bi-journal-text"
+                :label="$t('view.sale.saleFlowManual.button')"
+                @click="isShowManual = true"
+              />
               <button
                 class="btn btn-sm btn-green mr-2"
                 type="button"
@@ -27,6 +34,12 @@
       </div>
     </form>
 
+    <SaleFlowManualView
+      :isShow="isShowManual"
+      initialSection="order"
+      @closeModal="isShowManual = false"
+    />
+
     <!-- Quotation Search Modal -->
     <QuotationSearchModal
       :isShow="isShowQuotationModal"
@@ -39,13 +52,17 @@
 <script>
 import pageTitle from '@/components/custom/page-title.vue'
 import QuotationSearchModal from '../modal/quotation-search-modal.vue'
+import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import SaleFlowManualView from '../../manual/sale-flow-manual-view.vue'
 
 export default {
   name: 'SaleOrderSearchView',
 
   components: {
     pageTitle,
-    QuotationSearchModal
+    QuotationSearchModal,
+    ButtonGeneric,
+    SaleFlowManualView
   },
 
   emits: ['convertQuotation', 'clear', 'update:quotation'],
@@ -80,7 +97,8 @@ export default {
     return {
       form: { ...this.modelForm },
       formQuotation: { ...this.quotation },
-      isShowQuotationModal: false
+      isShowQuotationModal: false,
+      isShowManual: false
     }
   },
 

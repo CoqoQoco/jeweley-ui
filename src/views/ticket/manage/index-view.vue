@@ -52,6 +52,7 @@
       <BaseDataTable
         :items="dataList"
         :totalRecords="total"
+        :first="skip"
         :columns="columns"
         :perPage="take"
         :showColumnSettings="true"
@@ -96,10 +97,10 @@
           <span
             class="analysis-cell"
             :class="{ clickable: !!data.latestAnalysis }"
-            :title="data.latestAnalysis || ''"
+            :title="plainAnalysis(data.latestAnalysis)"
             @click="onViewAnalysis(data)"
           >
-            {{ data.latestAnalysis || '-' }}
+            {{ plainAnalysis(data.latestAnalysis) || '-' }}
             <i v-if="data.latestAnalysis" class="bi bi-eye analysis-icon"></i>
           </span>
         </template>
@@ -135,6 +136,7 @@ import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 
 import statusChangeModal from './modal/status-change-modal.vue'
 import analysisModal from './modal/analysis-modal.vue'
+import { stripMarkdown } from '@/services/utils/markdown.js'
 import ticketDashboard from './components/ticket-dashboard.vue'
 import ticketStatusBadge from '../components/ticket-status-badge.vue'
 import ticketTypeBadge from '../components/ticket-type-badge.vue'
@@ -262,6 +264,10 @@ export default {
     onStatusSaved() {
       this.statusModal.isShow = false
       this.fetchData()
+    },
+
+    plainAnalysis(text) {
+      return stripMarkdown(text)
     },
 
     onViewAnalysis(data) {

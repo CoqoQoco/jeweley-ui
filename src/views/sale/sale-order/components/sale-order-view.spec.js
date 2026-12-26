@@ -32,9 +32,9 @@ vi.mock('@/stores/modules/api/stock/product-api.js', () => ({
   }))
 }))
 
-const mockFetchDataList = vi.fn().mockResolvedValue({ data: [] })
-vi.mock('@/stores/modules/api/user/user-store.js', () => ({
-  useUserApiStore: vi.fn(() => ({ fetchDataList: mockFetchDataList }))
+const mockFetchSaleUserOptions = vi.fn().mockResolvedValue([])
+vi.mock('@/services/helper/sale-team-options.js', () => ({
+  fetchSaleUserOptions: (...args) => mockFetchSaleUserOptions(...args)
 }))
 
 // P5-4: loadSaleOrderData() เรียก loadPendingConversions() ต่อท้ายเสมอ — mock กัน network call จริงระหว่างเทสต์
@@ -95,7 +95,7 @@ describe('SaleOrderView — moveStockItem (ย้ายลำดับสิน�
   beforeEach(() => {
     vi.clearAllMocks()
     mockFetchSave.mockResolvedValue('SO-0001')
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   it('ย้ายลง: confirmed 2 ตัวติดกัน สลับกันถูกตำแหน่ง (ไม่บันทึกอัตโนมัติ)', async () => {
@@ -164,7 +164,7 @@ describe('SaleOrderView — fetchSaveSaleOrder payload (ลดขนาด paylo
     vi.clearAllMocks()
     mockFetchSave.mockResolvedValue('SO-0001')
     mockFetchGet.mockResolvedValue(null)
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   it('data ที่ส่งเข้า fetchSave ต้องไม่มี allItems / imageBase64 / priceTransactions / planPriceItems แต่ต้องยังมี materials', async () => {
@@ -209,7 +209,7 @@ describe('SaleOrderView — onSearchProduct รองรับสแกนเล
   beforeEach(() => {
     vi.clearAllMocks()
     mockFetchSave.mockResolvedValue('SO-0001')
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   function makeProductData(overrides = {}) {
@@ -324,7 +324,7 @@ describe('SaleOrderView — ย้ายจังหวะบันทึก (op
       stockConfirm: [],
       data: JSON.stringify({ stockItems: [], copyItems: [] })
     })
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   it('openConfirmStockModal ต้องไม่เรียก fetchSave และต้องเปิดโมดัลทันที', async () => {
@@ -360,7 +360,7 @@ describe('SaleOrderView — P4-1/P4-2 เติมของจากคลัง
   beforeEach(() => {
     vi.clearAllMocks()
     mockFetchSave.mockResolvedValue('SO-0001')
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   it('deleteStockItem: ลบบรรทัดที่เติมจาก copy line (unconfirmed) ต้องคืน qty กลับให้ copy line เดิม', async () => {
@@ -455,7 +455,7 @@ describe('SaleOrderView — moveStockItemTo (ลาก-วางจัดลำ�
   beforeEach(() => {
     vi.clearAllMocks()
     mockFetchSave.mockResolvedValue('SO-0001')
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   it('ลาก A ไปวาง after B → สลับตำแหน่ง ตั้ง isOrderDirty และไม่บันทึกอัตโนมัติ', async () => {
@@ -545,7 +545,7 @@ describe('SaleOrderView — ต้องบันทึกร่างก่อ�
       stockConfirm: [],
       data: JSON.stringify({ stockItems: [], copyItems: [] })
     })
-    mockFetchDataList.mockResolvedValue({ data: [] })
+    mockFetchSaleUserOptions.mockResolvedValue([])
   })
 
   it('onReverseStockConfirm ต้องเรียก fetchSave ก่อน fetchGet (reload)', async () => {

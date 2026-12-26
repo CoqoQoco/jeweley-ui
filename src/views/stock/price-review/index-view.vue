@@ -75,6 +75,7 @@
       class="mt-2"
       :items="items"
       :totalRecords="total"
+      :first="skip"
       dataKey="stockNumber"
       :columns="columns"
       :perPage="take"

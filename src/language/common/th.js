@@ -1,4 +1,21 @@
 export default {
+  doc: {
+    kind: { mock: 'Mock', read: 'สรุปงาน', screenshot: 'รูปจอจริง' },
+    approved: 'อนุมัติแล้ว',
+    approve: 'อนุมัติ mock นี้',
+    compare: 'เทียบกับจอจริง',
+    realScreen: 'จอจริง',
+    fullscreen: 'เต็มจอ',
+    version: 'เวอร์ชัน',
+    reload: 'โหลดใหม่',
+    loading: 'กำลังโหลดเอกสาร',
+    error: 'เปิดเอกสารไม่ได้',
+    actualSize: 'ขนาดจริง',
+    fitWidth: 'ย่อพอดีกรอบ',
+    differentName: 'รูปนี้คนละชื่อกับ mock',
+    embed: 'เอกสารแนบ: {name}',
+    expired: 'ลิงก์หมดอายุ'
+  },
   btn: {
     save: 'บันทึก',
     cancel: 'ยกเลิก',
@@ -24,6 +41,8 @@ export default {
     upload: 'Upload',
     copy: 'คัดลอก',
     logout: 'ออกจากระบบ',
+    showPassword: 'แสดงรหัสผ่าน',
+    hidePassword: 'ซ่อนรหัสผ่าน',
     print: 'พิมพ์',
     downloadPng: 'ดาวน์โหลด PNG',
     genBarcode: 'สร้างบาร์โค้ด'
@@ -101,6 +120,7 @@ export default {
     countWithoutPrice: 'ไม่มีราคา {count} รายการ (จะไม่แสดงราคา)',
     reasonNoPrice: 'ยังไม่มีสินค้าที่กรอกราคา จึงเปิดแสดงราคาไม่ได้',
     reasonNoPermission: 'คุณไม่มีสิทธิ์ดูราคา',
+    reasonShowPriceFirst: 'เปิด "แสดงราคา" ก่อน จึงจะเลือกได้',
     confirm: 'สร้าง PDF'
   },
   lang: {

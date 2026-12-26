@@ -36,6 +36,7 @@ export default {
     paymentMethodTransfer: 'โอนเงิน',
     paymentMethodCheque: 'เช็ค (ยังไม่ขึ้นเงิน)',
     paymentMethodCreditCard: 'บัตรเครดิต',
+    paymentMethodAlipay: 'อาลีเพย์',
     paymentMethodCredit: 'ยังไม่ได้รับเงิน (ขายเชื่อ/เครดิต)',
     paymentUnspecified: 'ค้างชำระ / ไม่ระบุ',
 

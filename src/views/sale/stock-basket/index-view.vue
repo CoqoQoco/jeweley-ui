@@ -59,6 +59,7 @@
         <BaseDataTable
           :items="dataList.data"
           :totalRecords="dataList.total"
+          :first="skip"
           :columns="columns"
           :perPage="take"
           :paginator="true"

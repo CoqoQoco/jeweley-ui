@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="locationStore.dataSearch.data"
       :totalRecords="locationStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="code"

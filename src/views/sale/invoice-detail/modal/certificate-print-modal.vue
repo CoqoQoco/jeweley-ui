@@ -1,11 +1,12 @@
 <template>
   <DrawerGeneric
     :show="isShowModal"
-    width="920px"
+    width="min(920px, max(820px, calc(100vw - 900px)))"
     :isShowActionPart="true"
     headerVariant="main"
     @close="closeModal"
   >
+    <!-- เลข 820/900 ใน width สัมพันธ์กับความกว้างใน print-preview-panel.vue (calc(100vw - 820px), max 900px) -->
     <template #title>
       <span class="drawer-print-title">
         <i class="bi bi-award mr-2"></i>
@@ -199,6 +200,9 @@
             :label="$t('view.sale.certificate.printThisCertificate')"
             class="mb-2"
           />
+          <p v-if="!certificate.selected" class="card-locked-note">
+            {{ $t('view.sale.certificate.cardLockedHint') }}
+          </p>
 
           <div
             class="issue-badge mb-3"
@@ -1103,5 +1107,11 @@ export default {
     align-items: center;
     justify-content: flex-start;
   }
+}
+
+.card-locked-note {
+  margin: 0 0 var(--sp-md);
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
 }
 </style>

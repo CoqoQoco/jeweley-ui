@@ -90,6 +90,7 @@ const PAYMENT_LABEL_KEY_MAP = {
   transfer: 'transfer',
   cheque: 'cheque',
   creditCard: 'creditCard',
+  alipay: 'alipay',
   credit: 'creditTerm'
 }
 

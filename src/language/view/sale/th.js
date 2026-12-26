@@ -60,13 +60,14 @@ export const invoiceDetail = {
   guaranteeNotAvailable: 'ออกใบรับประกันไม่ได้ เพราะ invoice ถูกยกเลิกหรือไม่มีรายการสินค้าครับ',
   printCertificate: 'ใบรับรองสินค้า',
   certificateNotAvailable: 'ออกใบรับรองสินค้าไม่ได้ เพราะ invoice ถูกยกเลิกหรือไม่มีรายการสินค้าครับ',
+  noItemsHint: 'ไม่มีรายการสินค้าในใบแจ้งหนี้นี้ครับ',
   printSummary: 'ใบสรุปตามประเภท',
   printSummaryPdf: 'ใบสรุปตามประเภท (PDF)',
   menuOtherDocs: 'เอกสารอื่น',
   menuExcel: 'Excel',
   menuMore: 'เพิ่มเติม',
   menuCancelGroup: 'การยกเลิก',
-  printVersionTooltip: 'พิมพ์ PDF',
+  printVersionTooltip: 'ดูตัวอย่าง PDF',
   exportSummaryExcel: 'Excel ใบสรุปตามประเภท',
   summaryTitle: 'ใบสรุปตามประเภทสินค้า',
   cancelInvoiceOnly: 'ยกเลิก Invoice',
@@ -187,6 +188,7 @@ export const invoiceDetail = {
   billProductCodeMode: 'แสดงรหัสเป็น',
   billProductCodeModeProduct: 'รหัสสินค้า',
   billProductCodeModeMold: 'แม่พิมพ์',
+  productCodeModeLockedHint: 'เปิดคอลัมน์รหัสสินค้า / แม่พิมพ์ก่อน จึงจะเลือกได้ครับ',
   billGroupHeader: 'Header',
   billGroupTable: 'ตาราง',
   billGroupFooter: 'Footer',
@@ -224,6 +226,10 @@ export const invoiceDetail = {
   billUseTag: 'ใช้ราคาป้าย',
   billSpecialNotIncluded: "บิลต่อเนื่องไม่รวมส่วนลดพิเศษ/ส่วนเพิ่มพิเศษ/ค่าขนส่งของใบแจ้งหนี้",
   billGroupFooterVat: 'VAT สรุป',
+  a4UnitVatLockedHint: 'ใบนี้ราคารวม VAT แล้ว ใช้ 7% ตามใบ',
+  a4TotalMismatch: 'ยอดรวมบนใบ {doc} ไม่ตรงกับยอดใบแจ้งหนี้ {invoice}',
+  a4LogVat: 'VAT {percent}%',
+  a4LogNoVat: 'ไม่มี VAT',
   customerFontSizeLabel: 'ขนาดฟอนต์ลูกค้า',
   customerAddressMaxCharsLabel: 'ความยาวที่อยู่ต่อบรรทัด (ตัวอักษร ไม่นับสระบน/ล่าง/วรรณยุกต์)',
   customerMaxWidthLabel: 'ความกว้างกรอบลูกค้า (นิ้ว)',
@@ -239,6 +245,11 @@ export const invoiceDetail = {
   previewDownloadA4Btn: 'ดาวน์โหลด A4 เพื่อตรวจ',
   previewOffsetLabel: 'ระยะเลื่อน X: {x} มม. / Y: {y} มม.',
   downloadBtn: 'ดาวน์โหลด / พิมพ์',
+  saveAndAddAnother: 'บันทึกและเพิ่มอีกประเภท',
+  receivedSummaryTitle: 'รับแล้ว {count} รายการ',
+  recordedAndRemaining: 'บันทึก {method} {amount} {unit} แล้ว เหลืออีก {remaining} {unit}',
+  invoiceMethod: 'วิธีชำระตามใบ: {method}',
+  receivedWith: 'รับชำระด้วย: {methods}',
   recordPaymentTitle: 'บันทึกการเก็บเงิน',
   paymentDate: 'วันที่จ่ายเงิน',
   amount: 'ยอดเงิน',
@@ -248,13 +259,14 @@ export const invoiceDetail = {
   branch: 'สาขา',
   referenceNumber: 'เลขที่อ้างอิง / หมายเลขธุรกรรม',
   paymentEvidence: 'หลักฐานการชำระเงิน',
-  imageHint: '* รองรับไฟล์: JPG, PNG (รูปภาพจะถูกบีบอัดอัตโนมัติ)',
+  imageHint: '* รองรับไฟล์: JPG, JPEG, PNG (รูปภาพจะถูกบีบอัดอัตโนมัติ)',
   invoiceAmount: 'ยอด Invoice',
   paymentMethods: {
     cash: 'เงินสด (Cash)',
     transfer: 'โอนเงิน (Transfer)',
     cheque: 'เช็ค (Cheque)',
     creditCard: 'บัตรเครดิต (Credit Card)',
+    alipay: 'อาลีเพย์ (Alipay)',
     creditTerm: 'เครดิต (Credit Term)'
   },
   soNumber: 'เลขที่ SO',
@@ -300,7 +312,9 @@ export const invoiceDetail = {
     paymentMethodRequired: 'กรุณาเลือกวิธีการชำระเงิน',
     bankRequired: 'กรุณาเลือกธนาคาร',
     branchRequired: 'กรุณากรอกสาขาธนาคาร',
-    compressError: 'ไม่สามารถบีบอัดรูปภาพได้',
+    compressError: 'ไม่สามารถบีบอัดรูปภาพได้ กรุณาเลือกไฟล์ใหม่',
+    slipUnusableTitle: 'รูปสลิปใช้ไม่ได้',
+    slipUnusableConfirm: 'รูปที่เลือกใช้ไม่ได้ จะบันทึกโดยไม่แนบสลิปไหมครับ',
     overpayRemarkRequired: 'รับเกินยอดคงค้าง กรุณากรอกหมายเหตุครับ',
     paymentOutcomeUnknown:
       'ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่ กรุณาอย่าออกจากหน้านี้ กดบันทึกอีกครั้งได้ ระบบจะไม่บันทึกซ้ำครับ',
@@ -314,6 +328,9 @@ export const invoiceDetail = {
     noDeliveryNote: 'ไม่พบข้อมูล Delivery Note',
     cannotCreatePDF: 'ไม่สามารถสร้าง PDF ได้',
     noInvoiceData: 'ไม่พบข้อมูล Invoice',
+    printLogFailedTitle: 'บันทึกประวัติไม่สำเร็จ',
+    printLogFailed: 'บันทึกประวัติการพิมพ์ไม่สำเร็จ จึงยังไม่ออกใบ ข้อมูลที่กรอกไว้ยังอยู่ กดพิมพ์ใหม่ได้เลยครับ',
+    pdfFailedAfterLog: 'บันทึกประวัติการพิมพ์ครั้งนี้แล้ว แต่สร้างไฟล์ไม่สำเร็จ กดพิมพ์ใหม่ได้เลยครับ',
     cannotCancel: 'ไม่สามารถยกเลิก Invoice ได้',
     noPaymentData: 'ไม่พบข้อมูลการชำระเงิน',
     cannotDelete: 'ไม่สามารถลบได้'
@@ -584,7 +601,7 @@ export const saleOrder = {
   depositBalanceHint: 'มัดจำคงเหลือของใบสั่งขาย {balance}',
   noDepositBalanceHint: 'ไม่มีมัดจำคงเหลือ — ถ้าลูกค้าวางมัดจำ ให้ปิดหน้าต่างนี้แล้วรับมัดจำที่หัวข้อมัดจำของใบสั่งขายก่อน จึงออกใบแจ้งหนี้',
   paymentMethod: 'วิธีการชำระเงิน',
-  paymentCollectWarning: 'เลือก "เงินสด" "โอนเงิน" หรือ "บัตรเครดิต" ระบบจะบันทึกว่าลูกค้าชำระเงินเต็มจำนวนทันที หากลูกค้ายังไม่ชำระ กรุณาเลือก "{creditLabel}" หรือ "{chequeLabel}" แทน',
+  paymentCollectWarning: 'ช่องนี้เป็นข้อมูลบนใบแจ้งหนี้เท่านั้น ระบบยังไม่บันทึกว่าลูกค้าจ่ายเงิน เมื่อได้รับเงินแล้วให้กด "บันทึกการเก็บเงิน" ในหน้าใบแจ้งหนี้',
   saleChannelLabel: 'จุดขาย',
   saleChannelPlaceholder: '-- เลือกจุดขาย --',
   saleChannelLockedHint: 'ผูกกับใบสั่งขายแล้ว ใบแจ้งหนี้ต้องใช้จุดขายเดียวกัน',
@@ -860,7 +877,7 @@ export const soDeposit = {
     methodRequired: 'กรุณาเลือกวิธีการชำระเงิน',
     bankRequired: 'กรุณาเลือกธนาคาร',
     branchRequired: 'กรุณากรอกสาขาธนาคาร',
-    compressError: 'ไม่สามารถบีบอัดรูปภาพได้',
+    compressError: 'ไม่สามารถบีบอัดรูปภาพได้ กรุณาเลือกไฟล์ใหม่',
     deleteReasonRequired: 'กรุณาระบุเหตุผลการลบรายการมัดจำ'
   },
   confirm: {
@@ -912,6 +929,7 @@ export const saleOrderList = {
     transfer: 'โอนเงิน (Transfer)',
     cheque: 'เช็ค (ยังไม่ขึ้นเงิน)',
     creditCard: 'บัตรเครดิต (Credit Card)',
+    alipay: 'อาลีเพย์ (Alipay)',
     creditTerm: 'ยังไม่ได้รับเงิน (ขายเชื่อ/เครดิต)',
     unpaid: 'ค้างชำระ (ไม่ระบุวิธีชำระ)'
   },
@@ -1596,6 +1614,7 @@ export const guaranteeCard = {
   copiesPerItem: 'สำเนาที่ {index}/{total}',
   signerTitle: 'ตำแหน่งผู้เซ็น',
   printThisCard: 'พิมพ์การ์ดนี้',
+  cardLockedHint: 'ติ๊ก "พิมพ์การ์ดนี้" ก่อน จึงจะแก้ไขข้อมูลได้ครับ',
   code: 'รหัสสินค้า (Code)',
   goodsSpecify: 'รายละเอียดสินค้า (Goods Specify)',
   goldWeight: 'น้ำหนักทอง (Gold Weight)',
@@ -1653,6 +1672,7 @@ export const certificate = {
   copiesPerItem: 'สำเนาที่ {index}/{total}',
   signerTitle: 'ตำแหน่งผู้เซ็น',
   printThisCertificate: 'พิมพ์ใบรับรองนี้',
+  cardLockedHint: 'ติ๊ก "พิมพ์ใบรับรองนี้" ก่อน จึงจะแก้ไขข้อมูลได้ครับ',
   groupItemInfo: 'ข้อมูลชิ้นงาน',
   groupDiamond: 'เพชร',
   groupGem: 'พลอย',
@@ -2402,6 +2422,85 @@ export const photoSheetDialog = {
   cancel: 'ยกเลิก'
 }
 
+const saleFlowManual = {
+  button: 'คู่มือ',
+  title: 'คู่มือ: ใบสั่งขายถึงใบกำกับภาษี',
+  section: {
+    order: 'เปิดใบสั่งขาย',
+    invoice: 'ออกใบแจ้งหนี้',
+    tax: 'พิมพ์ใบกำกับภาษี'
+  },
+  next: 'ต่อไป: {section} (ขั้น {step})',
+  step: {
+    create: {
+      title: 'กดสร้างใบสั่งขาย',
+      desc: 'ไปที่เมนู งานขาย แล้วเลือก ใบสั่งขาย (สินค้า)\nกดปุ่มสีแดงรูปถังมีเครื่องหมายบวก มุมขวาบน (เลข 1 ในรูป)'
+    },
+    quotation: {
+      title: 'ดึงใบเสนอราคา (ถ้ามี)',
+      desc: 'ถ้าเคยทำใบเสนอราคาไว้ กดปุ่ม "ค้นหาใบเสนอราคา" (เลข 1 ในรูป) แล้วเลือกใบที่ต้องการ\nถ้าไม่มีให้ข้ามไปขั้นถัดไป',
+      warning: 'ต้องดึงใบเสนอราคาก่อนเพิ่มสินค้า เพราะระบบจะแทนที่รายการสินค้าเดิมทั้งหมด'
+    },
+    currency: {
+      title: 'ตรวจสกุลเงิน',
+      desc: 'ใบใหม่ระบบตั้งสกุลเงินเป็น US$ เรท 33 ไว้\nถ้าขายเป็นเงินบาท ให้เปลี่ยนช่อง "Currency" (เลข 1 ในรูป) เป็น THB และช่อง "Rate" (เลข 2 ในรูป) เป็น 1',
+      warning: 'ถ้าลืมเปลี่ยนเรท ราคาในใบแจ้งหนี้จะถูกหารด้วย 33'
+    },
+    customer: {
+      title: 'เลือกลูกค้า',
+      desc: 'กดปุ่ม "ค้นหา" (เลข 1 ในรูป) เพื่อเลือกลูกค้า ถ้าเป็นลูกค้าใหม่กดปุ่ม "เพิ่ม" (เลข 2 ในรูป)\nแม้ดึงใบเสนอราคามาแล้วก็ต้องเลือกลูกค้าอีกครั้ง'
+    },
+    product: {
+      title: 'เพิ่มสินค้า',
+      desc: 'กรอกช่องใดช่องหนึ่งให้ตรงกับเลขที่มี คือ "เลขที่ผลิต (ใหม่)" "เลขที่ผลิต (เก่า)" หรือ "รหัสสินค้า" (เลข 1 ในรูป)\nแล้วกดปุ่ม "ค้นหา" (เลข 2 ในรูป) สินค้าจะลงมาในตาราง ทำซ้ำจนครบ'
+    },
+    saveDraft: {
+      title: 'บันทึกร่าง',
+      desc: 'ตรวจราคาและจำนวน แล้วกดปุ่ม "บันทึกร่าง" (เลข 1 ในรูป)\nระบบจะออกเลขที่ใบสั่งขายให้ ต้องบันทึกก่อน ปุ่มออกใบแจ้งหนี้จึงจะกดได้'
+    },
+    confirmInvoice: {
+      title: 'กดยืนยัน + ออกใบแจ้งหนี้',
+      desc: 'กดปุ่ม "ยืนยัน + ออกใบแจ้งหนี้" (เลข 1 ในรูป) อยู่ด้านล่างของใบสั่งขายใบเดิม\nจะมีหน้าต่างขึ้นมา ให้ทำขั้น 8-11 ในหน้าต่างนั้น (ขั้น 11 เฉพาะส่วนแรก)'
+    },
+    selectItems: {
+      title: 'เลือกสินค้าที่จะออกใบ',
+      desc: 'ติ๊ก "เลือกทั้งหมด" (เลข 1 ในรูป) หรือติ๊กเฉพาะรายการที่จะออกใบแจ้งหนี้\nถ้ายังไม่เลือก ยอดจะเป็น 0 และปุ่มสร้างจะกดไม่ได้'
+    },
+    vatTotal: {
+      title: 'ตรวจ VAT และยอดรวม',
+      desc: 'ราคารวม VAT แล้ว: ใส่ 0 ที่ช่อง "VAT (%)" (เลข 1 ในรูป) ระบบแยก VAT 7% ให้เอง\nราคายังไม่รวม VAT: ใส่ 7\nแล้วดู "ยอดรวม Invoice" (เลข 2 ในรูป) ว่าตรงกับที่ตกลงกับลูกค้า',
+      warning: 'ถ้าราคารวม VAT แล้วแต่ใส่ 7 ยอดจะถูกบวกเพิ่มอีก 7% เช่น 25,000 กลายเป็น 26,750'
+    },
+    payment: {
+      title: 'เลือกวิธีชำระเงิน',
+      desc: 'เลือก "วิธีการชำระเงิน" (เลข 1 ในรูป) และ "จุดขาย" (เลข 2 ในรูป)\nวิธีการชำระเงินตรงนี้เป็นข้อมูลที่แสดงบนใบเท่านั้น',
+      warning: 'เลือกเงินสดหรือโอนเงินแล้ว ระบบยังไม่ถือว่าลูกค้าจ่าย ต้องกดบันทึกการเก็บเงินในขั้น 12'
+    },
+    openInvoice: {
+      title: 'สร้างใบแจ้งหนี้ แล้วเปิดใบ',
+      desc: 'กดปุ่ม "ยืนยัน + สร้าง Invoice" (รูปแรก)\nระบบกลับมาที่ใบสั่งขาย กดเลขใบแจ้งหนี้สีเขียว (รูปที่สอง)'
+    },
+    recordPayment: {
+      title: 'บันทึกการเก็บเงิน',
+      desc: 'เมื่อได้รับเงินแล้ว ไม่ว่าจ่ายวันนั้นหรือทีหลัง ให้เปิดใบแจ้งหนี้แล้วกดปุ่ม "บันทึกการเก็บเงิน" (รูปแรก)\nใส่ "วันที่จ่ายเงิน" "ยอดเงิน" และ "วิธีการชำระเงิน" แล้วกดปุ่ม "บันทึก" (รูปที่สอง)\nถ้าโอนเงินให้เลือกธนาคารด้วย ถ้าเป็นเช็คให้ใส่ธนาคารและสาขา',
+      warning: 'ถ้าไม่กดบันทึกการเก็บเงิน ใบแจ้งหนี้จะค้างเป็น "ยังไม่ชำระ"'
+    },
+    print: {
+      title: 'กดพิมพ์ใบแจ้งหนี้',
+      desc: 'กดปุ่ม "พิมพ์ใบแจ้งหนี้" (เลข 1 ในรูป) อยู่บนแถบสีแดงของหน้าใบแจ้งหนี้\nใบกำกับภาษีก็พิมพ์จากปุ่มนี้ แล้วเลือกชนิดกระดาษในขั้นถัดไป'
+    },
+    paperPrinter: {
+      title: 'เลือกกระดาษและเครื่องพิมพ์',
+      desc: 'ดูกระดาษที่ใส่ในเครื่อง แล้วเลือกที่ "ขนาดกระดาษ" (เลข 1 ในรูป)\nถ้ากระดาษไม่มีช่องจำนวนรวม เลือก "กระดาษต่อเนื่อง — ใบกำกับภาษี"\nถ้ามีช่องจำนวนรวม เลือก "กระดาษต่อเนื่อง — ใบกำกับภาษี (แบบใหม่)"\nแล้วเลือก "เครื่องพิมพ์" (เลข 2 ในรูป)',
+      warning: 'อย่าเลือกกระดาษใบแจ้งหนี้'
+    },
+    previewPrint: {
+      title: 'ดูตัวอย่าง แล้วพิมพ์',
+      desc: 'กดปุ่ม "ดูตัวอย่าง" (เลข 1 ในรูป) เพื่อตรวจชื่อ ยอด และ VAT\nถ้าถูกต้องแล้วกดปุ่ม "พิมพ์เอกสาร" (เลข 2 ในรูป)'
+    }
+  }
+}
+
 export default {
   invoice,
   invoiceDetail,
@@ -2424,5 +2523,6 @@ export default {
   pipelineDashboard,
   materialSale,
   exportShipment,
-  photoSheetDialog
+  photoSheetDialog,
+  saleFlowManual
 }

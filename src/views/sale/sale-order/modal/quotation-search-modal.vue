@@ -138,6 +138,7 @@
           <BaseDataTable
             :items="quotations"
             :totalRecords="totalRecords"
+            :first="skip"
             dataKey="number"
             :columns="columns"
             :perPage="take"

@@ -40,6 +40,7 @@
           <BaseDataTable
             :items="dataList.data"
             :totalRecords="dataList.total"
+            :first="skip"
             :columns="columns"
             :perPage="take"
             dataKey="code"

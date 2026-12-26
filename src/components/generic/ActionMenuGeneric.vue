@@ -45,7 +45,7 @@
       <i v-if="label" class="bi bi-chevron-down action-menu-chevron"></i>
     </ButtonGeneric>
 
-    <PvMenu ref="menu" :model="items" :popup="true" appendTo="body">
+    <PvMenu ref="menu" class="action-menu-panel" :model="items" :popup="true" appendTo="body">
       <template #submenuheader="{ item }">
         <span class="action-menu-group-label">{{ item.label }}</span>
       </template>
@@ -132,49 +132,6 @@ export default {
   margin-left: var(--sp-xs);
 }
 
-:deep(.p-menu.p-menu-overlay) {
-  background: var(--color-card-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  min-width: 260px;
-  max-width: 340px;
-  padding: var(--sp-xs) 0;
-}
-
-:deep(.p-menuitem.p-disabled) {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-:deep(.p-menu .p-submenu-header) {
-  font-size: var(--fs-sm);
-  color: var(--base-sub-color);
-  opacity: 0.6;
-  padding: var(--sp-sm) var(--sp-md) var(--sp-xs);
-  background: transparent;
-}
-
-:deep(.p-menu .p-menuitem-separator) {
-  border-top: 1px solid var(--color-border);
-  margin: var(--sp-xs) 0;
-}
-
-// keyboard focus (.p-focus ถูกใส่บน <li class="p-menuitem"> โดย PrimeVue — ต้องใช้ :deep เพราะเป็น element
-// ของ Menuitem.vue ไม่ใช่ template ของ component นี้) ให้ผลเดียวกับ :hover ด้านล่างของ .action-menu-item
-:deep(.p-menuitem.p-focus) .action-menu-item:not(.action-menu-item--disabled) {
-  background: var(--color-highlight-bg);
-}
-
-:deep(.p-menuitem.p-focus) .action-menu-item--danger:not(.action-menu-item--disabled) {
-  background: var(--status-cancelled-bg);
-
-  .action-menu-item__icon-chip {
-    background: var(--base-red);
-    color: var(--color-card-bg);
-  }
-}
-
 .action-menu-group-label {
   display: block;
 }
@@ -248,9 +205,78 @@ export default {
   }
 
   &--disabled {
+    cursor: not-allowed;
+
     &:hover {
       background: transparent;
     }
+
+    .action-menu-item__label {
+      color: var(--base-sub-color);
+      opacity: 0.75;
+    }
+
+    .action-menu-item__icon,
+    .action-menu-item__icon-chip {
+      opacity: 0.5;
+    }
+
+    .action-menu-item__hint {
+      font-size: var(--fs-base);
+      opacity: 1;
+    }
+  }
+}
+</style>
+
+<!-- ไม่ scoped: เมนู teleport ไป body และ root ของ PvMenu ไม่มี data-v จึงคุมผ่าน class .action-menu-panel -->
+<style lang="scss">
+.action-menu-panel.p-menu.p-menu-overlay {
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  min-width: 260px;
+  max-width: 340px;
+  padding: var(--sp-xs) 0;
+}
+
+// ชนะ Bootstrap `ul { margin-bottom }`
+.action-menu-panel .p-menu-list {
+  margin: 0;
+}
+
+.action-menu-panel .p-menuitem.p-disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  // theme ปิด pointer-events ทั้งแถว — เปิดเฉพาะ li ให้ cursor แสดง (ลูกยังกดไม่ได้)
+  pointer-events: auto;
+}
+
+.action-menu-panel.p-menu .p-submenu-header {
+  font-size: var(--fs-sm);
+  color: var(--base-sub-color);
+  opacity: 0.75;
+  padding: var(--sp-sm) var(--sp-md) var(--sp-xs);
+  background: transparent;
+}
+
+.action-menu-panel.p-menu .p-menuitem-separator {
+  border-top: 1px solid var(--color-border);
+  margin: var(--sp-xs) 0;
+}
+
+// keyboard focus (.p-focus อยู่บน <li class="p-menuitem">) ให้ผลเดียวกับ :hover ของ .action-menu-item
+.action-menu-panel .p-menuitem.p-focus .action-menu-item:not(.action-menu-item--disabled) {
+  background: var(--color-highlight-bg);
+}
+
+.action-menu-panel .p-menuitem.p-focus .action-menu-item--danger:not(.action-menu-item--disabled) {
+  background: var(--status-cancelled-bg);
+
+  .action-menu-item__icon-chip {
+    background: var(--base-red);
+    color: var(--color-card-bg);
   }
 }
 </style>

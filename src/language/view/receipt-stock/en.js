@@ -220,6 +220,7 @@ export default {
   },
   product: {
     grProduction: {
+      savingInProgress: 'Saving is in progress. Please wait a moment.',
       salePrice: 'Sale Price',
       studEarring: 'Stud Earring',
       earringStemSize: 'Earring Stem Size',
@@ -360,6 +361,33 @@ export default {
       barcodeTypeOriginal: 'Type 1',
       barcodeTypeCostNoGold: 'Type 2',
       lotBadge: 'Lot of {count}'
+    },
+    goldMismatch: {
+      title: 'Gold details do not match',
+      intro: 'Check {count} item(s) before receiving into stock',
+      planWrongNote: 'If the work order is wrong, ask an authorised user to correct it before receiving.',
+      backToEdit: 'Go back and fix',
+      confirmContinue: 'Data is correct, continue',
+      source: { material: 'materials', plan: 'work order' },
+      nameSize: 'Product name says {nameSize} but the work order is {planSize}',
+      nameColor: 'Product name says {nameColor} but the {source} says {color}',
+      noGold: 'No gold code selected in materials',
+      invalidGold: 'The gold code in materials cannot be used for a gold work order',
+      skuExists: 'Code {productNumber} already exists in stock as {detail} (this receipt is {received})',
+      skuKeeps: 'If received now, stock will show it as {detail} (from the existing code)',
+      lotUnchecked: 'Could not check lot {stockNumber}. Press Go back and fix, then save again to recheck.',
+      skuUnchecked: 'Could not check code {productNumber}. Press Go back and fix, then save again to recheck.',
+      skuMissing: 'Code {productNumber} in stock has no gold colour/karat recorded',
+      skuMissingKeeps: 'If received now, the stock item will still be missing this information',
+      uncheckedTitle: 'Gold details could not be checked',
+      confirmUnchecked: 'Receive without checking',
+      multiGold: 'Materials contain more than one gold colour',
+      lotSize: 'Lot {stockNumber} is {lotSize} but the work order is {planSize}',
+      lotColor: 'Lot {stockNumber} is {lotColor} but the {source} says {color}',
+      savedSize: 'If received now, it will be saved as {size} (from work order)',
+      savedColor: 'If received now, it will be saved as {color} (from {source})',
+      lot: 'If received now, the item will be merged into the {detail} lot',
+      info: 'Will be saved as {color} from materials (work order says {planColor})'
     },
     receiptLot: {
       searchLabel: 'Search old production number',

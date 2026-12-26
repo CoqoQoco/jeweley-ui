@@ -147,8 +147,8 @@
         </div>
         <div class="card-body">
           <div class="info-row">
-            <span class="info-label">{{ $t('view.mobile.sale.invoicePaymentMethodLabel') }}</span>
-            <span class="info-value">{{ paymentMethodLabel }}</span>
+            <span class="info-label">{{ $t(`view.mobile.sale.${receivedMethods ? 'invoiceReceivedWithLabel' : 'invoicePaymentMethodLabel'}`) }}</span>
+            <span class="info-value">{{ receivedMethods || paymentMethodLabel }}</span>
           </div>
           <div v-if="invoiceData.paymentDay" class="info-row">
             <span class="info-label">{{ $t('view.mobile.sale.invoicePaymentDayLabel') }}</span>
@@ -179,9 +179,20 @@
               :key="payment.running || index"
               class="payment-record-row"
             >
-              <span class="payment-record-date">{{ formatDate(payment.paymentDate) }}</span>
-              <span class="payment-record-method">{{ payment.paymentMethod || '-' }}</span>
-              <span class="payment-record-amount">{{ formatCurrency(payment.amount) }}</span>
+              <PreviewImage
+                v-if="payment.imagePath"
+                class="payment-record-slip"
+                :imageName="payment.imagePath"
+                :width="44"
+                :height="44"
+              />
+              <div class="payment-record-info">
+                <div class="payment-record-main">
+                  <span class="payment-record-method">{{ payment.paymentMethod || '-' }}</span>
+                  <span class="payment-record-amount">{{ formatCurrency(payment.amount) }}</span>
+                </div>
+                <span class="payment-record-date">{{ formatDate(payment.paymentDate) }}</span>
+              </div>
               <button
                 type="button"
                 class="btn-remove-payment"
@@ -280,6 +291,8 @@
 
       <!-- Payment Record Sheet -->
       <PaymentRecordSheet
+        ref="paymentForm"
+        :payments="invoiceData.payments || []"
         :visible="showPaymentSheet"
         :invoice-number="invoiceData.invoiceNumber"
         :outstanding-amount="outstandingAmountDisplay"
@@ -321,13 +334,18 @@ import { useCertificateApiStore } from '@/stores/modules/api/sale/certificate-st
 import { getPaymentStatus } from '@/services/utils/payment-status.js'
 import { computeInvoiceTotals } from '@/services/utils/money.js'
 import usePaymentSubmit from '@/composables/usePaymentSubmit.js'
-import { PAYMENT_METHOD_BY_CODE, MOBILE_SALE_PAYMENT_LABEL_KEYS } from '@/constants/payment-methods.js'
+import {
+  PAYMENT_METHOD_BY_CODE,
+  MOBILE_SALE_PAYMENT_LABEL_KEYS,
+  joinReceivedMethods
+} from '@/constants/payment-methods.js'
 import dayjs from 'dayjs'
 import SoItemCard from './components/so-item-card.vue'
 import PaymentRecordSheet from './components/payment-record-sheet.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
 import ReceiptPrintAction from '@/components/receipt/receipt-print-action.vue'
+import PreviewImage from '@/components/image/PreviewImage.vue'
 
 export default {
   name: 'MobileInvoiceDetailView',
@@ -339,7 +357,8 @@ export default {
     PaymentRecordSheet,
     InputTextGeneric,
     CheckboxGeneric,
-    ReceiptPrintAction
+    ReceiptPrintAction,
+    PreviewImage
   },
 
   setup() {
@@ -498,6 +517,12 @@ export default {
       const method = PAYMENT_METHOD_BY_CODE[this.invoiceData?.payment]
       const labelKey = method ? MOBILE_SALE_PAYMENT_LABEL_KEYS[method.key] : null
       return labelKey ? this.$t(`view.mobile.sale.${labelKey}`) : this.invoiceData?.paymentName || '-'
+    },
+
+    receivedMethods() {
+      return joinReceivedMethods(this.invoiceData?.payments, (key) =>
+        this.$t(`view.mobile.sale.${MOBILE_SALE_PAYMENT_LABEL_KEYS[key]}`)
+      )
     },
 
     paymentStatusLabel() {
@@ -714,6 +739,10 @@ export default {
       this.showPaymentSheet = visible
     },
 
+    isPaymentFormVisible() {
+      return this.showPaymentSheet
+    },
+
     paymentMessages() {
       return {
         recorded: this.$t('view.mobile.sale.invoicePaymentSuccessMsg'),
@@ -914,9 +943,24 @@ export default {
   color: #666;
   padding: 4px 0;
 
-  .payment-record-method {
+  .payment-record-slip {
+    flex-shrink: 0;
+  }
+
+  .payment-record-info {
     flex: 1;
-    text-align: center;
+    min-width: 0;
+  }
+
+  .payment-record-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--sp-sm);
+  }
+
+  .payment-record-method {
+    min-width: 0;
     color: #333;
   }
 
@@ -931,7 +975,9 @@ export default {
     border: none;
     color: #999;
     font-size: 1.1rem;
-    padding: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--sp-xs);
     line-height: 1;
     flex-shrink: 0;
     cursor: pointer;

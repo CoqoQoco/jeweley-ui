@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="items"
       :totalRecords="total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="running"

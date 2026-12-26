@@ -176,14 +176,14 @@
                 <div class="form-col-sm-container">
                   <div></div>
                   <div class="text-main">
-                    {{ `${item.productionPlan.wo}-${item.productionPlan.woNumber}` }}
+                    {{ item.productionPlanId }}
                   </div>
                   <div class="d-flex justify-content-between">
                     <div class="text-main">
-                      {{ item.returnQTY.toFixed(2) ?? defaultDisplay.emptyValue.toFixed(2) }}
+                      {{ item.returnQTY?.toFixed(2) ?? defaultDisplay.emptyValue.toFixed(2) }}
                     </div>
                     <div class="text-main text-right mr-3">
-                      {{ item.returnWeight.toFixed(2) ?? defaultDisplay.emptyValue.toFixed(2) }}
+                      {{ item.returnWeight?.toFixed(2) ?? defaultDisplay.emptyValue.toFixed(2) }}
                     </div>
                   </div>
                 </div>
@@ -192,7 +192,7 @@
                 <div></div>
                 <div class="text-main font-weight-bold">รวมน้ำหนักคืนตัวเรือน</div>
                 <div class="text-main text-right mr-3">
-                  {{ form.returnCastBodyWeight.toFixed(2) ?? defaultDisplay.emptyValue.toFixed(2) }}
+                  {{ form.returnCastBodyWeight?.toFixed(2) ?? defaultDisplay.emptyValue.toFixed(2) }}
                 </div>
               </div>
             </div>
@@ -223,7 +223,6 @@ const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.v
 import { initPdfMake } from '@/services/utils/pdf-make.js'
 import { PDF_FONT } from '@/services/helper/pdf/shared/pdf-theme.js'
 
-import api from '@/axios/axios-helper.js'
 import { formatDate } from '@/services/utils/dayjs'
 
 const interfaceForm = {
@@ -329,7 +328,7 @@ export default {
     //     this.val.isValMeltDate = false
     //   }
     // }
-    async modelValue(value) {
+    modelValue(value) {
       if (!value || !Object.keys(value).length) return
       this.form = {
         bookNo: value.bookNo,
@@ -366,24 +365,13 @@ export default {
         cost: value.cost,
         items: []
       }
-      // per-item recovery: one failed lookup must not blank the whole slip
-      this.form.items = await Promise.all(
-        (value.items ?? []).map(async (x) => {
-          let res = null
-          try {
-            res = await this.onSearchProductionPlanIdByCode(x.productionPlanId)
-          } catch {
-            res = null
-          }
-          return {
-            id: ++this.autoId,
-            productionPlan: { ...(res ?? {}) },
-            returnWeight: x.returnWeight,
-            returnQTY: x.returnQTY,
-            remark: x.remark
-          }
-        })
-      )
+      this.form.items = (value.items ?? []).map((x) => ({
+        id: ++this.autoId,
+        productionPlanId: x.productionPlanId,
+        returnWeight: x.returnWeight,
+        returnQTY: x.returnQTY,
+        remark: x.remark
+      }))
     }
   },
   data() {
@@ -400,7 +388,6 @@ export default {
 
       // ----- table -------- //
       editingRows: [],
-      productItemSearch: [],
       defaultDisplay: {
         emptyValue: 0
       }
@@ -447,42 +434,6 @@ export default {
     // ------ helper ----- //
     formatDate(date) {
       return date ? formatDate(date) : ''
-    },
-
-    // --- APIs --- //
-    async onSearchProductionPlanId(e) {
-      const params = {
-        take: 0,
-        skip: 0,
-        search: {
-          text: e.query ?? null
-        }
-      }
-      const res = await api.jewelry.post(
-        'ProductionPlan/ProductionPlanSearchByProductionPlanId',
-        params
-      )
-      if (res) {
-        this.productItemSearch = [...res.data]
-      }
-    },
-    async onSearchProductionPlanIdByCode(e) {
-      const productionPlanId = e.replace(/-/g, '')
-      const params = {
-        take: 0,
-        skip: 0,
-        search: {
-          text: productionPlanId
-        }
-      }
-      const res = await api.jewelry.post(
-        'ProductionPlan/ProductionPlanSearchByProductionPlanId',
-        params
-      )
-      if (res && Array.isArray(res.data)) {
-        return res.data.find((x) => x.woText === productionPlanId) ?? null
-      }
-      return null
     },
 
     // --- PDF --- //
@@ -1207,7 +1158,7 @@ export default {
               border: [false, false, false, false]
             },
             {
-              text: `${x.productionPlan.wo}-${x.productionPlan.woNumber}`,
+              text: `${x.productionPlanId}`,
               style: 'boldText',
               border: [false, false, false, false]
             },

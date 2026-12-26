@@ -6,6 +6,7 @@
       :items="dataList.data"
       :total="dataList.total"
       :take="take"
+      :skip="skip"
       @page="handlePageChange"
       @sort="handleSortChange"
       @view="onView"

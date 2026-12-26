@@ -37,6 +37,7 @@
 | 16 | **Editable Table Cell** | ช่องกรอกในเซลล์ตาราง: `*` + กรอบ token เฉพาะช่องที่ save บังคับกรอกจริง · ช่องไม่บังคับห้ามไฮไลต์ (ห้าม `bg-warning` เต็มช่อง) · disabled/readonly ใช้ `.cell-readonly` · ทุกช่องมี aria-label · ความกว้างรวม ≤ ~1050px ไม่งั้น freeze คอลัมน์แรก+ลบ — ดู [Editable Table Cell](#editable-table-cell) |
 | 17 | **Required Field Feedback** | ฟอร์มเดี่ยวนอกตาราง: `*` เฉพาะช่องที่ save ตรวจจริง · ตรวจตอนกด save เท่านั้น · ช่องที่ขาด = ข้อความ i18n ใต้ช่อง (`FormFieldGeneric :error`) + กรอบแดง `--base-red` · focus+scroll ช่องแรกที่ขาด · popup `warning()` เป็นตัวเสริมเท่านั้น — ดู [Required Field Feedback](#required-field-feedback) |
 | 18 | **ค่าที่ระบบเติม / ค่าที่ผู้ใช้แก้ทับ** | ค่าที่ระบบเติมหรือแนะนำให้ และค่าที่ผู้ใช้แก้ทับค่าที่ระบบคำนวณ ต้องมีป้าย **ไอคอน + ข้อความ i18n บอกที่มา** ติดกับค่านั้น · ข้อความล้วนไม่มีพื้นหลัง ≥ `--fs-base` contrast ≥ 4.5:1 · ห้ามกรอบแดง/`*`/ไฮไลต์เต็มช่อง · เปลี่ยนหรือล้างค่าได้เสมอ และระบบห้ามเติมทับค่าที่ผู้ใช้ใส่เอง — ดู [System-filled Value](#system-filled-value) |
+| 19 | **Locked Control** | radio / checkbox / รายการเมนูที่ถูกล็อก: ข้อความยังอ่านออก (≥ 4.5:1) และ **บอกเหตุผล** ติดกับตัวควบคุมด้วยข้อความ ≥ `--fs-base` ไม่ลดความทึบ (`disabledReason` / `hint`) — ดู [Locked Control](#locked-control) |
 
 ---
 
@@ -426,6 +427,19 @@ Section cards inside modals should use the legend header style (`headerStyle="le
 
 ---
 
+## Locked Control
+
+กติกาตัวควบคุมที่ถูกล็อก (disabled) — Core Principle #19 (TK202611270001) · **ครอบเฉพาะ radio / checkbox / รายการเมนู** — dropdown, ช่องกรอก และ toggle ยังไม่ครอบ
+
+1. **ข้อความอ่านออก**: label ที่ล็อก = `--base-sub-color` + `opacity: .75` (≥ 4.5:1 บนขาว) · cursor `not-allowed` · จางเฉพาะวงกลม / กล่อง / ไอคอน (.5-.6) ห้ามจางทั้งแถว
+2. **บอกเหตุผล**: ข้อความ i18n `--fs-base` สี `--base-sub-color` ไม่ลดความทึบ ไม่มีกรอบ / พื้น / แถบสี
+   - `RadioGroupGeneric` / `CheckboxGeneric`: prop `disabledReason` (แสดงใต้ตัวเลือกเมื่อ disabled และมีข้อความ ผูก `aria-describedby` กับ `<input>`)
+   - `ActionMenuGeneric`: `hint` ของรายการ
+   - หลายช่องล็อกเพราะเหตุเดียวกัน (เช่น ไม่ได้เลือกการ์ด): บอกครั้งเดียวระดับการ์ด ใต้ตัวควบคุมที่ปลดล็อก
+3. **ข้อยกเว้น (ไม่ต้องบอกเหตุผล)**: ล็อกชั่วคราวระหว่างบันทึก / พิมพ์ / โหลด · เซลล์ตารางที่มีเหตุผลหรือสถานะอยู่ในแถว หรือมีข้อความบรรทัดเดียวใต้ตาราง
+
+---
+
 ## Design Decision Log
 
 > บันทึกทุกครั้งที่ออกแบบ/เปลี่ยน design pattern ใหม่ (บังคับโดย hook `remind-on-change.sh`)
@@ -517,3 +531,8 @@ Section cards inside modals should use the legend header style (`headerStyle="le
 | 2026-11-20 | Required Field Feedback (global) | **#17**: สถาปนากติกาแจ้งช่องบังคับที่ยังไม่กรอก (TK202611200016 จาก UX debt #17 / TK202611200013) — ตรวจเมื่อกด save เท่านั้น, ข้อความใต้ช่องผ่าน `FormFieldGeneric :error` + กรอบแดง `--base-red` (~3.3:1) ที่ FormFieldGeneric ใส่ให้เอง (class `form-field--invalid`, specificity ซ้ำ class 2 ครั้งใน main.scss), clear ทันทีเมื่อแก้, focus+scroll ช่องแรก, popup เป็นตัวเสริม, legacy `required` native ต้อง `novalidate`, เซลล์ตารางหลัง save ใช้ `.cell-invalid` + popup สรุปใบเดียว (ผูกกับ #16) — ไฟล์: `docs/design-system.md`, `src/components/generic/FormFieldGeneric.vue`, `src/assets/scss/main.scss` |
 | 2026-11-24 | System-filled Value (global) | **#18**: สถาปนากติกาป้ายค่าที่ระบบเติม/แนะนำ (ก) และค่าที่ผู้ใช้แก้ทับค่าที่ระบบคำนวณ (ข) (TK202611240002 จาก UX debt #9 / TK202611170012 + #19 / TK202611230001) — ไอคอน + ข้อความ i18n บอกแหล่ง ติดกับค่า, ข้อความล้วนไม่มีพื้นหลังทั้งฟอร์มและตาราง (user เลือกแบบเดียวทุกที่ ไม่ทำ pill), ≥ `--fs-base`, สี (ก) `--base-sub-color` / (ข) `--base-font-color` ผ่าน 4.5:1, ห้ามกรอบแดง/`*`, เปลี่ยน/ล้างได้และห้ามเติมทับค่าที่ผู้ใช้ใส่, (ข) ปุ่มคืนค่า icon-only `bi-arrow-counterclockwise` — ไม่แก้โค้ดในใบนี้ 3 จุดเดิม (image-suggest-note, topup-note/badge, label-price-edited) ปรับเมื่อมีใบแตะ |
 | 2026-11-24 | CopyButtonGeneric + หน้า standalone `/oauth/authorize` (global, TK202611240007) | (1) `CopyButtonGeneric` = ปุ่มคัดลอกกลางของระบบ (ไอคอน `bi-clipboard` → `bi-check2` + ข้อความ "คัดลอกแล้ว" + `aria-live`; คัดลอกไม่ได้ emit `fail` ให้เลือกข้อความที่แสดงอยู่แทน) ใช้กับลิงก์ระบบ/รหัสที่ต้องก๊อปทุกที่ — ห้ามเขียน `navigator.clipboard` เอง; ข้อความที่ให้ copy ต้องเป็นข้อความเลือกได้เสมอ (`user-select: all`) (2) หน้า standalone ที่ผู้ใช้มาจากแอปภายนอก (`/oauth/authorize`) ไม่ครอบ Layout, ใช้พื้น `--surface-inverse-gradient` + การ์ดกลาง `card-base` กว้างสูงสุด 520px, ปุ่มหลักเต็มกว้างสูง ≥44px เรียงบนลงล่าง (อนุญาตบน / ปฏิเสธ outline), ไม่ autofocus ปุ่มอนุญาต, ล็อกปุ่มหลังกด; กล่องเตือน/Info ใช้กรอบ 1px + ไอคอน ห้ามแถบสีซ้าย; ข้อมูลผู้ขอเข้าถึง (แอปที่ไม่รู้จัก) ต้องโชว์ redirect URI เต็มแบบเลือกข้อความได้ และไม่พาไปปลายทางที่ไม่ตรงกับ URI ที่ตรวจแล้ว; ถูกฝังเฟรมแล้วไม่แสดงปุ่มอนุญาต — ไฟล์: `src/components/generic/CopyButtonGeneric.vue`, `src/views/oauth/authorize/index-view.vue` |
+| 2026-12-24 | StepManualGeneric (ใหม่, global) / คู่มือ ใบสั่งขาย → ใบแจ้งหนี้ → ใบกำกับภาษี (TK202612240001) | คู่มือในหน้าจอใช้ตัวกลาง `StepManualGeneric` (modal 900px + แท็บ `TabViewGeneric` + การ์ดขั้นตอนเลขต่อเนื่อง + กล่องคำเตือนใต้รูป พื้นอ่อนจาก `--base-warning` กรอบ 1px) แทนการก๊อป style ต่อไฟล์ · คู่มือเดิม 4 หน้ายังไม่ย้าย |
+| 2026-12-25 | RadioGroupGeneric / CheckboxGeneric / ActionMenuGeneric (global, TK202611270001) | **#19 Locked Control**: label ที่ล็อก `--base-sub-color` opacity .75, เพิ่ม prop `disabledReason` (radio/checkbox), เมนูใช้ class `action-menu-panel` + style ไม่ scoped (กฎ `:deep` เดิมไม่ match เพราะเมนู teleport ไป body) แถว disabled ไม่จางทั้งแถว hint อ่านได้ — ครอบ radio / checkbox / เมนู เท่านั้น **dropdown / ช่องกรอก / toggle ยังไม่ครอบ** — ดู [Locked Control](#locked-control) |
+| 2026-12-25 | InputTextGeneric (password) / PasswordRulesGeneric / หน้า `/change-password` (global, TK202612250002) | (1) `InputTextGeneric type="password"` มีปุ่มรูปตาแสดง/ซ่อนในตัว (button จริง + aria-label) ห้ามทำปุ่มตาเอง (2) `PasswordRulesGeneric` = รายการเช็กกฎรหัสตัวกลาง logic อยู่ `services/helper/password-rules.js` (ต้องตรงกับ `PasswordValidator.cs` ฝั่ง API) ใช้ทั้งหน้าลงทะเบียนและฟอร์มเปลี่ยนรหัส (`components/account/change-password-form.vue`) (3) หน้า standalone `/change-password` = `SectionCardGeneric headerStyle="filled"` ปุ่มกลับ/ออกจากระบบอยู่ `#header-actions` (ไม่ใช้ `PageHeaderGeneric` เพราะตอนถูกบังคับต้องไม่มีปุ่มกลับ) |
+| 2026-12-25 | MarkdownViewGeneric / DocCardGeneric / DocViewerGeneric (ใหม่, global) + หน้าใบ ticket (TK202612250027) | (1) ข้อความยาวที่เป็น markdown ใช้ `MarkdownViewGeneric` เท่านั้น (marked → DOMPurify whitelist · HTML ดิบแสดงเป็นตัวอักษร · callout = พื้นอ่อน + กรอบ 1px + ไอคอน ไม่มีแถบซ้าย) (2) เอกสารแนบ = การ์ด `DocCardGeneric` + ตัวเปิด `DocViewerGeneric` (iframe `sandbox="allow-scripts allow-popups"` ห้าม `allow-same-origin`) (3) หน้ารายละเอียดที่มีเนื้อหาหลายชนิดรวมเป็น `TabViewGeneric` แทนการ์ดเรียงลงมา · API ของส่วนเสริมล้มต้องไม่บังหน้าเดิม |
+| 2026-12-26 | รับสินค้าผลิต new-gr-production (TK202612260006) | คำเตือนข้อมูลขัดกันรายแถว = ไอคอน + ข้อความ `--color-red-text` ใต้ช่องที่เกี่ยว (ข้อความแจ้งให้ทราบใช้ `--base-sub-color` + `bi-info-circle`) ไม่มีพื้น/แถบ · ก่อนบันทึกให้ตรวจด้วย `gold-mismatch-confirm-modal` (กลับไปแก้ = main, รับต่อ = outline) ไม่บล็อกถาวร |

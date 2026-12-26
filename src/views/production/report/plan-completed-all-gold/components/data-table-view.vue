@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="planCompletedStore.dataPlanCompleted.data"
       :totalRecords="planCompletedStore.dataPlanCompleted.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       @page="handlePageChange"

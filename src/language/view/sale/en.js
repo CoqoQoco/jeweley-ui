@@ -60,13 +60,14 @@ export const invoiceDetail = {
   guaranteeNotAvailable: 'Guarantee card is unavailable: the invoice is cancelled or has no items',
   printCertificate: 'Certificate of Authenticity',
   certificateNotAvailable: 'Certificate is unavailable: the invoice is cancelled or has no items',
+  noItemsHint: 'This invoice has no items',
   printSummary: 'Summary by Type',
   printSummaryPdf: 'Summary by type (PDF)',
   menuOtherDocs: 'Other documents',
   menuExcel: 'Excel',
   menuMore: 'More',
   menuCancelGroup: 'Cancellation',
-  printVersionTooltip: 'Print PDF',
+  printVersionTooltip: 'Preview PDF',
   exportSummaryExcel: 'Summary Excel',
   summaryTitle: 'SUMMARY BY PRODUCT TYPE',
   cancelInvoiceOnly: 'Cancel invoice',
@@ -187,6 +188,7 @@ export const invoiceDetail = {
   billProductCodeMode: 'Show code as',
   billProductCodeModeProduct: 'Product code',
   billProductCodeModeMold: 'Mold',
+  productCodeModeLockedHint: 'Turn on the product code / mold column to choose',
   billGroupHeader: 'Header',
   billGroupTable: 'Table',
   billGroupFooter: 'Footer',
@@ -224,6 +226,10 @@ export const invoiceDetail = {
   billUseTag: 'Use tag price',
   billSpecialNotIncluded: "The continuous bill footer does not include the invoice's special discount / addition / freight",
   billGroupFooterVat: 'Footer VAT',
+  a4UnitVatLockedHint: 'This invoice is VAT-inclusive: 7% from the invoice is used',
+  a4TotalMismatch: 'Document total {doc} does not match invoice total {invoice}',
+  a4LogVat: 'VAT {percent}%',
+  a4LogNoVat: 'No VAT',
   customerFontSizeLabel: 'Customer Font Size',
   customerAddressMaxCharsLabel: 'Address line length (characters, excl. upper/lower vowels & tone marks)',
   customerMaxWidthLabel: 'Customer box width (inch)',
@@ -239,6 +245,11 @@ export const invoiceDetail = {
   previewDownloadA4Btn: 'Download A4 check copy',
   previewOffsetLabel: 'Offset X: {x} mm / Y: {y} mm',
   downloadBtn: 'Download / Print',
+  saveAndAddAnother: 'Save and add another method',
+  receivedSummaryTitle: '{count} payment(s) received',
+  recordedAndRemaining: 'Saved {method} {amount} {unit}. {remaining} {unit} remaining.',
+  invoiceMethod: 'Invoice payment method: {method}',
+  receivedWith: 'Received by: {methods}',
   recordPaymentTitle: 'Record Payment',
   paymentDate: 'Payment Date',
   amount: 'Amount',
@@ -248,13 +259,14 @@ export const invoiceDetail = {
   branch: 'Branch',
   referenceNumber: 'Reference / Transaction Number',
   paymentEvidence: 'Payment Evidence',
-  imageHint: '* Supports: JPG, PNG (images will be compressed automatically)',
+  imageHint: '* Supports: JPG, JPEG, PNG (images will be compressed automatically)',
   invoiceAmount: 'Invoice Amount',
   paymentMethods: {
     cash: 'Cash',
     transfer: 'Transfer',
     cheque: 'Cheque',
     creditCard: 'Credit Card',
+    alipay: 'Alipay',
     creditTerm: 'Credit Term'
   },
   soNumber: 'SO Number',
@@ -300,7 +312,9 @@ export const invoiceDetail = {
     paymentMethodRequired: 'Please select payment method',
     bankRequired: 'Please select a bank',
     branchRequired: 'Please enter bank branch',
-    compressError: 'Unable to compress image',
+    compressError: 'Unable to compress the image. Please choose another file.',
+    slipUnusableTitle: 'Receipt image cannot be used',
+    slipUnusableConfirm: 'The selected image cannot be used. Save without attaching a receipt?',
     overpayRemarkRequired: 'Amount exceeds the outstanding balance. Please enter a remark.',
     paymentOutcomeUnknown:
       'We do not know yet whether the payment was saved. Please stay on this page. You can press Save again; it will not be recorded twice.',
@@ -314,6 +328,9 @@ export const invoiceDetail = {
     noDeliveryNote: 'Delivery Note data not found',
     cannotCreatePDF: 'Cannot create PDF',
     noInvoiceData: 'Invoice data not found',
+    printLogFailedTitle: 'Could not save history',
+    printLogFailed: 'Could not save the print history, so the invoice was not issued. Your entries are kept, so you can print again right away',
+    pdfFailedAfterLog: 'This print was recorded in the history, but the file could not be created. You can print again',
     cannotCancel: 'Cannot cancel Invoice',
     noPaymentData: 'Payment data not found',
     cannotDelete: 'Cannot delete'
@@ -584,7 +601,7 @@ export const saleOrder = {
   depositBalanceHint: 'Remaining SO deposit balance {balance}',
   noDepositBalanceHint: 'No deposit balance — if the customer pays a deposit, close this window and record it in the sale order deposit section first, then create the invoice',
   paymentMethod: 'Payment Method',
-  paymentCollectWarning: 'Selecting "Cash", "Transfer", or "Credit Card" records the payment as fully collected immediately. If the customer has not paid yet, please select "{creditLabel}" or "{chequeLabel}" instead',
+  paymentCollectWarning: 'This field is only information on the invoice. The system does not record that the customer has paid. Once you receive the money, press "Record Payment" on the invoice page.',
   saleChannelLabel: 'Sale Channel',
   saleChannelPlaceholder: '-- Select Sale Channel --',
   saleChannelLockedHint: 'Linked to this sale order — invoices must use the same sale channel',
@@ -860,7 +877,7 @@ export const soDeposit = {
     methodRequired: 'Please select a payment method',
     bankRequired: 'Please select a bank',
     branchRequired: 'Please enter the bank branch',
-    compressError: 'Unable to compress the image',
+    compressError: 'Unable to compress the image. Please choose another file.',
     deleteReasonRequired: 'Please specify the reason for deleting this deposit'
   },
   confirm: {
@@ -913,6 +930,7 @@ export const saleOrderList = {
     transfer: 'Transfer',
     cheque: 'Cheque (not yet cleared)',
     creditCard: 'Credit Card',
+    alipay: 'Alipay',
     creditTerm: 'Not paid yet (Credit / on account)',
     unpaid: 'Unpaid (method not specified)'
   },
@@ -1603,6 +1621,7 @@ export const guaranteeCard = {
   copiesPerItem: 'Copy {index}/{total}',
   signerTitle: 'Signer Title',
   printThisCard: 'Print this card',
+  cardLockedHint: 'Tick "Print this card" to edit its details',
   code: 'Code',
   goodsSpecify: 'Goods Specify',
   goldWeight: 'Gold Weight',
@@ -1660,6 +1679,7 @@ export const certificate = {
   copiesPerItem: 'Copy {index}/{total}',
   signerTitle: 'Signer Title',
   printThisCertificate: 'Print this certificate',
+  cardLockedHint: 'Tick "Print this certificate" to edit its details',
   groupItemInfo: 'Item Info',
   groupDiamond: 'Diamond',
   groupGem: 'Gemstone',
@@ -2409,6 +2429,85 @@ export const photoSheetDialog = {
   cancel: 'Cancel'
 }
 
+const saleFlowManual = {
+  button: 'Manual',
+  title: 'Manual: From Sale Order to Tax Invoice',
+  section: {
+    order: 'Open a Sale Order',
+    invoice: 'Create the Invoice',
+    tax: 'Print the Tax Invoice'
+  },
+  next: 'Next: {section} (step {step})',
+  step: {
+    create: {
+      title: 'Create a sale order',
+      desc: 'Open the Sale menu and choose Sale Order (Product).\nPress the red button with a drum and plus sign at the top right (number 1 in the picture).'
+    },
+    quotation: {
+      title: 'Load a quotation (if any)',
+      desc: 'If you already made a quotation, press "Search Quotation" (number 1 in the picture) and pick it.\nIf not, skip to the next step.',
+      warning: 'Load the quotation before adding products, because it replaces the whole product list.'
+    },
+    currency: {
+      title: 'Check the currency',
+      desc: 'A new sale order starts with US$ at rate 33.\nIf you sell in Thai baht, change "Currency" (number 1 in the picture) to THB and "Rate" (number 2 in the picture) to 1.',
+      warning: 'If you forget to change the rate, the prices on the invoice are divided by 33.'
+    },
+    customer: {
+      title: 'Choose the customer',
+      desc: 'Press "Search" (number 1 in the picture) to choose the customer, or "Add" (number 2 in the picture) for a new customer.\nChoose the customer again even after loading a quotation.'
+    },
+    product: {
+      title: 'Add products',
+      desc: 'Fill in the one field that matches the number you have: "Stock No. (New)", "Stock No. (Old)" or "Product Code" (number 1 in the picture).\nThen press "Search" (number 2 in the picture). The product appears in the table. Repeat until all are added.'
+    },
+    saveDraft: {
+      title: 'Save the draft',
+      desc: 'Check prices and quantities, then press "Save Draft" (number 1 in the picture).\nThe system gives the sale order its number. Save first, otherwise the invoice button stays disabled.'
+    },
+    confirmInvoice: {
+      title: 'Press Confirm + Invoice',
+      desc: 'Press "Confirm + Invoice" (number 1 in the picture) at the bottom of the same sale order.\nA window opens. Do steps 8 to 11 in that window (only the first part of step 11).'
+    },
+    selectItems: {
+      title: 'Select the items to invoice',
+      desc: 'Tick "Select All" (number 1 in the picture), or tick only the items to invoice.\nWhile nothing is selected, the total is 0 and the create button stays disabled.'
+    },
+    vatTotal: {
+      title: 'Check VAT and total',
+      desc: 'Price already includes VAT: enter 0 in "VAT (%)" (number 1 in the picture). The system separates the 7% VAT for you.\nPrice does not include VAT: enter 7.\nThen check that "Invoice Total" (number 2 in the picture) matches what you agreed with the customer.',
+      warning: 'If the price already includes VAT and you enter 7, another 7% is added. For example 25,000 becomes 26,750.'
+    },
+    payment: {
+      title: 'Choose the payment method',
+      desc: 'Choose "Payment Method" (number 1 in the picture) and "Sale Channel" (number 2 in the picture).\nThe payment method here is only information shown on the document.',
+      warning: 'Choosing Cash or Transfer does not mean the system counts the customer as paid. You must record the payment in step 12.'
+    },
+    openInvoice: {
+      title: 'Create the invoice and open it',
+      desc: 'Press "Confirm + Create Invoice" (first picture).\nThe system returns to the sale order. Press the green invoice number (second picture).'
+    },
+    recordPayment: {
+      title: 'Record the payment',
+      desc: 'Once you receive the money, on the same day or later, open the invoice and press "Record Payment" (first picture).\nEnter "Payment Date", "Amount" and "Payment Method", then press "Save" (second picture).\nFor a bank transfer also choose the bank. For a cheque enter the bank and branch.',
+      warning: 'If you do not record it, the invoice stays unpaid.'
+    },
+    print: {
+      title: 'Press Print Invoice',
+      desc: 'Press "Print Invoice" (number 1 in the picture) on the red bar of the invoice page.\nThe tax invoice is printed from this button too. Choose the paper type in the next step.'
+    },
+    paperPrinter: {
+      title: 'Choose paper and printer',
+      desc: 'Look at the paper loaded in the printer and choose "Paper Size" (number 1 in the picture).\nIf the paper has no total quantity box, choose "Continuous — Tax Invoice".\nIf it has a total quantity box, choose "Continuous — Tax Invoice (new form)".\nThen choose the "Printer" (number 2 in the picture).',
+      warning: 'Do not choose the invoice paper.'
+    },
+    previewPrint: {
+      title: 'Preview, then print',
+      desc: 'Press "Preview" (number 1 in the picture) to check the name, amount and VAT.\nIf they are correct, press "Print Document" (number 2 in the picture).'
+    }
+  }
+}
+
 export default {
   invoice,
   invoiceDetail,
@@ -2431,5 +2530,6 @@ export default {
   pipelineDashboard,
   materialSale,
   exportShipment,
-  photoSheetDialog
+  photoSheetDialog,
+  saleFlowManual
 }

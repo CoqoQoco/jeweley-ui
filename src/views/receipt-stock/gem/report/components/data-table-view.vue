@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="gemOnhandReportStore.dataSearch.data"
       :totalRecords="gemOnhandReportStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="id"

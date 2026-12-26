@@ -726,7 +726,7 @@ import { buildProductTypeLabelMap } from '@/services/helper/sale-summary/sale-su
 import { useMasterApiStore } from '@/stores/modules/api/master-store.js'
 import { usrSaleOrderApiStore } from '@/stores/modules/api/sale/sale-order-store.js'
 import { usrStockProductApiStore } from '@/stores/modules/api/stock/product-api.js'
-import { useUserApiStore } from '@/stores/modules/api/user/user-store.js'
+import { fetchSaleUserOptions } from '@/services/helper/sale-team-options.js'
 import { useStockConvertApiStore } from '@/stores/modules/api/stock/stock-convert-store.js'
 import StockItemsTable from './stock-items-table.vue'
 import OrderSummarySection from './order-summary-section.vue'
@@ -737,8 +737,6 @@ import ReplaceConfirmedStockModal from '../modal/replace-confirmed-stock-modal.v
 import sourcePickerModal from '@/views/stock/convert/components/source-picker-modal.vue'
 import DepositSection from './deposit-section.vue'
 import { classifyMaterial, getDocMaterialMode } from '@/services/helper/sale-material-columns.js'
-
-const SALE_ROLE_ID = 6 // tbm_user_role: 6 = Sale
 
 // ฟิลด์หนักที่มากับ StockProduct/Get แต่หน้าใบสั่งขาย/ใบแจ้งหนี้ไม่ได้อ่าน ตัดออกก่อนบันทึกเพื่อลดขนาด payload
 const HEAVY_ITEM_FIELDS = ['imageBase64', 'priceTransactions', 'planPriceItems', 'reservations']
@@ -792,10 +790,9 @@ export default {
   setup() {
     const productStore = usrStockProductApiStore()
     const saleOrderStore = usrSaleOrderApiStore()
-    const userApiStore = useUserApiStore()
     const stockConvertStore = useStockConvertApiStore()
     const masterStore = useMasterApiStore()
-    return { saleOrderStore, productStore, userApiStore, stockConvertStore, masterStore }
+    return { saleOrderStore, productStore, stockConvertStore, masterStore }
   },
 
   emits: ['update:modelForm', 'update:modelQuotation', 'update:modelSaleOrder'],
@@ -1242,25 +1239,7 @@ export default {
 
     // โหลดรายชื่อพนักงานที่มี role Sale ไว้ให้เลือกในช่องผู้ขาย/ผู้ช่วยขาย (พิมพ์ชื่อเองก็ได้ ไม่บังคับเลือกจากลิสต์)
     async loadSaleUserOptions() {
-      try {
-        const res = await this.userApiStore.fetchDataList({
-          take: 200,
-          skip: 0,
-          sort: null,
-          form: { roleId: SALE_ROLE_ID, isActive: true }
-        })
-        const list = res?.data || []
-        this.saleUserOptions = list
-          .map((u) => {
-            const firstName = (u.firstName || '').trim()
-            const lastName = (u.lastName || '').trim()
-            const fullName = `${firstName} ${lastName}`.trim()
-            return { code: u.username, name: fullName || u.username }
-          })
-          .sort((a, b) => a.name.localeCompare(b.name))
-      } catch {
-        this.saleUserOptions = []
-      }
+      this.saleUserOptions = await fetchSaleUserOptions()
     },
 
     // AutoCompleteGeneric ส่ง event.value เป็น object {code,name} ทั้งก้อนเมื่อเลือกจากลิสต์ ต้อง coerce กลับเป็น string

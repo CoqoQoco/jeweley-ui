@@ -1,4 +1,21 @@
 export default {
+  doc: {
+    kind: { mock: 'Mock', read: 'Summary', screenshot: 'Screenshot' },
+    approved: 'Approved',
+    approve: 'Approve this mock',
+    compare: 'Compare with real screen',
+    realScreen: 'Real screen',
+    fullscreen: 'Full screen',
+    version: 'Version',
+    reload: 'Reload',
+    loading: 'Loading document',
+    error: 'Cannot open the document',
+    actualSize: 'Actual size',
+    fitWidth: 'Fit width',
+    differentName: 'This image has a different name from the mock',
+    embed: 'Attachment: {name}',
+    expired: 'The link has expired'
+  },
   btn: {
     save: 'Save',
     cancel: 'Cancel',
@@ -24,6 +41,8 @@ export default {
     upload: 'Upload',
     copy: 'Copy',
     logout: 'Logout',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     print: 'Print',
     downloadPng: 'Download PNG',
     genBarcode: 'Generate barcode'
@@ -101,6 +120,7 @@ export default {
     countWithoutPrice: '{count} item(s) without price (price will not be shown)',
     reasonNoPrice: 'No item has a price yet, so prices cannot be shown',
     reasonNoPermission: 'You do not have permission to view prices',
+    reasonShowPriceFirst: 'Turn on "Show prices" first',
     confirm: 'Generate PDF'
   },
   lang: {

@@ -90,6 +90,7 @@ export default {
     dpiLabel: 'ความละเอียดเครื่องพิมพ์ (DPI)',
     dpiOption203: '203 dpi',
     dpiOption300: '300 dpi',
+    dpiLockedHint: 'ตั้งค่าความละเอียดได้เฉพาะรุ่น Zebra GT800 ครับ',
     dpiHint: 'ฉลากปัจจุบันออกแบบไว้ที่ 203 dpi — ถ้าเครื่องพิมพ์เป็น 300 dpi ระบบจะขยายพิกัดให้อัตโนมัติครับ',
     copyDelayLabel: 'ระยะหน่วงระหว่างฉลาก (มิลลิวินาที)',
     copyDelayHint: 'ระยะเวลาหน่วงก่อนพิมพ์ฉลากดวงถัดไป เมื่อพิมพ์หลายดวงต่อครั้ง',
@@ -125,7 +126,9 @@ export default {
   account: {
     cancelAccount: 'ยกเลิกบัญชี',
     register: 'ลงทะเบียนบัญชี',
-    editAccount: 'แก้ไขบัญชี'
+    editAccount: 'แก้ไขบัญชี',
+    lockedReason: 'บัญชีระดับนี้แก้ไขได้เฉพาะผู้พัฒนาระบบ',
+    selfLockedReason: 'แก้ไขตำแหน่งหรือยกเลิกบัญชีของตัวเองไม่ได้'
   },
   rolePermission: {
     title: 'จัดการสิทธิ์การใช้งาน (Role - Permission)',

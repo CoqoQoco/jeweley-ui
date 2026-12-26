@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="receiptOutsourceStore.dataReceiptHistory.data"
       :totalRecords="receiptOutsourceStore.dataReceiptHistory.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       :scrollHeight="'calc(100vh - 310px)'"

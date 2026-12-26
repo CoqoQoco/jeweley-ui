@@ -120,6 +120,16 @@
         @click="onCancel"
       />
     </div>
+
+    <SectionCardGeneric
+      :title="$t('view.account.changePassword.title')"
+      icon="bi-shield-lock"
+      accent="main"
+      headerStyle="legend"
+      class="mt-3"
+    >
+      <ChangePasswordForm idPrefix="account-password" />
+    </SectionCardGeneric>
   </div>
 </template>
 
@@ -135,12 +145,14 @@ import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import SectionCardGeneric from '@/components/generic/SectionCardGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
+import ChangePasswordForm from '@/components/account/change-password-form.vue'
 
 export default {
   components: {
     BaseDataTable,
     SectionCardGeneric,
-    ButtonGeneric
+    ButtonGeneric,
+    ChangePasswordForm
   },
 
   setup() {

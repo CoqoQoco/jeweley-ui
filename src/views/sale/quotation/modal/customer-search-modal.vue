@@ -43,6 +43,7 @@
           <BaseDataTable
             :items="customerData.data"
             :totalRecords="customerData.total"
+            :first="skip"
             :columns="columns"
             :perPage="take"
             :scrollHeight="'320px'"

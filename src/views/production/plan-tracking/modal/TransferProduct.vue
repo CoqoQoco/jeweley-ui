@@ -116,6 +116,7 @@ import { usePlanSearchApiStore } from '@/stores/modules/api/plan-search-store.js
 import { usePlanUpdateApiStore } from '@/stores/modules/api/plan-update-store.js'
 import { usrStockProductReceiptApiStore } from '@/stores/modules/api/stock/product-receipt-api.js'
 import { warning, confirmSubmit } from '@/services/alert/sweetAlerts.js'
+import { showExportFailedWarning } from '@/services/utils/plan-transfer-result.js'
 import { formatDate, formatDateTime } from '@/services/utils/dayjs.js'
 
 // Local
@@ -308,6 +309,18 @@ export default {
 
     validateForm() {
       let isValid = true
+
+      if (this.selectedValue.length > this.allowItem) {
+        warning(
+          this.$t('view.production.planTracking.countExceededDetail', {
+            selected: this.selectedValue.length,
+            max: this.allowItem
+          }),
+          this.$t('view.production.planTracking.countExceeded')
+        )
+        return false
+      }
+
       if (!this.form.targetStatus) {
         this.val.isTargetStatus = true
         isValid = false
@@ -342,35 +355,59 @@ export default {
         selectedItems: this.selectedValue
       })
 
-      if (res && res.success) {
-        if (res.receiptNumber && this.form.isExportReceipt) {
-          const form = {
-            recieptStart: null,
-            recieptEnd: null,
-            receiptNumber: res.receiptNumber
-          }
-          const sort = [
-            {
-              field: 'wo',
-              dir: 'asc'
-            },
-            {
-              field: 'woNumber',
-              dir: 'asc'
-            }
-          ]
-          await this.stockProductReceiptStore.fetchDataSearchExport({
-            sort: sort,
-            form: form,
-            title: `${this.$t('view.production.planTracking.transferTitle')}_${res.receiptNumber}`
-          })
-        }
+      if (!res.success) return
 
-        this.selectedValue = []
-        this.form = { ...interfaceForm }
-
-        this.$emit('closeModal', 'fetch')
+      // โอนแล้ว: ออกเอกสารล้มก็ยังต้องปิดและรีเฟรช กันผู้ใช้โอนซ้ำ
+      let exported = true
+      let sessionExpired = false
+      if (this.form.isExportReceipt) {
+        exported = await this.exportReceipt(res).catch((error) => {
+          sessionExpired = error?.response?.status === 401
+          return false
+        })
       }
+
+      this.selectedValue = []
+      this.form = { ...interfaceForm }
+      // 401: ห้ามยิง/เปิดอะไรทับกล่อง session หมดอายุของ axios-helper (กล่องที่ถูกแทนจะเด้งไป login เอง)
+      this.$emit('closeModal', sessionExpired ? undefined : 'fetch')
+
+      if (!exported && !sessionExpired) {
+        showExportFailedWarning(
+          { transferNumber: res.transferNumber, receiptNumbers: this.getReceiptNumbers(res) },
+          this.$t
+        )
+      }
+    },
+
+    getReceiptNumbers(res) {
+      const numbers = res.receipts.map((item) => item.receiptNumber).filter(Boolean)
+      // API รุ่นเก่าไม่ส่ง receipts
+      if (!numbers.length && res.receiptNumber) numbers.push(res.receiptNumber)
+      return numbers
+    },
+
+    async exportReceipt(res) {
+      const numbers = this.getReceiptNumbers(res)
+      if (!numbers.length) return false
+
+      const sort = [
+        {
+          field: 'wo',
+          dir: 'asc'
+        },
+        {
+          field: 'woNumber',
+          dir: 'asc'
+        }
+      ]
+      const name = numbers.length > 1 ? res.transferNumber : numbers[0]
+
+      return await this.stockProductReceiptStore.fetchDataSearchExport({
+        sort: sort,
+        form: { recieptStart: null, recieptEnd: null, receiptNumbers: numbers },
+        title: `${this.$t('view.production.planTracking.transferTitle')}_${name}`
+      })
     }
   }
 }

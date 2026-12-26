@@ -1,14 +1,7 @@
 {
   "permissions": {
-    "allow": [
-      "Read:*",
-      "Bash:git:*",
-      "Write:src/**",
-      "Write:.claude/**",
-      "Write:CLAUDE.md"
-    ],
     "deny": [
-      "Write:src/assets/scss/custom-style/**"
+      "Edit(/src/assets/scss/custom-style/**)"
     ]
   },
   "hooks": {

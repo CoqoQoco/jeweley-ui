@@ -2,12 +2,13 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/en'
 import { initPdfMake } from '@/services/utils/pdf-make'
 import { formatMoney } from '@/services/utils/decimal.js'
-import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
+import { computeInvoiceTotals, computeInvoicePricing } from '@/services/utils/money.js'
 import { PDF_FONT, PDF_COLORS } from '@/services/helper/pdf/shared/pdf-theme.js'
 import { buildDocumentHeader } from '@/services/helper/pdf/shared/pdf-sections.js'
 import { COMPANY_INFO, loadCompanyInfo } from '@/config/company-info.js'
 import { removeTableColumn } from '@/services/helper/pdf/shared/pdf-cells.js'
 import { formatItemStyleCode } from '@/services/utils/item-code.js'
+import { createPreviewWatermark, INVOICE_WATERMARK_OPACITY } from '@/services/helper/pdf/shared/pdf-watermark.js'
 import {
   classifyMaterial,
   getColumnHeaders,
@@ -60,7 +61,7 @@ export class InvoicePdfBuilder {
     this.vatIncluded = !!saleOrderData.vatIncluded
 
     // Calculate totals with new fields — ปัดเศษผ่านตัวกลาง money.js (computeInvoiceTotals)
-    const totals = computeInvoiceTotals(this.data, {
+    const header = {
       vatIncluded: this.vatIncluded,
       currencyRate: this.currencyRate,
       currencyUnit: this.currencyUnit,
@@ -68,8 +69,12 @@ export class InvoicePdfBuilder {
       specialAddition: this.specialAddition,
       freight: this.freightAndInsurance,
       vatPercent: this.vatPercent
-    })
-    if (this.vatIncluded) this.vatPercent = totals.vatPercent
+    }
+    // ยอดคงเหลือยึดยอดในระบบเสมอ ไม่ขึ้นกับโหมดราคาที่เลือกพิมพ์
+    const systemTotal = computeInvoiceTotals(this.data, header).grandTotalRounded
+    this.pricing = computeInvoicePricing(this.data, header, saleOrderData.a4PriceOptions)
+    const totals = this.pricing.totals
+    this.vatPercent = totals.vatPercent
     this.subtotal = totals.subTotal
     this.specialDiscount = totals.specialDiscount
     this.specialAddition = totals.specialAddition
@@ -86,7 +91,7 @@ export class InvoicePdfBuilder {
     // (ตามแบบ invoice-summary-builder.js) แสดงเป็นบรรทัดเดียวหลัง GRAND TOTAL เพื่อไม่ให้เกินงบความสูงหน้า
     this.deposit = Number(saleOrderData.deposit) || 0
     this.amountPaid = (Number(saleOrderData.amountPaid) || 0) + this.deposit
-    this.netPayable = this.grandTotalRounded - this.amountPaid
+    this.netPayable = systemTotal - this.amountPaid
   }
 
   get materialMode() {
@@ -419,12 +424,8 @@ export class InvoicePdfBuilder {
 
       // คำนวณราคาและจำนวน — ปัดที่ราคาต่อชิ้นก่อนเสมอผ่านตัวกลาง money.js
       const qty = Number(item.qty) || 0
-      const convertedPrice = this.vatIncluded
-        ? vatIncludedUnitEx(item)
-        : convertedUnitPrice(item, this.currencyRate, this.currencyUnit)
-      const amount = this.vatIncluded
-        ? vatIncludedRowEx(item)
-        : lineAmount(item, this.currencyRate, this.currencyUnit)
+      const convertedPrice = this.pricing.unit(item)
+      const amount = this.pricing.row(item)
 
       sumQty += qty
       sumAmount += amount
@@ -1110,11 +1111,12 @@ export class InvoicePdfBuilder {
     return `INV-${timestamp}`
   }
 
-  async generatePDF() {
+  async generatePDF({ preview = false } = {}) {
     try {
       await this.preparePDF()
       const pdfMake = initPdfMake()
       const docDefinition = this.getDocDefinition()
+      if (preview) docDefinition.watermark = createPreviewWatermark({ opacity: INVOICE_WATERMARK_OPACITY })
       return pdfMake.createPdf(docDefinition)
     } catch (error) {
       console.error('Error generating PDF:', error)
@@ -1133,9 +1135,9 @@ export class InvoicePdfBuilder {
     }
   }
 
-  async openPDF() {
+  async openPDF({ preview = false } = {}) {
     try {
-      const pdf = await this.generatePDF()
+      const pdf = await this.generatePDF({ preview })
       pdf.open()
     } catch (error) {
       console.error('Error opening PDF:', error)
@@ -1144,7 +1146,7 @@ export class InvoicePdfBuilder {
   }
 
   async getPreviewUrl() {
-    const pdf = await this.generatePDF()
+    const pdf = await this.generatePDF({ preview: true })
     return new Promise((resolve) => {
       pdf.getBlob((blob) => resolve(URL.createObjectURL(blob)))
     })

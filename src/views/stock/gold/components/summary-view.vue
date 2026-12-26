@@ -32,6 +32,7 @@
         :items="groupedItems"
         :columns="columns"
         :paginator="false"
+        :lazy="false"
         dataKey="goldCode"
         :emptyMessage="$t('common.label.noData')"
       />

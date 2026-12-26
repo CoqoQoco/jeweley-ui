@@ -88,6 +88,20 @@
         @update="(field, value) => onFieldUpdate(data, field, value)"
         @search="onSearchProductName"
       />
+      <template v-if="goldNotes[data.stockReceiptNumber]">
+        <div
+          v-for="(text, idx) in goldNotes[data.stockReceiptNumber].warnings"
+          :key="idx"
+          class="gold-note is-warning"
+        >
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>{{ text }}</span>
+        </div>
+        <div v-if="goldNotes[data.stockReceiptNumber].info" class="gold-note">
+          <i class="bi bi-info-circle"></i>
+          <span>{{ goldNotes[data.stockReceiptNumber].info }}</span>
+        </div>
+      </template>
     </template>
 
     <!-- Product Name TH -->
@@ -253,6 +267,11 @@ export default {
     locationOptions: {
       type: Array,
       default: () => []
+    },
+    // { [stockReceiptNumber]: { warnings: [text], info: text } }
+    goldNotes: {
+      type: Object,
+      default: () => ({})
     }
   },
 
@@ -417,6 +436,21 @@ export default {
   font-size: var(--fs-sm);
   line-height: var(--lh-sm);
   color: var(--base-font-color);
+}
+
+.gold-note {
+  display: flex;
+  gap: var(--sp-xs);
+  margin-top: var(--sp-xs);
+  font-size: var(--fs-base);
+  line-height: var(--lh-sm);
+  color: var(--base-sub-color);
+  white-space: normal;
+
+  &.is-warning {
+    color: var(--color-red-text);
+    font-weight: 600;
+  }
 }
 
 .image-column-cell {

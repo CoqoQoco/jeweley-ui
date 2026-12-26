@@ -90,6 +90,7 @@ export default {
     dpiLabel: 'Printer Resolution (DPI)',
     dpiOption203: '203 dpi',
     dpiOption300: '300 dpi',
+    dpiLockedHint: 'DPI can only be set for the Zebra GT800',
     dpiHint: 'Current labels are designed for 203 dpi — if the printer is 300 dpi, the system will scale the coordinates automatically',
     copyDelayLabel: 'Delay between labels (ms)',
     copyDelayHint: 'Delay before printing the next label when printing multiple copies at once',
@@ -125,7 +126,9 @@ export default {
   account: {
     cancelAccount: 'Cancel Account',
     register: 'Register Account',
-    editAccount: 'Edit Account'
+    editAccount: 'Edit Account',
+    lockedReason: 'Only a system developer can edit accounts at this level.',
+    selfLockedReason: 'You cannot change the roles of or cancel your own account.'
   },
   rolePermission: {
     title: 'Manage Permissions (Role - Permission)',

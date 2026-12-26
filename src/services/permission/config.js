@@ -13,6 +13,8 @@ export const PERMISSIONS = {
   PRODUCTION_VIEW: 'production:view',
   PRODUCTION_CREATE: 'production:create',
   PRODUCTION_EDIT: 'production:edit',
+  // แก้หัวใบงานที่สำเร็จแล้ว (ใช้คู่กับ production:edit)
+  PRODUCTION_EDIT_COMPLETED: 'production:edit-completed',
   // แก้ไขมาตรฐานเวลาผลิตต่อแผนก (wip lead-time) — Executive + Dev เท่านั้น
   PRODUCTION_STANDARD_EDIT: 'production:standard-edit',
   // ปิดใบงานย้อนหลัง (ปิดเป็นสำเร็จโดยไม่รับเข้าคลัง)
@@ -136,6 +138,7 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.PRODUCTION_VIEW,
     PERMISSIONS.PRODUCTION_CREATE,
     PERMISSIONS.PRODUCTION_EDIT,
+    PERMISSIONS.PRODUCTION_EDIT_COMPLETED,
     PERMISSIONS.PRODUCTION_STANDARD_EDIT,
     PERMISSIONS.PRODUCTION_BACKDATE_CLOSE,
 
@@ -249,6 +252,8 @@ export const ROLE_PERMISSIONS = {
   ],
 
   LabelStation: [PERMISSIONS.LABEL_STATION_VIEW],
+
+  PlanCorrector: [PERMISSIONS.PRODUCTION_EDIT_COMPLETED],
 
   StockOperator: [
     PERMISSIONS.STOCK_PRODUCT,

@@ -3,6 +3,7 @@
   <BaseDataTable
     :items="store.prePlanList"
     :totalRecords="store.prePlanTotal"
+    :first="skip"
     :columns="columns"
     :perPage="take"
     :expandable="true"

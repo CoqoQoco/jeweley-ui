@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="data.data"
       :totalRecords="data.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       :scrollHeight="'calc(100vh - 360px)'"

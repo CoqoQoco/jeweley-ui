@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="workerWagesByPersonStore.dataSearch.data"
       :totalRecords="workerWagesByPersonStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       dataKey="workerCode"

@@ -133,8 +133,9 @@
             optionValue="value"
             :inline="true"
             :disabled="isLegacyProfile"
+            :disabledReason="$t('view.setting.barcodePrinter.dpiLockedHint')"
           />
-          <small class="field-hint">{{ $t('view.setting.barcodePrinter.dpiHint') }}</small>
+          <small v-if="!isLegacyProfile" class="field-hint">{{ $t('view.setting.barcodePrinter.dpiHint') }}</small>
         </FormFieldGeneric>
         <FormFieldGeneric :label="$t('view.setting.barcodePrinter.copyDelayLabel')">
           <InputTextGeneric type="number" step="50" :min="0" v-model.number="form.copyDelayMs" :disabled="isLegacyProfile" />

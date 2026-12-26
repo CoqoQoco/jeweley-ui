@@ -65,6 +65,10 @@
         </div>
       </div>
 
+      <p v-if="hasLockedLossLine" class="lines-locked-note">
+        {{ $t('view.production.goldLossTang.countInLossLockedHint') }}
+      </p>
+
       <div class="lines-add">
         <ButtonGeneric
           variant="green"
@@ -129,6 +133,10 @@ export default {
     total() {
       const extraSum = this.lines.reduce((sum, l) => sum + (l.countInCalc !== false ? (parseFloat(l.weight) || 0) : 0), 0)
       return this.baseSum + extraSum
+    },
+
+    hasLockedLossLine() {
+      return this.lines.some((l) => l.countInCalc === false)
     }
   },
 
@@ -192,6 +200,12 @@ export default {
   grid-template-columns: 1fr 140px 44px 44px 44px;
   gap: var(--sp-xs) var(--sp-sm);
   align-items: center;
+}
+
+.lines-locked-note {
+  margin: var(--sp-sm) 0 0;
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
 }
 
 .lines-add {

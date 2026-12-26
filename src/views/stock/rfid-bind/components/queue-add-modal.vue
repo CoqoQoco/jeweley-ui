@@ -23,6 +23,7 @@
         <BaseDataTable
           :items="plans"
           :totalRecords="planTotal"
+          :first="planSkip"
           :columns="planColumns"
           dataKey="woText"
           :loading="planLoading"
@@ -149,6 +150,7 @@
         <BaseDataTable
           :items="items"
           :totalRecords="total"
+          :first="skip"
           :columns="columns"
           dataKey="unitId"
           :selectionMode="true"

@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="moveStore.dataSearch.data"
       :totalRecords="moveStore.dataSearch.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       :itemsSelection="selectedItems"

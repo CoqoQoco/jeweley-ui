@@ -4,6 +4,7 @@
       <BaseDataTable
         :items="items"
         :totalRecords="totalRecords"
+        :first="skip"
         :columns="columns"
         :paginator="true"
         :perPage="perPage"
@@ -71,6 +72,10 @@ export default {
     perPage: {
       type: Number,
       default: 10
+    },
+    skip: {
+      type: Number,
+      default: 0
     }
   },
 

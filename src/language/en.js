@@ -30,6 +30,7 @@ import printStationLang from './view/print-station/en.js'
 import labelStationLang from './view/label-station/en.js'
 import labelStationKeyLang from './view/label-station-key/en.js'
 import publicLang from './view/public/en.js'
+import accountLang from './view/account/en.js'
 import executiveLang from './view/executive/en.js'
 import aiConnectorLang from './view/ai-connector/en.js'
 import aiAdminLang from './view/ai-admin/en.js'
@@ -50,6 +51,7 @@ export default {
     master: { ...master },
     receiptStock: { ...receiptStock },
     public: { ...publicLang },
+    account: { ...accountLang },
     production: {
       ...productionLang,
     },

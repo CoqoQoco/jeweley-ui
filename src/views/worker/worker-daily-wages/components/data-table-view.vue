@@ -13,10 +13,12 @@
       />
     </div>
     <BaseDataTable
-      :items="filteredItems"
+      :items="tableItems"
+      dataKey="_rowKey"
       :totalRecords="filteredItems.length"
       :columns="columns"
       :paginator="false"
+      :lazy="false"
       scrollHeight="calc(100vh - 360px)"
     >
       <template #woTextTemplate="{ data }">
@@ -168,9 +170,9 @@ export default {
         { field: 'statusActiveName', header: this.$t('view.worker.workerDailyWages.colStatusActive'), minWidth: '120px', align: 'center' },
         { field: 'jobDate', header: this.$t('view.worker.workerDailyWages.colJobDate'), minWidth: '110px', format: 'date' },
         { field: 'productNumber', header: this.$t('view.worker.workerDailyWages.colProductNumber'), minWidth: '120px' },
-        { field: 'statusName', header: this.$t('view.worker.workerDailyWages.colStatusName'), minWidth: '140px', align: 'center' },
+        { field: 'statusName', header: this.$t('view.worker.workerDailyWages.colStatusName'), minWidth: '140px', align: 'center', sortable: this.wageTypeFilter !== 'goldLoss' },
         { field: 'statusDescription', header: this.$t('view.worker.workerDailyWages.colStatusDescription'), minWidth: '120px' },
-        { field: 'description', header: this.$t('view.worker.workerDailyWages.colDescription'), minWidth: '160px' },
+        { field: 'description', header: this.$t('view.worker.workerDailyWages.colDescription'), minWidth: '160px', sortable: false },
         { field: 'goldQtySend', header: this.$t('view.worker.workerDailyWages.colGoldQtySend'), minWidth: '90px', align: 'right', format: 'number' },
         { field: 'goldWeightSend', header: this.$t('view.worker.workerDailyWages.colGoldWeightSend'), minWidth: '100px', align: 'right', format: 'decimal2' },
         { field: 'goldQtyCheck', header: this.$t('view.worker.workerDailyWages.colGoldQtyCheck'), minWidth: '90px', align: 'right', format: 'number' },
@@ -233,6 +235,11 @@ export default {
         const m = calculateGoldLossMetrics(row.goldWeightSend, row.goldWeightCheck, row.lossPercent, row.goldLossPrice)
         return { ...row, weightLossAllowed: m.weightLossAllowed, weightLossActual: m.weightLossActual, totalWages: m.moneyDiff }
       })
+    },
+
+    // id ซ้ำได้ (ใบงานเดียวหลายแถว) ตารางที่เรียงได้ต้องมีคีย์ต่อแถว — แยกจาก filteredItems ที่ใบพิมพ์ใช้
+    tableItems() {
+      return this.filteredItems.map((row, index) => ({ ...row, _rowKey: index }))
     },
 
     totalGoldQtyCheck() {

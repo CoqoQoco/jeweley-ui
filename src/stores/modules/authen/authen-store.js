@@ -1,14 +1,24 @@
 // src/stores/modules/auth/auth-store.js
 import { defineStore } from 'pinia'
 import api from '@/axios/axios-helper.js'
+import { storage } from '@/services/storage.js'
 
 import { useLoadingStore } from '@/stores/modules/master/loading-store.js'
+
+const MUST_CHANGE_KEY = 'must-change-password-dk'
+
+// API ไม่มี error code — เทียบข้อความตรงตัวกับ UserService.ChangeMyPassword (ข้อความเปลี่ยน = กลับไปเป็น popup ปกติ)
+const WRONG_CURRENT_PASSWORD_MESSAGE = 'รหัสผ่านเดิมไม่ถูกต้อง'
+const isWrongCurrentPassword = (response) =>
+  response?.status === 400 && response.data?.message === WRONG_CURRENT_PASSWORD_MESSAGE
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem('token-dk') || null,
     user: JSON.parse(localStorage.getItem('user-dk')) || null,
     error: null,
+    mustChangePassword: storage.getItem(MUST_CHANGE_KEY) === 'true',
+    releasedByServer: false,
     permissions: JSON.parse(localStorage.getItem('permissions-dk') || '[]'),
     userMenus: []
   }),
@@ -43,6 +53,12 @@ export const useAuthStore = defineStore('auth', {
       this.error = null
     },
 
+    setMustChangePassword(value) {
+      this.mustChangePassword = value === true
+      if (this.mustChangePassword) storage.setItem(MUST_CHANGE_KEY, 'true')
+      else storage.removeItem(MUST_CHANGE_KEY)
+    },
+
     clearAuth() {
       this.token = null
       this.user = null
@@ -50,6 +66,8 @@ export const useAuthStore = defineStore('auth', {
       this.permissions = []
       this.userMenus = []
       this.error = null
+      this.setMustChangePassword(false)
+      this.releasedByServer = false
 
       localStorage.removeItem('token-dk')
       localStorage.removeItem('user-dk')
@@ -81,6 +99,8 @@ export const useAuthStore = defineStore('auth', {
 
           // Save to localStorage
           localStorage.setItem('token-dk', `Bearer ${token}`)
+          this.setMustChangePassword(response.mustChangePassword)
+          this.releasedByServer = false
 
 
           // Fetch user profile after successful login
@@ -144,6 +164,11 @@ export const useAuthStore = defineStore('auth', {
         // Get user profile data
         const userProfile = await api.jewelry.get('User/Get')
 
+        // API รุ่นเก่าไม่มี field นี้ — คงค่าเดิมไว้
+        if (typeof userProfile.mustChangePassword === 'boolean') {
+          this.setMustChangePassword(userProfile.mustChangePassword)
+        }
+
         // Get user image from Azure Blob Storage
         if (userProfile.imageName) {
           // Import helper function
@@ -199,16 +224,44 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    async changePassword({ currentPassword, newPassword }) {
-      try {
-        await api.jewelry.post('auth/change-password', {
-          currentPassword,
-          newPassword
+    // ปลดการบังคับเมื่อ server บอกว่าไม่ต้องเปลี่ยนแล้ว (เช่นปลดด้วย SQL ฉุกเฉิน) — เรียกไม่สำเร็จ = คงเดิม ไม่มี popup
+    async releaseForcedPasswordIfCleared() {
+      // ปลดได้ครั้งเดียวต่อรอบ กันวนลูปถ้า API อื่นยังตอบ MUST_CHANGE_PASSWORD สวนกับ User/Get
+      if (!this.mustChangePassword || this.releasedByServer) return false
+
+      const profile = await api.jewelry
+        .get('User/Get', null, { skipError: true, skipLoading: true })
+        .catch(() => null)
+      if (profile?.mustChangePassword !== false) return false
+
+      this.releasedByServer = true
+      this.setMustChangePassword(false)
+      await this.fetchUserProfile().catch(() => null)
+      return true
+    },
+
+    async changeMyPassword({ currentPassword, newPassword }) {
+      // รหัสเดิมผิดแสดงใต้ช่องแทน popup — error อื่นให้ axios-helper จัดการตามเดิม
+      const response = await api.jewelry
+        .post(
+          'User/ChangeMyPassword',
+          { currentPassword, newPassword },
+          { skipErrorWhen: isWrongCurrentPassword }
+        )
+        .catch((error) => {
+          if (isWrongCurrentPassword(error.response)) return { wrongCurrentPassword: true }
+          throw error
         })
-        return true
-      } catch (error) {
-        return this.handleError(error, 'Error changing password')
-      }
+      if (response?.wrongCurrentPassword) return { changed: false, wrongCurrentPassword: true }
+      if (!response?.token) return { changed: false }
+
+      this.token = `Bearer ${response.token}`
+      storage.setItem('token-dk', this.token)
+      this.setMustChangePassword(false)
+
+      // โหลด profile/permissions ใหม่ (ระหว่างถูกบังคับอาจโหลดไม่ได้) — ล้มก็ยังถือว่าเปลี่ยนรหัสสำเร็จ
+      await this.fetchUserProfile().catch(() => null)
+      return { changed: true }
     }
   }
 })

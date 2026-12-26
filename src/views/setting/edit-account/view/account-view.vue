@@ -84,12 +84,18 @@
           >
             <template #nameTemplate="{ data }">
               <div class="custom-col-role">
-                <button class="btn btn-sm btn-red mr-2" type="button" @click="removeRole(data)">
+                <button
+                  class="btn btn-sm btn-red mr-2"
+                  type="button"
+                  :disabled="isLocked"
+                  @click="removeRole(data)"
+                >
                   <span class="bi bi-trash"></span>
                 </button>
                 <DropdownGeneric
                   :modelValue="data.id"
-                  :options="masterRoles"
+                  :options="roleOptions(data)"
+                  :disabled="isLocked"
                   optionLabel="name"
                   optionValue="id"
                   @update:modelValue="data.id = $event"
@@ -104,26 +110,41 @@
 
             <template #footer>
               <div class="d-flex justify-content-start">
-                <button class="btn btn-sm btn-main" type="button" @click="addRole">
+                <button class="btn btn-sm btn-main" type="button" :disabled="isLocked" @click="addRole">
                   <span class="bi bi-plus"></span>
                 </button>
               </div>
             </template>
           </BaseDataTable>
+          <p v-if="isLocked" id="account-locked-reason" class="account-locked-reason">
+            {{ lockedReason }}
+          </p>
         </div>
 
         <!-- action -->
         <div class="submit-container mr-4">
+          <ResetPasswordAction
+            v-if="data.canResetPassword === true"
+            class="mr-auto ml-4"
+            :userId="data.id"
+            :username="data.username"
+          />
           <button
             :class="['btn btn-sm', shouldShowRegister ? 'btn-outline-main' : 'btn-red']"
             type="button"
             @click="onCancel"
-            :disabled="shouldShowRegister"
+            :disabled="shouldShowRegister || isLocked"
+            :aria-describedby="isLocked ? 'account-locked-reason' : null"
           >
             <span class="bi bi-x mr-2"></span>
             <span>{{ $t('setting.account.cancelAccount') }}</span>
           </button>
-          <button class="btn btn-sm ml-2 btn-main" type="submit">
+          <button
+            class="btn btn-sm ml-2 btn-main"
+            type="submit"
+            :disabled="isLocked"
+            :aria-describedby="isLocked ? 'account-locked-reason' : null"
+          >
             <span class="bi bi-check mr-2"></span>
             <span>{{ shouldShowRegister ? $t('setting.account.register') : $t('setting.account.editAccount') }}</span>
           </button>
@@ -136,20 +157,24 @@
 <script>
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
+import ResetPasswordAction from '../components/reset-password-action.vue'
 
 import { useUserApiStore } from '@/stores/modules/api/user/user-store.js'
+import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
 import { formatDate, formatDateTime } from '@/services/utils/dayjs.js'
 import { confirmSubmit, success } from '@/services/alert/sweetAlerts.js'
 
 export default {
   components: {
     BaseDataTable,
-    DropdownGeneric
+    DropdownGeneric,
+    ResetPasswordAction
   },
 
   setup() {
     const userStore = useUserApiStore()
-    return { userStore }
+    const authStore = useAuthStore()
+    return { userStore, authStore }
   },
 
   watch: {
@@ -169,6 +194,15 @@ export default {
   computed: {
     shouldShowRegister() {
       return this.data.isNew || !this.data.isActive
+    },
+    // API รุ่นเก่าไม่มี field นี้ = แก้ได้ตามเดิม
+    isLocked() {
+      return this.data.canManageAccount === false
+    },
+    // API ล็อกบัญชีตัวเองเสมอ (รวม Dev) จึงต้องบอกเหตุผลคนละแบบ
+    lockedReason() {
+      const isSelf = this.data.id != null && String(this.data.id) === String(this.authStore.user?.id)
+      return this.$t(`setting.account.${isSelf ? 'selfLockedReason' : 'lockedReason'}`)
     }
   },
 
@@ -271,6 +305,13 @@ export default {
       return formatDate(date)
     },
 
+    // เลือกได้เฉพาะตำแหน่งที่มอบได้ แต่ตำแหน่งที่ถืออยู่ต้องยังแสดงชื่อ
+    roleOptions(role) {
+      const options = this.masterRoles.filter((master) => master.canAssign !== false || master.id === role.id)
+      if (role.id === null || options.some((option) => option.id === role.id)) return options
+      return [...options, { id: role.id, name: role.name }]
+    },
+
     addRole() {
       this.roles.push({
         id: null,
@@ -285,6 +326,7 @@ export default {
       }
     },
     async onSubmit() {
+      if (this.isLocked) return
       const title = this.data.isNew ? this.$t('setting.account.register') : this.$t('setting.account.editAccount')
       confirmSubmit(`${this.data.username}`, title, async () => {
         const validRoles = this.roles
@@ -309,6 +351,7 @@ export default {
       })
     },
     async onCancel() {
+      if (this.isLocked) return
       confirmSubmit(`${this.data.username}`, this.$t('setting.account.cancelAccount'), async () => {
         const form = {
           ...this.data,
@@ -690,6 +733,12 @@ export default {
   :deep(.p-datatable-tbody > tr:last-child > td) {
     border-bottom: none;
   }
+}
+
+.account-locked-reason {
+  margin: var(--sp-sm) 0 0;
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
 }
 
 .custom-col-role {

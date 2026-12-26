@@ -59,6 +59,7 @@
                 scrollHeight="400px"
                 :items="latestImage"
                 :totalRecords="latestImageTotalRecords"
+                :first="skip"
                 :columns="columns"
                 :perPage="take"
                 :rowsPerPageOptions="[10, 20, 50]"
@@ -330,6 +331,7 @@ export default {
       return `${this.defaultSearch || ''}-${this.receiptNumber || ''}`.toUpperCase()
     },
     handleSubmit() {
+      this.skip = 0
       this.fetchData()
     },
     emitSelectImage(image) {
@@ -367,6 +369,7 @@ export default {
     },
 
     async openWithDefaultSearch() {
+      this.skip = 0
       if (this.defaultSearch) {
         this.search.name = this.defaultSearch
         await this.fetchData()

@@ -4,6 +4,7 @@
     <BaseDataTable
       :items="data.data"
       :totalRecords="data.total"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       @page="handlePageChange"
@@ -184,6 +185,7 @@ export default {
 
   watch: {
     async modelForm() {
+      this.skip = 0
       await this.fetchData()
     },
     async modelFormExport() {

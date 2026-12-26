@@ -10,6 +10,9 @@
       :columns="columns"
       :paginator="true"
       :perPage="10"
+      :lazy="false"
+      v-model:first="first"
+      @sort="first = 0"
       :showGridlines="true"
       :scrollHeight="'calc(100vh - 360px)'"
     >
@@ -111,6 +114,12 @@ export default {
     return { store, catalogStore }
   },
 
+  data() {
+    return {
+      first: 0
+    }
+  },
+
   computed: {
     columns() {
       return [
@@ -169,6 +178,7 @@ export default {
 
   watch: {
     async modelForm() {
+      this.first = 0
       await this.fetchData()
     }
   },

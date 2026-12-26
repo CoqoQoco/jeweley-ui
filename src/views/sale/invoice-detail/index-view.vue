@@ -22,6 +22,12 @@
           @click="openVersionModal"
         />
         <ButtonGeneric
+          variant="outline"
+          icon="bi-journal-text"
+          :label="$t('view.sale.saleFlowManual.button')"
+          @click="isShowManual = true"
+        />
+        <ButtonGeneric
           class="is-primary"
           icon="bi-printer"
           :label="$t('view.sale.invoiceDetail.printInvoice')"
@@ -46,6 +52,12 @@
         />
       </template>
     </PageHeaderGeneric>
+
+    <SaleFlowManualView
+      :isShow="isShowManual"
+      initialSection="tax"
+      @closeModal="isShowManual = false"
+    />
 
     <!-- Error State -->
     <div v-if="loadError" class="alert alert-danger">
@@ -123,7 +135,7 @@
                         @click.stop="printVersion(version)"
                         :title="$t('view.sale.invoiceDetail.printVersionTooltip')"
                       >
-                        <i class="bi bi-printer"></i>
+                        <i class="bi bi-eye"></i>
                       </button>
                     </div>
                   </div>
@@ -186,8 +198,10 @@
         :invoiceData="invoiceData"
         :isPreviewOpen="isShowPreviewModal || isShowContinuousPreview"
         :sellerName="sellerName"
+        :historyVersion="printHistoryVersion"
         :invoiceItems="invoiceItems"
         :invoiceTotalExSpecial="invoiceTotalExSpecial"
+        :invoiceGrandTotal="documentTotals.grandTotalRounded"
         @close-modal="showConfirmPrintModal = false"
         @confirm-print="handleConfirmPrint"
         @preview-print="handlePreviewPrint"
@@ -257,6 +271,7 @@
 
       <!-- Payment Record Modal -->
       <PaymentRecordModal
+        ref="paymentForm"
         :isShowModal="showPaymentModal"
         :invoiceData="invoiceData"
         :paidAmount="paidAmount"
@@ -312,6 +327,7 @@ import MoneySummaryCard from './components/money-summary-card.vue'
 import PageHeaderGeneric from '@/components/generic/PageHeaderGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import ActionMenuGeneric from '@/components/generic/ActionMenuGeneric.vue'
+import SaleFlowManualView from '../manual/sale-flow-manual-view.vue'
 import { useInvoiceApiStore } from '@/stores/modules/api/sale/invoice-store.js'
 import { usrSaleOrderApiStore } from '@/stores/modules/api/sale/sale-order-store.js'
 import { useAuthStore } from '@/stores/modules/authen/authen-store.js'
@@ -330,6 +346,7 @@ import { deliveryPdfService } from '@/services/helper/pdf/delivery/delivery-pdf-
 import { guaranteeCardPdfService } from '@/services/helper/pdf/guarantee-card/guarantee-card-pdf-integration.js'
 import { checkCardPrinterReady } from '@/services/helper/pdf/guarantee-card/guarantee-card-printer-check.js'
 import { useLoadingStore } from '@/stores/modules/master/loading-store.js'
+import { loadCompanyInfo } from '@/config/company-info.js'
 import { printCardsInBatches } from '@/services/helper/pdf/guarantee-card/guarantee-card-batch-print.js'
 import { certificatePdfService } from '@/services/helper/pdf/certificate/certificate-pdf-integration.js'
 import { useCertificateApiStore } from '@/stores/modules/api/sale/certificate-store.js'
@@ -341,12 +358,25 @@ import dayjs from 'dayjs'
 import { computeInvoiceTotalExSpecial } from '@/services/helper/print/so-draft-bill.js'
 import { formatDocCurrency } from '@/services/utils/decimal.js'
 import usePaymentSubmit from '@/composables/usePaymentSubmit.js'
-import { computeInvoiceTotals, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
+import { computeInvoiceTotals, computeInvoicePricing, convertedUnitPrice, lineAmount, vatIncludedUnitEx, vatIncludedRowEx } from '@/services/utils/money.js'
 import { ensureLineKey } from '@/services/utils/line-key.js'
 import { isMaterialInvoice } from '@/constants/invoice-types.js'
 import { toMaterialInvoiceItems } from '@/services/helper/invoice/material-invoice-items.js'
 import MaterialInvoiceItemsTable from './components/material-invoice-items-table.vue'
 import { classifyMaterial, getDocMaterialMode } from '@/services/helper/sale-material-columns.js'
+
+// ค่าราคา/VAT ที่พิมพ์จริงของใบ A4 สำหรับเก็บในประวัติการพิมพ์
+function a4PriceLogFields(pdfData, a4PriceOptions) {
+  if (!a4PriceOptions) return {}
+  const { saleOrder, currency, items } = pdfData
+  const { options, totals } = computeInvoicePricing(items, {
+    ...saleOrder,
+    freight: saleOrder.freightAndInsurance,
+    currencyUnit: currency.unit,
+    currencyRate: currency.rate
+  }, a4PriceOptions)
+  return { ...options, printedTotal: totals.grandTotalRounded }
+}
 
 export default {
   name: 'InvoiceDetailView',
@@ -373,11 +403,13 @@ export default {
     MoneySummaryCard,
     PageHeaderGeneric,
     ButtonGeneric,
-    ActionMenuGeneric
+    ActionMenuGeneric,
+    SaleFlowManualView
   },
 
   data() {
     return {
+      isShowManual: false,
       showPhotoSheetModal: false,
       isDownloadingImagesZip: false,
       invoiceData: null,
@@ -404,6 +436,8 @@ export default {
       showDeleteReasonModal: false,
       showSaleTeamModal: false,
       isShowPreviewModal: false,
+      isPrintingA4: false,
+      printHistoryVersion: 0,
       previewUrl: '',
       previewSource: 'invoice',
       lastGuaranteeCards: null,
@@ -497,6 +531,10 @@ export default {
       )
     },
 
+    noItemsHint() {
+      return this.invoiceItems.length ? '' : this.$t('view.sale.invoiceDetail.noItemsHint')
+    },
+
     otherDocMenuItems() {
       return [
         {
@@ -510,7 +548,7 @@ export default {
           icon: 'bi-patch-check',
           label: this.$t('view.sale.invoiceDetail.printGuarantee'),
           disabled: !this.canPrintGuarantee,
-          hint: this.canPrintGuarantee ? '' : this.$t('view.sale.invoiceDetail.guaranteeNotAvailable'),
+          hint: this.canPrintGuarantee ? '' : this.noItemsHint || this.$t('view.sale.invoiceDetail.guaranteeNotAvailable'),
           command: this.printGuaranteeCard
         },
         {
@@ -518,7 +556,7 @@ export default {
           icon: 'bi-award',
           label: this.$t('view.sale.invoiceDetail.printCertificate'),
           disabled: !this.canPrintCertificate,
-          hint: this.canPrintCertificate ? '' : this.$t('view.sale.invoiceDetail.certificateNotAvailable'),
+          hint: this.canPrintCertificate ? '' : this.noItemsHint || this.$t('view.sale.invoiceDetail.certificateNotAvailable'),
           command: this.printCertificate
         },
         {
@@ -526,6 +564,7 @@ export default {
           icon: 'bi-images',
           label: this.$t('view.sale.invoiceDetail.printPhotoSheet'),
           disabled: !this.invoiceItems.length,
+          hint: this.noItemsHint,
           command: this.printPhotoSheet
         },
         {
@@ -533,6 +572,7 @@ export default {
           icon: 'bi-download',
           label: this.$t('view.sale.invoiceDetail.downloadImagesZip'),
           disabled: !this.invoiceItems.length || this.isDownloadingImagesZip,
+          hint: this.noItemsHint,
           command: this.onDownloadImagesZip
         },
         {
@@ -540,6 +580,7 @@ export default {
           icon: 'bi-file-earmark-pdf',
           label: this.$t('view.sale.invoiceDetail.printSummaryPdf'),
           disabled: !this.invoiceItems.length,
+          hint: this.noItemsHint,
           command: this.printSummary
         }
       ]
@@ -558,6 +599,7 @@ export default {
           icon: 'bi-file-earmark-excel',
           label: this.$t('view.sale.invoiceDetail.exportSummaryExcel'),
           disabled: !this.invoiceItems.length,
+          hint: this.noItemsHint,
           command: this.exportSummaryExcel
         }
       ]
@@ -869,7 +911,7 @@ export default {
 
       if (response && response.data) {
         const versionData = JSON.parse(response.data)
-        this.generateVersionPDF(versionData, { open: true, download: false })
+        this.generateVersionPDF(versionData)
       }
     },
 
@@ -1279,7 +1321,7 @@ export default {
       }
       this.showCertificateModal = true
     },
-    async handlePreviewCertificate({ certificates, signerTitle, brand }) {
+    async handlePreviewCertificate({ certificates, signerTitle, brand, saveBrandAsCustomerDefault }) {
       try {
         const res = await certificatePdfService.generateCertificatePDF(certificates, {
           preview: true,
@@ -1287,7 +1329,7 @@ export default {
           invoiceNumber: this.invoiceData.invoiceNumber,
           brand
         })
-        this.lastCertificateData = { certificates, signerTitle, brand }
+        this.lastCertificateData = { certificates, signerTitle, brand, saveBrandAsCustomerDefault }
         this.previewSource = 'certificate'
         this.previewUrl = res.previewUrl
         this.isShowPreviewModal = true
@@ -1736,7 +1778,7 @@ export default {
       this.showVersionModal = false
     },
     handlePreviewVersion(versionData) {
-      this.generateVersionPDF(versionData, { open: true, download: false })
+      this.generateVersionPDF(versionData)
     },
     async handleConfirmPrint(printData) {
       if (!printData || !printData.invoiceNumber) {
@@ -1799,7 +1841,8 @@ export default {
           showImages: printData.showImages !== false,
           showDecimals: printData.showDecimals,
           mergeSilverLines: printData.invoiceTemplate !== 'summary' && printData.mergeSilverLines === true,
-          itemsPerPage: Number(printData.itemsPerPage) || 10
+          itemsPerPage: Number(printData.itemsPerPage) || 10,
+          a4PriceOptions: printData.a4PriceOptions
         }
 
         if (isTaxContinuousPaper(printData.paperSize) || printData.paperSize === 'bill') {
@@ -1825,7 +1868,37 @@ export default {
             data: JSON.stringify(withBridgeDiagnostics(logPayload, bridgeResult))
           })
           return
-        } else {
+        }
+
+        return await this.printA4Invoice(printData, pdfData, options)
+      }
+    },
+    // บันทึกประวัติให้สำเร็จก่อนออกใบ — ไม่มีประวัติ ห้ามได้ใบ
+    async printA4Invoice(printData, pdfData, options) {
+      if (this.isPrintingA4) return false
+      this.isPrintingA4 = true
+      useLoadingStore().showLoading()
+      try {
+        try {
+          await this.invoiceStore.createPrintLog({
+            invoiceNumber: printData.invoiceNumber,
+            invoiceRunning: this.invoiceData.invoiceNumber,
+            paperType: printData.invoiceTemplate === 'summary' ? 'a4-summary' : 'a4',
+            data: JSON.stringify({ flags: null, billOffset: null, continuousOffset: null, printerName: printData.printerName, template: printData.invoiceTemplate, mergeSilverLines: options.mergeSilverLines, showImages: options.showImages, ...a4PriceLogFields(pdfData, options.a4PriceOptions) })
+          }, { skipError: true })
+        } catch (logError) {
+          if (isClientRejection(logError)) {
+            this.showClientRejection(logError)
+            return false
+          }
+          error(this.$t('view.sale.invoiceDetail.error.printLogFailed'), this.$t('view.sale.invoiceDetail.error.printLogFailedTitle'))
+          return false
+        }
+
+        try {
+          // โหลดข้อมูลบริษัท (cache) ก่อน แล้วเปิด loading ใหม่ — axios ซ่อน loading เมื่อ request จบ ต้องยังแสดงระหว่างสร้าง PDF
+          await loadCompanyInfo()
+          useLoadingStore().showLoading()
           if (printData.invoiceTemplate === 'summary') {
             await invoiceSummaryPdfService.generateInvoiceSummaryPDF(pdfData, options)
           } else {
@@ -1836,15 +1909,19 @@ export default {
               showSeller: printData.showSeller !== undefined ? printData.showSeller : true
             })
           }
+        } catch {
+          // ประวัติถูกบันทึกแล้ว — ให้ drawer ที่ยังเปิดโหลดรายการใหม่
+          this.printHistoryVersion++
+          error(this.$t('view.sale.invoiceDetail.error.pdfFailedAfterLog'), this.$t('view.sale.invoiceDetail.error.cannotCreatePDF'))
+          return false
         }
+
+        this.showConfirmPrintModal = false
         success(this.$t('view.sale.invoiceDetail.success.createPDF'), 'Invoice PDF')
-        const a4PaperType = printData.invoiceTemplate === 'summary' ? 'a4-summary' : 'a4'
-        this.invoiceStore.createPrintLog({
-          invoiceNumber: printData.invoiceNumber,
-          invoiceRunning: this.invoiceData.invoiceNumber,
-          paperType: a4PaperType,
-          data: JSON.stringify({ flags: null, billOffset: null, continuousOffset: null, printerName: printData.printerName, template: printData.invoiceTemplate, mergeSilverLines: options.mergeSilverLines, showImages: options.showImages })
-        })
+        return true
+      } finally {
+        this.isPrintingA4 = false
+        useLoadingStore().hideLoading()
       }
     },
     async handlePreviewPrint(printData) {
@@ -1926,7 +2003,8 @@ export default {
         showImages: printData.showImages !== false,
         showDecimals: printData.showDecimals,
         mergeSilverLines: printData.invoiceTemplate !== 'summary' && printData.mergeSilverLines === true,
-        itemsPerPage: Number(printData.itemsPerPage) || 10
+        itemsPerPage: Number(printData.itemsPerPage) || 10,
+        a4PriceOptions: printData.a4PriceOptions
       }
 
       const res = printData.invoiceTemplate === 'summary'
@@ -1952,13 +2030,14 @@ export default {
       this.previewSource = 'invoice'
     },
 
-    handlePreviewDownload() {
+    async handlePreviewDownload() {
       if (this.previewSource === 'guarantee') {
         this.handleConfirmGuaranteePrint(this.lastGuaranteeCards)
       } else if (this.previewSource === 'certificate') {
         this.handleConfirmCertificatePrint(this.lastCertificateData)
       } else {
-        this.handleConfirmPrint(this.lastPreviewPrintData)
+        const issued = await this.handleConfirmPrint(this.lastPreviewPrintData)
+        if (!issued) return
       }
       this.closePreviewModal()
     },
@@ -1973,7 +2052,8 @@ export default {
       this.closeContinuousPreview()
     },
 
-    async generateVersionPDF(versionData, options = { open: false, download: true }) {
+    // PDF เวอร์ชันไม่บันทึกประวัติการพิมพ์ จึงเปิดแบบมีลายน้ำเท่านั้น
+    async generateVersionPDF(versionData) {
       {
         const pdfData = {
           saleOrder: {
@@ -2006,28 +2086,31 @@ export default {
 
         const pdfOptions = {
           invoiceNo: `${this.invoiceData.invoiceNumber}-V${versionData.versionNumber}`,
-          invoiceDate: dayjs(this.invoiceData.createDate).format('DD/MM/YYYY'),
+          invoiceDate: dayjs(this.invoiceData.createDate),
           sellerName: this.sellerName,
           showSeller: true,
-          download: options.download,
-          open: options.open
+          download: false,
+          open: true,
+          watermark: true
         }
 
         await invoicePdfService.generateInvoicePDF(pdfData, pdfOptions)
-
-        if (options.download) {
-          success(this.$t('view.sale.invoiceDetail.success.createPDF'), 'Invoice Version PDF')
-        }
       }
     },
     // ==================== Payment (usePaymentSubmit) ====================
     async reloadPaymentInvoice(invoiceNumber) {
+      const previous = this.invoiceData
       await this.loadInvoiceData(invoiceNumber)
-      return true
+      // โหลด SO ไม่สำเร็จ loadInvoiceData จะคง invoiceData เดิมไว้ ยอดในนั้นเก่าแล้ว
+      return this.invoiceData !== previous
     },
 
     setPaymentFormVisible(visible) {
       this.showPaymentModal = visible
+    },
+
+    isPaymentFormVisible() {
+      return this.showPaymentModal
     },
 
     paymentMessages() {

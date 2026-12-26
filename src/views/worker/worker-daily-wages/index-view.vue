@@ -23,6 +23,7 @@
         :worker="data"
         :dateRange="form"
         :items="goldLossUnslippedItems"
+        :rangeItems="goldLossRangeItems"
         @closeModal="isShowSlipModal = false"
         @saved="onSlipSaved"
       />
@@ -31,7 +32,6 @@
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue'
 import api from '@/axios/axios-helper.js'
 import { formatISOString } from '@/services/utils/dayjs'
 import { usePlanWorkerApiStore } from '@/stores/modules/api/worker/plan-worker-store.js'
@@ -42,8 +42,8 @@ import { WorkerWagesTrackingPdfBuilder } from '@/services/helper/pdf/worker-wage
 
 import searchView from './components/search-view.vue'
 import dataTableView from './components/data-table-view.vue'
-
-const goldLossSlipModal = defineAsyncComponent(() => import('./modal/gold-loss-slip-modal.vue'))
+// import ตรง (ไม่ async): vue-neat-modal ไม่แสดงถ้า mount ตอนถูกสั่งเปิดอยู่แล้ว ต้อง mount ก่อนผู้ใช้กดพิมพ์ได้
+import goldLossSlipModal from './modal/gold-loss-slip-modal.vue'
 
 const interfaceForm = {
   requestDateStart: new Date(new Date().setDate(new Date().getDate() - 30)),
@@ -82,6 +82,10 @@ export default {
   computed: {
     goldLossUnslippedItems() {
       return this.visibleWageItems.filter((r) => r.isGoldLoss && !r.workerGoldLossSlipId)
+    },
+
+    goldLossRangeItems() {
+      return (this.dataWages.items || []).filter((r) => r.isGoldLoss)
     }
   },
 

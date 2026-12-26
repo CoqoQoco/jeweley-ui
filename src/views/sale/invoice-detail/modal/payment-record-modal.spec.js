@@ -273,4 +273,138 @@ describe('PaymentRecordModal', () => {
       expect(second.paymentDate.getTime()).toBe(first.paymentDate.getTime())
     })
   })
+
+  describe('สลิป', () => {
+    async function filled(amount = 500) {
+      const wrapper = createWrapper(null, { grandTotalRounded: 1000 })
+      await flushPromises()
+      wrapper.vm.paymentData.paymentMethod = 'cash'
+      await wrapper.vm.$nextTick()
+      wrapper.vm.paymentData.amount = amount
+      return wrapper
+    }
+
+    it('กำลังบีบรูป → ไม่ emit ไม่ถาม', async () => {
+      const wrapper = await filled()
+      wrapper.vm.compressingSlip = true
+
+      await wrapper.vm.onSavePayment()
+
+      expect(confirmSubmit).not.toHaveBeenCalled()
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+    })
+
+    it('รูปใช้ไม่ได้ + ยกเลิก → อยู่ในฟอร์มเดิม ไม่ emit', async () => {
+      confirmSubmit.mockImplementationOnce(() => {})
+      const wrapper = await filled()
+      wrapper.vm.slipFailed = true
+
+      await wrapper.vm.onSavePayment()
+
+      expect(confirmSubmit.mock.calls[0][1]).toBe('view.sale.invoiceDetail.validation.slipUnusableTitle')
+      expect(wrapper.vm.slipFailed).toBe(true)
+      expect(wrapper.vm.paymentData.amount).toBe(500)
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+    })
+
+    it('รูปใช้ไม่ได้ + ยืนยัน → บันทึกโดยไม่มีสลิป คง addAnother', async () => {
+      const wrapper = await filled()
+      wrapper.vm.slipFailed = true
+
+      await wrapper.vm.onSavePayment(true)
+
+      expect(wrapper.vm.slipFailed).toBe(false)
+      expect(wrapper.emitted('save-payment')).toHaveLength(1)
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({ receiptImage: null, addAnother: true })
+    })
+
+    it('ยืนยันไม่แนบสลิปแล้ว validation ปกติยังทำงาน', async () => {
+      const wrapper = await filled(0)
+      wrapper.vm.slipFailed = true
+
+      await wrapper.vm.onSavePayment()
+
+      expect(warning).toHaveBeenCalledWith('view.sale.invoiceDetail.validation.amountRequired', expect.anything())
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+    })
+
+    it('รับเกิน: ถามเรื่องสลิปก่อน แล้วถามรับเกินต่อ emit ครั้งเดียว', async () => {
+      const wrapper = await filled(1050)
+      await wrapper.setProps({ invoiceData: { invoiceNumber: 'INV-0001', currencyUnit: 'THB', grandTotalRounded: 1000 } })
+      wrapper.vm.paymentData.remark = 'ปัดขึ้น'
+      wrapper.vm.slipFailed = true
+
+      await wrapper.vm.onSavePayment()
+
+      expect(confirmSubmit.mock.calls.map((call) => call[1])).toEqual([
+        'view.sale.invoiceDetail.validation.slipUnusableTitle',
+        'view.sale.invoiceDetail.confirmOverpayTitle'
+      ])
+      expect(wrapper.emitted('save-payment')).toHaveLength(1)
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({ allowOverpay: true, receiptImage: null })
+    })
+
+    it('ล้างฟอร์มแต่ละครั้ง prop reset ของ UploadImage เปลี่ยนจริง และสลิปเดิมหาย', async () => {
+      const wrapper = createWrapper()
+      await flushPromises()
+      const before = wrapper.vm.resetUpload
+      wrapper.vm.compressedImage = 'old'
+
+      wrapper.vm.initializePaymentData()
+
+      expect(wrapper.vm.resetUpload).toBe(!before)
+      expect(wrapper.vm.compressedImage).toBe(null)
+    })
+  })
+
+  describe('บันทึกและเพิ่มอีกประเภท', () => {
+    it('onSavePayment(true) ส่ง addAnother · ปุ่มปกติเป็น false', async () => {
+      const wrapper = createWrapper(null, { grandTotalRounded: 1000 })
+      await flushPromises()
+      wrapper.vm.paymentData.paymentMethod = 'alipay'
+      await wrapper.vm.$nextTick()
+      wrapper.vm.paymentData.amount = 500
+
+      await wrapper.vm.onSavePayment(true)
+      await wrapper.vm.onSavePayment()
+
+      const [[first], [second]] = wrapper.emitted('save-payment')
+      expect(first).toMatchObject({ payment: 6, paymentName: 'อาลีเพย์ (Alipay)', addAnother: true, bankCode: null })
+      expect(second.addAnother).toBe(false)
+    })
+
+    it('startNextPayment โฟกัสช่องวิธีชำระแบบไม่เลื่อนจอ', () => {
+      const focus = vi.fn()
+      const querySelector = vi.fn(() => ({ focus }))
+      const context = {
+        remainingAmount: 600,
+        initializePaymentData: vi.fn(),
+        $nextTick: (callback) => callback(),
+        $refs: { methodSelect: { $el: { querySelector } } }
+      }
+
+      PaymentRecordModal.methods.startNextPayment.call(context, { payment: 1, amount: 400 })
+
+      expect(querySelector).toHaveBeenCalledWith('[role="combobox"]')
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    })
+
+    it('startNextPayment: ล้างฟอร์ม เติมยอดคงเหลือใหม่ · ครบยอดคืน false', async () => {
+      const wrapper = createWrapper(null, { grandTotalRounded: 1000 })
+      await flushPromises()
+      wrapper.vm.paymentData.paymentMethod = 'cash'
+      await wrapper.vm.$nextTick()
+      wrapper.vm.paymentData.remark = 'งวดแรก'
+
+      await wrapper.setProps({ paidAmount: 400 })
+      expect(wrapper.vm.startNextPayment({ payment: 1, amount: 400 })).toBe(true)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.paymentData).toMatchObject({ amount: 600, paymentMethod: null, paymentId: null, remark: '' })
+      expect(wrapper.vm.recordedMessage).toContain('"remaining":"600.00"')
+
+      await wrapper.setProps({ paidAmount: 1000 })
+      expect(wrapper.vm.startNextPayment({ payment: 1, amount: 600 })).toBe(false)
+    })
+  })
 })

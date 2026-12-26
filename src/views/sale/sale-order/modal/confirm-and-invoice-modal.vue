@@ -624,7 +624,7 @@
                           class="w-100"
                         />
                         <small class="text-muted d-block mt-1">
-                          <i class="bi bi-info-circle mr-1"></i>{{ paymentCollectWarningText }}
+                          <i class="bi bi-info-circle mr-1"></i>{{ $t('view.sale.saleOrder.paymentCollectWarning') }}
                         </small>
                       </div>
                     </div>
@@ -903,6 +903,7 @@ export default {
         { name: this.$t('view.sale.saleOrderList.paymentMethod.transfer'), value: 'transfer', id: 2 },
         { name: this.$t('view.sale.saleOrderList.paymentMethod.cheque'), value: 'cheque', id: 3 },
         { name: this.$t('view.sale.saleOrderList.paymentMethod.creditCard'), value: 'credit_card', id: 4 },
+        { name: this.$t('view.sale.saleOrderList.paymentMethod.alipay'), value: 'alipay', id: 6 },
         { name: this.$t('view.sale.saleOrderList.paymentMethod.creditTerm'), value: 'credit_term', id: 5 }
       ]
     },
@@ -986,14 +987,6 @@ export default {
 
     totalSelectedAmount() {
       return Number(this.documentTotals.subTotal) || 0
-    },
-
-    // ข้อความเตือนใต้ dropdown วิธีชำระเงิน — ยิงชื่อวิธี "เครดิต/เช็ค" ปัจจุบันเข้าไปเสมอ (ดู invoice-modal.vue)
-    paymentCollectWarningText() {
-      return this.$t('view.sale.saleOrder.paymentCollectWarning', {
-        creditLabel: this.$t('view.sale.saleOrderList.paymentMethod.creditTerm'),
-        chequeLabel: this.$t('view.sale.saleOrderList.paymentMethod.cheque')
-      })
     },
 
     totalAfterDiscountAndAddition() {

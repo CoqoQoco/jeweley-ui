@@ -41,6 +41,9 @@ description: ตารางกฎ "ห้ามเรียกตรงๆ → 
 | html5-qrcode camera เขียนเอง | `CameraScanGeneric` | `@/components/generic/CameraScanGeneric.vue` |
 | drag & drop JPG upload zone เขียนเอง | `JpgDropZoneGeneric` | `@/components/generic/JpgDropZoneGeneric.vue` |
 | `navigator.clipboard.writeText` + ปุ่มคัดลอกเขียนเอง | `CopyButtonGeneric` | `@/components/generic/CopyButtonGeneric.vue` |
+| `marked` / `v-html` แสดง markdown เขียนเอง | `MarkdownViewGeneric` | `@/components/generic/MarkdownViewGeneric.vue` |
+| การ์ดเอกสารแนบเขียนเอง | `DocCardGeneric` | `@/components/generic/DocCardGeneric.vue` |
+| `<iframe>` เปิดเอกสารแนบเขียนเอง | `DocViewerGeneric` | `@/components/generic/DocViewerGeneric.vue` |
 
 ---
 

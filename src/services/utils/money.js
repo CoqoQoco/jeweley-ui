@@ -279,6 +279,133 @@ export function computeInvoiceTotals(items, header = {}) {
   }
 }
 
+const PRICE_MODES = ['tag', 'addVat', 'subVat']
+
+function safePercent(value, fallback) {
+  if (value === '' || value === null || value === undefined) return fallback
+  const num = Number(value)
+  return Number.isFinite(num) && num >= 0 ? num : fallback
+}
+
+/**
+ * ตัวเลือกราคา/VAT ตั้งต้นของใบแจ้งหนี้ A4 — ให้ผลตรงกับ computeInvoiceTotals ของใบ
+ * @param {{ vatIncluded?: boolean, vatPercent?: number|string }} header
+ */
+export function defaultInvoicePriceOptions(header = {}) {
+  if (header.vatIncluded) {
+    return { unitPriceMode: 'subVat', unitVatPercent: VAT_INCLUDED_PERCENT, showVat: true, summaryVatPercent: VAT_INCLUDED_PERCENT }
+  }
+  const vat = safePercent(header.vatPercent, 0)
+  return {
+    unitPriceMode: 'tag',
+    unitVatPercent: VAT_INCLUDED_PERCENT,
+    showVat: vat > 0,
+    summaryVatPercent: vat > 0 ? vat : VAT_INCLUDED_PERCENT
+  }
+}
+
+/**
+ * ราคาต่อชิ้น / ยอดต่อแถว / ยอดรวมของใบแจ้งหนี้พิมพ์ ตามตัวเลือกราคา/VAT
+ * ไม่ส่งตัวเลือก หรือส่งเท่ากับค่าตั้งต้นของใบ = ใช้สูตรเดิมของใบ (computeInvoiceTotals)
+ *
+ * @param {Array} items - { appraisalPrice, discountPercent, qty }
+ * @param {Object} header - เหมือน computeInvoiceTotals
+ * @param {{ unitPriceMode?: string, unitVatPercent?: number|string, showVat?: boolean, summaryVatPercent?: number|string }} [options]
+ * @returns {{ options: Object, unit: Function, row: Function, totals: Object }} totals.vatPercent = % ที่ใช้จริง (0 = ไม่มี VAT)
+ */
+export function computeInvoicePricing(items, header = {}, options = null) {
+  const defaults = defaultInvoicePriceOptions(header)
+  const unitPriceMode = PRICE_MODES.includes(options?.unitPriceMode) ? options.unitPriceMode : defaults.unitPriceMode
+  const showVat = options?.showVat === undefined ? defaults.showVat : !!options.showVat
+  const summaryVatPercent = safePercent(options?.summaryVatPercent, defaults.summaryVatPercent)
+  const isUnitVatLocked = !!header.vatIncluded && unitPriceMode === 'subVat'
+  const unitVatPercent = isUnitVatLocked
+    ? VAT_INCLUDED_PERCENT
+    : safePercent(options?.unitVatPercent, defaults.unitVatPercent)
+  const effective = { unitPriceMode, unitVatPercent, showVat, summaryVatPercent }
+  const vatPercent = showVat ? summaryVatPercent : 0
+
+  const plainUnit = (item) => convertedUnitPrice(item, header.currencyRate, header.currencyUnit)
+  const plainRow = (item) => lineAmount(item, header.currencyRate, header.currencyUnit)
+
+  const isDefault =
+    !options ||
+    (unitPriceMode === defaults.unitPriceMode &&
+      (unitPriceMode === 'tag' || unitVatPercent === defaults.unitVatPercent) &&
+      showVat === defaults.showVat &&
+      (!showVat || summaryVatPercent === defaults.summaryVatPercent))
+
+  if (isDefault) {
+    const totals = computeInvoiceTotals(items, header)
+    return {
+      options: defaults,
+      unit: header.vatIncluded ? (item) => vatIncludedUnitEx(item) : plainUnit,
+      row: header.vatIncluded ? (item) => vatIncludedRowEx(item) : plainRow,
+      totals: header.vatIncluded ? totals : { ...totals, vatPercent: Number(header.vatPercent) || 0 }
+    }
+  }
+
+  const freightInput = header.freight ?? header.freightAndInsurance ?? 0
+
+  if (unitPriceMode === 'tag') {
+    const totals = computeDocumentTotals({
+      items,
+      currencyRate: header.currencyRate,
+      currencyUnit: header.currencyUnit,
+      specialDiscount: header.specialDiscount,
+      specialAddition: header.specialAddition,
+      freight: freightInput,
+      vatPercent
+    })
+    return { options: effective, unit: plainUnit, row: plainRow, totals: { ...totals, vatPercent, vatIncluded: false } }
+  }
+
+  if (isUnitVatLocked) {
+    const base = computeInvoiceTotals(items, header)
+    const vatAmount = round2(base.afterSpecial * (vatPercent / 100))
+    const grandTotal = round2(base.afterSpecial + vatAmount)
+    return {
+      options: effective,
+      unit: (item) => vatIncludedUnitEx(item),
+      row: (item) => vatIncludedRowEx(item),
+      totals: { ...base, vatPercent, vatAmount, grandTotalRaw: grandTotal, grandTotalRounded: grandTotal }
+    }
+  }
+
+  const factor = 1 + unitVatPercent / 100
+  const adjust = (value) => (unitPriceMode === 'addVat' ? value * factor : value / factor)
+  const unit = (item) => round2(adjust(plainUnit(item)))
+  const row = (item) => round2(unit(item) * (Number(item?.qty) || 0))
+
+  const list = Array.isArray(items) ? items : []
+  const subTotal = round2(list.reduce((sum, item) => sum + row(item), 0))
+  const specialDiscount = round2(adjust(Number(header.specialDiscount) || 0))
+  const specialAddition = round2(adjust(Number(header.specialAddition) || 0))
+  const freight = round2(adjust(Number(freightInput) || 0))
+  const afterSpecial = round2(subTotal - specialDiscount + specialAddition + freight)
+  const vatAmount = round2(afterSpecial * (vatPercent / 100))
+  const grandTotal = round2(afterSpecial + vatAmount)
+
+  return {
+    options: effective,
+    unit,
+    row,
+    totals: {
+      subTotal,
+      specialDiscount,
+      specialAddition,
+      freight,
+      afterSpecial,
+      vatPercent,
+      vatAmount,
+      grandTotalRaw: grandTotal,
+      grandTotalRounded: grandTotal,
+      roundingAdjustment: 0,
+      vatIncluded: false
+    }
+  }
+}
+
 /**
  * แปลงยอดเงินเอกสารเป็น string ทศนิยม 2 ตำแหน่งพร้อม thousand separator เสมอ
  * (ใช้แสดงผลบนตารางเอกสารขาย — สกุลต่างประเทศแสดง 2 ตำแหน่งเหมือน THB ตามมาตรฐานใหม่)

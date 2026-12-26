@@ -25,6 +25,8 @@
 
         <div class="picker-table-container">
           <BaseDataTable
+            :key="tableKey"
+            :first="skip"
             :items="dataList"
             :totalRecords="total"
             :columns="columns"
@@ -36,6 +38,7 @@
             scrollHeight="360px"
             @update:itemsSelection="selectedItems = $event"
             @page="handlePageChange"
+            @sort="handleSortChange"
           >
             <template #productPriceTemplate="{ data }">
               <div class="text-right">{{ formatDecimal(data.productPrice, 2) }}</div>
@@ -65,12 +68,18 @@ import { warning } from '@/services/alert/sweetAlerts.js'
 import { formatDecimal } from '@/services/utils/decimal.js'
 import { buildSearchParam } from '@/stores/modules/api/stock/product-api.js'
 import { createStockSearchForm, shouldShowWoExactHint } from '@/services/helper/stock/stock-search.js'
+import { toApiSort, withTieBreakers } from '@/services/utils/table-sort.js'
 
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import StockSearchFields from '@/components/stock/stock-search/StockSearchFields.vue'
 
 const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
+
+const SORT_TIE_BREAKERS = [
+  { field: 'stockNumber', dir: 'asc' },
+  { field: 'productCode', dir: 'asc' }
+]
 
 export default {
   name: 'StockConvertSourcePickerModal',
@@ -104,6 +113,8 @@ export default {
       total: 0,
       take: 20,
       skip: 0,
+      sort: [],
+      tableKey: 0,
       selectedItems: []
     }
   },
@@ -128,6 +139,9 @@ export default {
         this.form = createStockSearchForm()
         this.selectedItems = []
         this.skip = 0
+        this.sort = []
+        // remount ตารางเพื่อล้างลูกศรเรียงที่ค้างจากครั้งก่อน
+        this.tableKey++
         this.fetchList()
       }
     }
@@ -140,7 +154,7 @@ export default {
       const param = {
         take: this.take,
         skip: this.skip,
-        sort: [],
+        sort: withTieBreakers(this.sort, SORT_TIE_BREAKERS),
         search: buildSearchParam({ ...this.form, pieceStatus: 'IN_STOCK' })
       }
       const res = await api.jewelry.post('StockProduct/List', param)
@@ -166,6 +180,13 @@ export default {
     handlePageChange(e) {
       this.skip = e.first
       this.take = e.rows
+      this.fetchList()
+    },
+
+    handleSortChange(e) {
+      this.sort = toApiSort(e.multiSortMeta)
+      this.take = e.rows
+      this.skip = 0
       this.fetchList()
     },
 

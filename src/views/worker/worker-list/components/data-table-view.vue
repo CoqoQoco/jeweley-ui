@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="workerStore.dataSearch"
       :totalRecords="workerStore.dataSearchTotalRecord"
+      :first="skip"
       :columns="columns"
       :perPage="take"
       @page="handlePageChange"

@@ -14,6 +14,7 @@
       :items="slipList"
       :totalRecords="slipTotal"
       :perPage="take"
+      :skip="skip"
       @page="handlePageChange"
       @sort="handleSortChange"
       @print="onPrint"

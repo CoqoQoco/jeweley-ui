@@ -40,6 +40,7 @@
         <BaseDataTable
           :items="pagedAlerts"
           :totalRecords="sortedAlerts.length"
+          :first="skip"
           :columns="columns"
           :perPage="take"
           dataKey="code"

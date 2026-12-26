@@ -96,6 +96,7 @@ export const pos = {
   paymentMethodTransfer: 'Bank Transfer',
   paymentMethodCheque: 'Cheque (not yet cleared)',
   paymentMethodCreditCard: 'Credit Card',
+  paymentMethodAlipay: 'Alipay',
   paymentMethodCredit: 'Not paid yet (Credit)',
   cashQuickExact: 'Exact',
   cashAmountLabel: 'Cash Received',
@@ -665,6 +666,13 @@ export const sale = {
     'We do not know yet whether the payment was saved. Please stay on this page. You can press Save again; it will not be recorded twice.',
 
   // payment-record-sheet
+  invoicePaymentSheetSaveAndAddBtn: 'Save and add another method',
+  invoicePaymentSheetReceivedTitle: '{count} payment(s) received',
+  invoicePaymentSheetRecordedMsg: 'Saved {method} {amount} {unit}. {remaining} {unit} remaining.',
+  invoicePaymentSheetSlipUnusableTitle: 'Receipt image cannot be used',
+  invoicePaymentSheetSlipUnusableConfirmMsg: 'The selected image cannot be used. Save without attaching a receipt?',
+  invoicePaymentSheetWarnCompressError: 'Unable to attach the receipt image. Please take or choose another one.',
+  invoiceReceivedWithLabel: 'Received by:',
   invoicePaymentSheetTitle: 'Record Payment',
   invoicePaymentSheetOutstandingLabel: 'Outstanding',
   invoicePaymentSheetDateLabel: 'Payment Date',
@@ -688,6 +696,7 @@ export const sale = {
   invoicePaymentMethodTransfer: 'Transfer',
   invoicePaymentMethodCheque: 'Cheque (not yet cleared)',
   invoicePaymentMethodCreditCard: 'Credit Card',
+  invoicePaymentMethodAlipay: 'Alipay',
   invoicePaymentMethodCredit: 'Not paid yet (Credit)',
   invoicePaymentMethodUnpaid: 'Unpaid (method not specified)',
   invoicePaymentSheetWarnDateRequired: 'Please select a payment date',
@@ -814,6 +823,7 @@ export const receipt = {
   paymentMethodTransfer: 'Transfer',
   paymentMethodCheque: 'Cheque (not yet cleared)',
   paymentMethodCreditCard: 'Credit Card',
+  paymentMethodAlipay: 'Alipay',
   paymentMethodCredit: 'Not paid yet (Credit)',
   paymentMethodUnpaid: 'Unpaid (method not specified)',
   signatureTitle: 'Signatures',
@@ -920,7 +930,7 @@ export const posHelp = {
       list: [
         { desc: 'The amount to collect is shown on the button, e.g. "Charge 19,300 THB"' },
         {
-          desc: 'Payment methods: Cash (tap "Exact" or enter the cash received — the system calculates change) / Bank Transfer (bank required) / Cheque (bank and branch required) / Credit Card / Credit (Term) (enter number of days)'
+          desc: 'Payment methods: Cash (tap "Exact" or enter the cash received — the system calculates change) / Bank Transfer (bank required) / Cheque (bank and branch required) / Credit Card / Alipay / Credit (Term) (enter number of days)'
         },
         { desc: 'Single method: choose a method, enter the amount, then tap "Confirm Payment" directly (no need to tap "Add Payment")' },
         { desc: 'Split across multiple methods: tap "Add Payment" for each method — the remaining balance always stays visible' },

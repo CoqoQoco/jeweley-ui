@@ -84,3 +84,27 @@ describe('RadioGroupGeneric emit contract', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['a4']])
   })
 })
+
+describe('RadioGroupGeneric disabledReason', () => {
+  const mountRadio = (props) =>
+    mount(RadioGroupGeneric, { props: { modelValue: 'a4', options, optionValue: 'value', ...props }, global })
+
+  it('shows the reason only while disabled and links every input to it', async () => {
+    const wrapper = mountRadio({ disabled: true, disabledReason: 'locked because' })
+    const reason = wrapper.find('.radio-reason')
+    expect(reason.text()).toBe('locked because')
+    const inputs = wrapper.findAll('input')
+    expect(inputs).toHaveLength(3)
+    inputs.forEach((i) => expect(i.attributes('aria-describedby')).toBe(reason.attributes('id')))
+
+    await wrapper.setProps({ disabled: false })
+    expect(wrapper.find('.radio-reason').exists()).toBe(false)
+    wrapper.findAll('input').forEach((i) => expect(i.attributes('aria-describedby')).toBeUndefined())
+  })
+
+  it('renders no extra node or aria without the prop', () => {
+    const wrapper = mountRadio({ disabled: true })
+    expect(wrapper.find('.radio-reason').exists()).toBe(false)
+    wrapper.findAll('input').forEach((i) => expect(i.attributes('aria-describedby')).toBeUndefined())
+  })
+})

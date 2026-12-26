@@ -18,6 +18,7 @@
     <BaseDataTable
       :items="quotationStore.dataList.data"
       :totalRecords="quotationStore.dataList.total"
+      :first="skip"
       dataKey="number"
       :columns="columns"
       :perPage="take"

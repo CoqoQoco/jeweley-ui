@@ -1,0 +1,20 @@
+# TK202612210015: เตือนเมื่อ action ที่ pin SHA มีรุ่นใหม่ (เดือนละครั้ง · PR เดียว)
+# PR = สัญญาณเตือนเท่านั้น ห้ามกด merge บน GitHub (main ในเครื่องจะ diverge) — วิธีอัปเดตอยู่ใน skill deploy-release
+# รุ่นที่ตั้งใจไม่รับ: เพิ่ม `ignore` พร้อมเหตุผล
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "09:00"
+      timezone: "Asia/Bangkok"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"

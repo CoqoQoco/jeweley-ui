@@ -33,8 +33,14 @@ import { defineAsyncComponent } from 'vue'
 // External dependencies
 import api from '@/axios/axios-helper.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
-import { success, warning } from '@/services/alert/sweetAlerts.js'
-import { hasSelectedPlan, findMissingPlanRows, focusFirstInvalidWo } from '@/services/utils/gold-slip-rows.js'
+import { warning } from '@/services/alert/sweetAlerts.js'
+import { showGoldSlipSaved } from '@/services/utils/gold-slip-save-result.js'
+import {
+  hasSelectedPlan,
+  findMissingPlanRows,
+  focusFirstInvalidWo,
+  planFromProductionPlanId
+} from '@/services/utils/gold-slip-rows.js'
 import { formatISOString } from '@/services/utils/dayjs'
 
 // Local components
@@ -125,6 +131,7 @@ export default {
     return {
       autoId: 0,
       invalidRowIds: [],
+      originalItemCount: 0,
 
       form: {
         ...interfaceForm
@@ -145,7 +152,7 @@ export default {
   },
 
   watch: {
-    async modelValue(value) {
+    modelValue(value) {
       if (!value || !Object.keys(value).length) return
       this.form = {
         bookNo: value.bookNo,
@@ -184,38 +191,15 @@ export default {
         cost: value.cost,
         items: []
       }
-      // per-item recovery: one failed lookup must not blank the whole slip
-      const lostWo = []
-      const lostIds = []
-      this.form.items = await Promise.all(
-        (value.items ?? []).map(async (x) => {
-          let res = null
-          try {
-            res = await this.onSearchProductionPlanIdByCode(x.productionPlanId)
-          } catch {
-            res = null
-          }
-          const rowId = ++this.autoId
-          if (!res) {
-            lostWo.push(x.productionPlanId)
-            lostIds.push(rowId)
-          }
-          return {
-            id: rowId,
-            productionPlan: res ? { ...res } : null,
-            returnWeight: x.returnWeight,
-            returnQTY: x.returnQTY,
-            remark: x.remark
-          }
-        })
-      )
-      this.invalidRowIds = lostIds
-      if (lostWo.length > 0) {
-        warning(
-          this.$t('view.production.planGold.warnWoLoadFailed', { wo: lostWo.join(', ') }),
-          this.$t('view.production.planGold.validationTitle')
-        )
-      }
+      this.form.items = (value.items ?? []).map((x) => ({
+        id: ++this.autoId,
+        productionPlan: planFromProductionPlanId(x.productionPlanId),
+        returnWeight: x.returnWeight,
+        returnQTY: x.returnQTY,
+        remark: x.remark
+      }))
+      this.originalItemCount = this.form.items.length
+      this.invalidRowIds = findMissingPlanRows(this.form.items).map((x) => x.id)
     }
   },
 
@@ -235,8 +219,12 @@ export default {
           zeroQtyRows.length > 0
             ? `<div style="margin-top: 1em; font-size: 1.15em; font-weight: 800;">${this.$t('view.production.planGold.warnZeroQtyRows', { rows: zeroQtyRows.join(', ') })}</div>`
             : ''
+        const allRowsRemovedWarning =
+          this.originalItemCount > 0 && !this.form.items.length
+            ? `<div style="margin-top: 1em; font-size: 1.15em; font-weight: 800;">${this.$t('view.production.planGold.warnAllRowsRemoved', { count: this.originalItemCount })}</div>`
+            : ''
         confirmThenSubmit(
-          `${this.$t('view.production.planGold.labelNo')}${this.form.no} | ${this.$t('view.production.planGold.labelBookNo')}${this.form.bookNo}${zeroQtyWarning}`,
+          `${this.$t('view.production.planGold.labelNo')}${this.form.no} | ${this.$t('view.production.planGold.labelBookNo')}${this.form.bookNo}${zeroQtyWarning}${allRowsRemovedWarning}`,
           this.$t('view.production.planGold.confirmSave'),
           async () => {
             await this.submit()
@@ -293,7 +281,7 @@ export default {
         .map((x) => ({
           ...x,
           returnQTY: Number(x.returnQTY) || 0,
-          id: x.productionPlan.id,
+          id: Number(x.productionPlan.id) || 0,
           productionPlanId: `${x.productionPlan.wo}-${x.productionPlan.woNumber}`
         }))
 
@@ -317,30 +305,12 @@ export default {
 
       const res = await api.jewelry.post('ProductionPlanCost/UpdateGoldCost', params)
       if (res) {
-        success(null, null, () => {
+        showGoldSlipSaved(res, (key, values) => this.$t(key, values), () => {
           this.form = { ...interfaceForm }
           this.errors = { ...interfaceErrors }
           this.$emit('fetch')
         })
       }
-    },
-    async onSearchProductionPlanIdByCode(e) {
-      const productionPlanId = e.replace(/-/g, '')
-      const params = {
-        take: 0,
-        skip: 0,
-        search: {
-          text: productionPlanId
-        }
-      }
-      const res = await api.jewelry.post(
-        'ProductionPlan/ProductionPlanSearchByProductionPlanId',
-        params
-      )
-      if (res && Array.isArray(res.data)) {
-        return res.data.find((x) => x.woText === productionPlanId) ?? null
-      }
-      return null
     }
   }
 }

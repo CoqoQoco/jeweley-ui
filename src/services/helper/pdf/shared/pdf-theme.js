@@ -10,6 +10,7 @@ export const PDF_COLORS = {
 }
 
 export const PDF_FONT = 'ChakraPetch'
+export const PDF_FONT_DOT_MATRIX = 'Prompt'
 
 export const PDF_STYLES = {
   headerCompanyName: {

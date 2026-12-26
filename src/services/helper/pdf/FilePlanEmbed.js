@@ -3,7 +3,10 @@ import { formatDate } from '@/services/utils/dayjs'
 
 import dayjs from 'dayjs'
 import { initPdfMake } from '@/services/utils/pdf-make'
-import { PDF_FONT } from '@/services/helper/pdf/shared/pdf-theme.js'
+import { PDF_FONT_DOT_MATRIX } from '@/services/helper/pdf/shared/pdf-theme.js'
+
+const NUMBER_FONT_SIZE = 9.5
+const WORK_ORDER_FONT_SIZE = 10
 
 // src/services/pdf/embedSlipPdf.js
 //import dayjs from 'dayjs'
@@ -107,7 +110,8 @@ export class EmbedSlipPdfBuilder {
       margin: [2, 2, 0, 0], // ลด margin
       table: {
         headerRows: 1,
-        widths: ['*', 40, 44, 42, 38, 44, 38], // ลดความกว้างคอลัมน์
+        // ห้ามใช้ '*': pdfmake ขยายคอลัมน์ตามคำไทยที่ตัดไม่ได้ ทำให้ยอดเงินหลุดขอบ
+        widths: [156, 40, 41, 41, 38, 44, 50],
         body: this.buildTablePriceBody(),
         layout: {
           defaultBorder: false,
@@ -176,7 +180,7 @@ export class EmbedSlipPdfBuilder {
             // Information cell
             {
               table: {
-                widths: ['*', '*', '*', 60],
+                widths: [129, 129, 129, 60],
                 body: [
                   [
                     // WO Info
@@ -184,8 +188,12 @@ export class EmbedSlipPdfBuilder {
                       margin: [5, 0, 0, 0],
                       stack: [
                         { text: 'เลขที่ W.O.', style: 'title' },
-                        { text: `${this.data.wo}`, style: 'desc' },
-                        { text: `[ ${this.data.mold} ]`, style: 'desc' }
+                        { text: `${this.data.wo}`, style: 'desc', fontSize: WORK_ORDER_FONT_SIZE },
+                        {
+                          text: `[ ${this.data.mold} ]`,
+                          style: 'desc',
+                          fontSize: WORK_ORDER_FONT_SIZE
+                        }
                       ]
                     },
                     // Gold Info
@@ -284,7 +292,7 @@ export class EmbedSlipPdfBuilder {
         {
           text: fmtSign(-rawLoss),
           alignment: 'right',
-          fontSize: 8,
+          fontSize: NUMBER_FONT_SIZE,
           //color: signColor(-rawLoss),
           border: [false, false, false, false]
         },
@@ -293,14 +301,14 @@ export class EmbedSlipPdfBuilder {
         {
           text: fmtSign(weightLossActual),
           alignment: 'right',
-          fontSize: 8,
+          fontSize: NUMBER_FONT_SIZE,
           //color: signColor(weightLossActual),
           border: [false, false, false, false]
         },
         {
           text: fmtSign(moneyDiff),
           alignment: 'right',
-          fontSize: 8,
+          fontSize: NUMBER_FONT_SIZE,
           //color: signColor(moneyDiff),
           border: [false, false, false, false]
         }
@@ -318,6 +326,7 @@ export class EmbedSlipPdfBuilder {
       this.setTablePriceFooterTextRight('รวม ได้/ขาด'),
       {
         text: fmtSign(moneyTotal),
+        fontSize: NUMBER_FONT_SIZE,
         bold: true,
         alignment: 'right',
         //color: signColor(moneyTotal),
@@ -348,7 +357,7 @@ export class EmbedSlipPdfBuilder {
           fontSize: 8,
           table: {
             headerRows: 1,
-            widths: ['*', 36, 36, 38, 28, 40, 38, 48],
+            widths: [168, 42, 42, 46, 36, 48, 62, 58],
             body: this.buildGoldLossBody()
           }
         }
@@ -414,7 +423,7 @@ export class EmbedSlipPdfBuilder {
   setTablePriceRowTextRight(text) {
     return {
       text,
-      fontSize: 8,
+      fontSize: NUMBER_FONT_SIZE,
       alignment: 'right',
       border: [false, false, false, false]
     }
@@ -431,6 +440,7 @@ export class EmbedSlipPdfBuilder {
   setTablePriceFooterTextRight(text) {
     return {
       text,
+      fontSize: NUMBER_FONT_SIZE,
       bold: true,
       alignment: 'right',
       border: [false, true, false, false]
@@ -466,7 +476,7 @@ export class EmbedSlipPdfBuilder {
       ],
 
       defaultStyle: {
-        font: PDF_FONT,
+        font: PDF_FONT_DOT_MATRIX,
         fontSize: 8 // ลดขนาด font ลงเล็กน้อย
       },
 

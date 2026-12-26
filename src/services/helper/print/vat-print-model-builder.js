@@ -225,6 +225,8 @@ export function buildVatPrintModel(invoice, layout, options = {}) {
   return {
     printerName: options.printerName ?? null,
     paper: { widthHundredthInch: 900, heightHundredthInch: 1100 },
-    pages
+    pages,
+    itemFontSize: ifs,
+    itemRows: { y: L.yItemsStart + oy, rowHeight: L.rowHeight, count: L.maxRowsPerPage }
   }
 }

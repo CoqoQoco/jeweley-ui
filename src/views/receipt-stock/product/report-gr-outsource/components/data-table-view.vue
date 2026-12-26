@@ -3,6 +3,7 @@
     <BaseDataTable
       :items="receiptOutsourceStore.dataReceiptHistory.data"
       :totalRecords="receiptOutsourceStore.dataReceiptHistory.total"
+      :first="skip"
       :columns="columns"
       dataKey="receiptNumber"
       :expandable="true"

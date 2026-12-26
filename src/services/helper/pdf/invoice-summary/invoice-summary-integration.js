@@ -36,7 +36,7 @@ export class InvoiceSummaryPdfIntegration {
         items,
         customer,
         invoiceDate,
-        { ...saleOrder, showCifLabel: options.showCifLabel !== undefined ? options.showCifLabel : true, showImages: options.showImages !== false },
+        { ...saleOrder, showCifLabel: options.showCifLabel !== undefined ? options.showCifLabel : true, showImages: options.showImages !== false, a4PriceOptions: options.a4PriceOptions },
         currencyUnit,
         currencyRate,
         invoiceNo,

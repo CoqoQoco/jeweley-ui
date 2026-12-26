@@ -30,6 +30,7 @@
             scrollHeight="350px"
             :items="productData.data"
             :totalRecords="productData.total"
+            :first="skip"
             :columns="columns"
             :perPage="take"
             :rowsPerPageOptions="[10, 20, 50]"

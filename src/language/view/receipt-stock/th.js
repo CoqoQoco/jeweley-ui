@@ -220,6 +220,7 @@ export default {
   },
   product: {
     grProduction: {
+      savingInProgress: 'กำลังบันทึกอยู่ กรุณารอสักครู่',
       salePrice: 'ราคาขาย',
       studEarring: 'แป้นต่างหู',
       earringStemSize: 'ขนาดแป้นต่างหู',
@@ -360,6 +361,33 @@ export default {
       barcodeTypeOriginal: 'แบบที่ 1',
       barcodeTypeCostNoGold: 'แบบที่ 2',
       lotBadge: 'ล็อต {count} ชิ้น'
+    },
+    goldMismatch: {
+      title: 'ข้อมูลทองไม่ตรงกัน',
+      intro: 'ตรวจ {count} รายการก่อนรับเข้าคลัง',
+      planWrongNote: 'ถ้าใบงานผิด ให้ผู้ที่มีสิทธิ์แก้ใบงานก่อนรับสินค้า',
+      backToEdit: 'กลับไปแก้',
+      confirmContinue: 'ข้อมูลถูกต้อง รับต่อ',
+      source: { material: 'วัตถุดิบ', plan: 'ใบงาน' },
+      nameSize: 'ชื่อสินค้าเป็น {nameSize} แต่ใบงานเป็น {planSize}',
+      nameColor: 'ชื่อสินค้าเป็น{nameColor} แต่{source}เป็น{color}',
+      noGold: 'ยังไม่ได้เลือกรหัสทองในวัตถุดิบ',
+      invalidGold: 'รหัสทองในวัตถุดิบใช้กับใบงานทองไม่ได้',
+      skuExists: 'รหัส {productNumber} มีในคลังแล้วเป็น {detail} (ครั้งนี้รับเป็น {received})',
+      skuKeeps: 'ถ้ารับเลย สินค้าในคลังจะแสดงเป็น {detail} ตามรหัสเดิม',
+      lotUnchecked: 'ตรวจล็อต {stockNumber} ไม่ได้ กด กลับไปแก้ แล้วบันทึกอีกครั้งเพื่อตรวจใหม่',
+      skuUnchecked: 'ตรวจรหัส {productNumber} ไม่ได้ กด กลับไปแก้ แล้วบันทึกอีกครั้งเพื่อตรวจใหม่',
+      skuMissing: 'รหัส {productNumber} ในคลังไม่ได้ระบุสี/% ทอง',
+      skuMissingKeeps: 'ถ้ารับเลย สินค้าในคลังจะยังไม่มีข้อมูลนี้',
+      uncheckedTitle: 'ตรวจข้อมูลทองไม่สำเร็จ',
+      confirmUnchecked: 'รับต่อโดยไม่ตรวจ',
+      multiGold: 'วัตถุดิบมีทองหลายสี',
+      lotSize: 'ล็อต {stockNumber} เป็น {lotSize} แต่ใบงานเป็น {planSize}',
+      lotColor: 'ล็อต {stockNumber} เป็น{lotColor} แต่{source}เป็น{color}',
+      savedSize: 'ถ้ารับเลย จะบันทึกเป็น {size} ตามใบงาน',
+      savedColor: 'ถ้ารับเลย จะบันทึกเป็น{color}ตาม{source}',
+      lot: 'ถ้ารับเลย สินค้าจะรวมเข้าล็อต {detail}',
+      info: 'จะบันทึกเป็น{color}ตามวัตถุดิบ (ใบงานเป็น{planColor})'
     },
     receiptLot: {
       searchLabel: 'ค้นหาเลขที่ผลิตเก่า',

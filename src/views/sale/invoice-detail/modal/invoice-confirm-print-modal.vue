@@ -179,6 +179,81 @@
               />
             </div>
 
+            <div v-if="showA4PriceOptions" class="form-group mb-3">
+              <!-- VAT / Price mode -->
+              <div class="bill-element-group">
+                <div class="bill-element-group-title">{{ $t('view.sale.invoiceDetail.billGroupVatMode') }}</div>
+                <RadioGroupGeneric
+                  :modelValue="a4PriceOptions.unitPriceMode"
+                  :options="unitPriceModeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  @update:modelValue="onA4PriceModeChange"
+                />
+                <div v-if="a4PriceOptions.unitPriceMode !== 'tag'" class="mt-2">
+                  <label class="form-label" for="a4-unit-vat-percent">
+                    <i class="bi bi-percent mr-1"></i>{{ $t('view.sale.invoiceDetail.unitVatPercentLabel') }}
+                  </label>
+                  <FormFieldGeneric
+                    :error="a4UnitVatError"
+                  >
+                    <InputTextGeneric
+                      id="a4-unit-vat-percent"
+                      v-model="a4PriceOptions.unitVatPercent"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      :disabled="isA4UnitVatLocked"
+                    />
+                  </FormFieldGeneric>
+                  <small v-if="isA4UnitVatLocked" class="form-text text-muted">
+                    {{ $t('view.sale.invoiceDetail.a4UnitVatLockedHint') }}
+                  </small>
+                </div>
+              </div>
+
+              <!-- Footer VAT % -->
+              <div class="bill-element-group mt-2">
+                <div class="bill-element-group-title">{{ $t('view.sale.invoiceDetail.billGroupFooterVat') }}</div>
+                <CheckboxGeneric
+                  :modelValue="a4PriceOptions.showVat"
+                  :label="$t('view.sale.invoiceDetail.billElemVat')"
+                  @update:modelValue="onA4ShowVatToggle"
+                />
+                <div v-if="a4PriceOptions.showVat" class="mt-2">
+                  <label class="form-label" for="a4-summary-vat-percent">
+                    <i class="bi bi-percent mr-1"></i>{{ $t('view.sale.invoiceDetail.summaryVatPercentLabel') }}
+                  </label>
+                  <FormFieldGeneric
+                    :error="a4SummaryVatError"
+                  >
+                    <InputTextGeneric
+                      id="a4-summary-vat-percent"
+                      v-model="a4PriceOptions.summaryVatPercent"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                    />
+                  </FormFieldGeneric>
+                </div>
+              </div>
+
+              <div v-if="a4TotalMismatch" class="bill-mismatch-warning mt-2">
+                <div class="bill-mismatch-text">
+                  <i class="bi bi-exclamation-triangle mr-1"></i>
+                  {{ $t('view.sale.invoiceDetail.a4TotalMismatch', { doc: formatMoney(a4DocumentTotal), invoice: formatMoney(invoiceGrandTotal) }) }}
+                </div>
+                <div class="bill-mismatch-actions mt-2">
+                  <ButtonGeneric v-if="a4PriceOptions.showVat && a4PriceOptions.unitPriceMode !== 'subVat'" variant="outline" class="mr-2" :label="$t('view.sale.invoiceDetail.billUseSubVat')" @click="onA4PriceModeChange('subVat')" />
+                  <ButtonGeneric v-if="showA4UseTagBtn" variant="outline" class="mr-2" :label="$t('view.sale.invoiceDetail.billUseTag')" @click="onA4PriceModeChange('tag')" />
+                  <ButtonGeneric v-if="a4PriceOptions.showVat" variant="outline" class="mr-2" :label="$t('view.sale.invoiceDetail.billHideFooterVat')" @click="onA4ShowVatToggle(false)" />
+                  <ButtonGeneric v-if="!a4PriceOptions.showVat && (invoiceVatPercent > 0 || isA4UnitVatLocked)" variant="outline" class="mr-2" :label="$t('view.sale.invoiceDetail.billShowFooterVat')" @click="onA4ShowVatToggle(true)" />
+                </div>
+              </div>
+            </div>
+
             <div v-if="paperSize === 'a4'" class="form-group mb-3">
               <label class="form-label">
                 <i class="bi bi-list-ol mr-1"></i>{{ $t('view.sale.invoiceDetail.itemsPerPage') }}
@@ -366,6 +441,7 @@
                   <RadioGroupGeneric
                     v-model="billElementFlags.productCodeMode"
                     :disabled="!billElementFlags.showProductNumber"
+                    :disabledReason="$t('view.sale.invoiceDetail.productCodeModeLockedHint')"
                     :options="productCodeModeOptions"
                     optionLabel="label"
                     optionValue="value"
@@ -581,15 +657,13 @@
                   optionLabel="label"
                   optionValue="value"
                   :disabled="isTaxVatModeLocked"
+                  :disabledReason="$t('view.sale.invoiceDetail.taxVatModeLockedHint')"
                 />
               </FormFieldGeneric>
-              <small v-if="isTaxVatModeLocked" class="form-text text-muted">
-                {{ $t('view.sale.invoiceDetail.taxVatModeLockedHint') }}
-              </small>
-              <small v-else-if="taxVatMode === 'include' && Number(taxVatPercent) > 0" class="form-text text-muted">
+              <small v-if="!isTaxVatModeLocked && taxVatMode === 'include' && Number(taxVatPercent) > 0" class="form-text text-muted">
                 {{ $t('view.sale.invoiceDetail.taxVatModeIncludeHint') }}
               </small>
-              <small v-else-if="taxVatMode === 'exclude'" class="form-text text-muted">
+              <small v-else-if="!isTaxVatModeLocked && taxVatMode === 'exclude'" class="form-text text-muted">
                 {{ $t('view.sale.invoiceDetail.taxVatModeExcludeHint') }}
               </small>
             </div>
@@ -644,12 +718,12 @@
     </template>
 
     <template #action>
-      <button class="btn btn-main mr-2" type="button" :disabled="!!taxVatError" @click="onPreviewPDF">
+      <button class="btn btn-main mr-2" type="button" :disabled="hasVatError" @click="onPreviewPDF">
         <i class="bi bi-eye mr-1"></i>
         {{ $t('view.sale.invoiceDetail.previewBtn') }}
       </button>
 
-      <button class="btn btn-green mr-2" type="button" :disabled="!!taxVatError" @click="onConfirmPrint">
+      <button class="btn btn-green mr-2" type="button" :disabled="hasVatError" @click="onConfirmPrint">
         <i class="bi bi-printer mr-1"></i>
         {{ $t('view.sale.invoiceDetail.printBtn') }}
       </button>
@@ -678,7 +752,7 @@ import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import ToggleGroupGeneric from '@/components/generic/ToggleGroupGeneric.vue'
 import { fetchPrinterList, PRINT_BRIDGE_BASE_URL } from '@/services/api/printer-config-service.js'
 import { listBillGemTypes, defaultColumnFor } from '@/services/helper/print/bill-gem-columns.js'
-import { formatDocumentMoney } from '@/services/utils/money.js'
+import { formatDocumentMoney, computeInvoicePricing, defaultInvoicePriceOptions } from '@/services/utils/money.js'
 import { computeBillTotals } from '@/services/helper/print/bill-print-model-builder.js'
 import { getBarcodePrinterName } from '@/services/api/barcode-printer-config.js'
 import { pickDocumentPrinter, isBarcodePrinter, confirmIfBarcodePrinter } from '@/services/helper/print/document-printer-guard.js'
@@ -690,6 +764,11 @@ import { isMaterialInvoice } from '@/constants/invoice-types.js'
 import { DRAFT_INVOICE_NUMBER } from '@/services/helper/print/so-draft-bill.js'
 
 const BILL_PRINTER_STORAGE_KEY = 'print-bridge-printer-bill'
+
+function isInvalidPercent(raw) {
+  const n = Number(raw)
+  return raw === '' || raw === null || raw === undefined || !Number.isFinite(n) || n < 0 || n > 100
+}
 
 function vatOrDefault(val) {
   if (val === undefined || val === null || val === '') return 7
@@ -738,9 +817,17 @@ export default {
       type: Number,
       default: null
     },
+    invoiceGrandTotal: {
+      type: Number,
+      default: null
+    },
     draftMode: {
       type: Boolean,
       default: false
+    },
+    historyVersion: {
+      type: Number,
+      default: 0
     }
   },
 
@@ -772,6 +859,8 @@ export default {
         itemsPerPage: 10
       },
       invoiceTemplate: 'standard',
+      a4PriceOptions: defaultInvoicePriceOptions(),
+      a4VatTouched: false,
       paperSize: this.draftMode ? 'bill' : 'vat-bridge',
       continuousOffset: { x: 0, y: 0 },
       billOffset: { x: 0, y: 0 },
@@ -910,12 +999,30 @@ export default {
 
     taxVatError() {
       if (!this.isTaxPaper || this.isTaxVatLocked) return ''
-      const raw = this.taxVatPercent
-      const n = Number(raw)
-      if (raw === '' || raw === null || raw === undefined || !Number.isFinite(n) || n < 0 || n > 100) {
-        return this.$t('view.sale.invoiceDetail.taxVatPercentInvalid')
-      }
-      return ''
+      return isInvalidPercent(this.taxVatPercent) ? this.$t('view.sale.invoiceDetail.taxVatPercentInvalid') : ''
+    },
+
+    // ตรวจเฉพาะช่องที่มองเห็นและแก้ได้ของใบ A4
+    a4UnitVatError() {
+      const active = this.showA4PriceOptions && this.a4PriceOptions.unitPriceMode !== 'tag' && !this.isA4UnitVatLocked
+      return active && isInvalidPercent(this.a4PriceOptions.unitVatPercent)
+        ? this.$t('view.sale.invoiceDetail.taxVatPercentInvalid')
+        : ''
+    },
+
+    a4SummaryVatError() {
+      const active = this.showA4PriceOptions && this.a4PriceOptions.showVat
+      return active && isInvalidPercent(this.a4PriceOptions.summaryVatPercent)
+        ? this.$t('view.sale.invoiceDetail.taxVatPercentInvalid')
+        : ''
+    },
+
+    hasA4VatError() {
+      return !!(this.a4UnitVatError || this.a4SummaryVatError)
+    },
+
+    hasVatError() {
+      return !!this.taxVatError || this.hasA4VatError
     },
 
     isTaxVatLocked() {
@@ -974,6 +1081,45 @@ export default {
       return Math.abs(this.billTotals.grandTotal - this.invoiceTotalExSpecial) > 1
     },
 
+    showA4PriceOptions() {
+      return this.paperSize === 'a4' && !this.isMaterial
+    },
+
+    a4Header() {
+      const d = this.invoiceData || {}
+      return {
+        vatIncluded: !!d.vatIncluded,
+        vatPercent: Number(d.vatPercent ?? d.vat) || 0,
+        currencyRate: Number(d.currencyRate) || 1,
+        currencyUnit: d.currencyUnit || 'THB',
+        specialDiscount: d.specialDiscount,
+        specialAddition: d.specialAddition,
+        freight: d.freightAndInsurance
+      }
+    },
+
+    a4HeaderKey() {
+      return [this.invoiceData?.invoiceNumber, this.a4Header.vatIncluded, this.a4Header.vatPercent].join('|')
+    },
+
+    isA4UnitVatLocked() {
+      return this.a4Header.vatIncluded && this.a4PriceOptions.unitPriceMode === 'subVat'
+    },
+
+    a4DocumentTotal() {
+      return computeInvoicePricing(this.invoiceItems, this.a4Header, this.a4PriceOptions).totals.grandTotalRounded
+    },
+
+    a4TotalMismatch() {
+      if (!this.showA4PriceOptions || this.invoiceGrandTotal === null || this.hasA4VatError) return false
+      if (!this.invoiceItems || this.invoiceItems.length === 0) return false
+      return Math.abs(this.a4DocumentTotal - this.invoiceGrandTotal) > 1
+    },
+
+    showA4UseTagBtn() {
+      return this.a4PriceOptions.unitPriceMode !== 'tag' && (this.invoiceVatPercent > 0 || !this.a4PriceOptions.showVat)
+    },
+
     gemColumnOptions() {
       return [
         { value: 'stone', label: this.$t('view.sale.invoiceDetail.billGemColStone') },
@@ -985,6 +1131,8 @@ export default {
     previewWatchSnapshot() {
       return {
         paperSize: this.paperSize,
+        invoiceTemplate: this.invoiceTemplate,
+        a4PriceOptions: { ...this.a4PriceOptions },
         taxVatPercent: this.taxVatPercent,
         taxVatMode: this.taxVatMode,
         offsetX: this.continuousOffset.x,
@@ -1020,9 +1168,17 @@ export default {
           this.taxVatMode = defaultTaxVatMode(this.invoiceData)
           this.applyBillVatIncludedDefault()
           this.applyBillVatDefault()
+          this.resetA4PriceOptions()
         }
       },
       immediate: true
+    },
+    a4HeaderKey() {
+      this.resetA4PriceOptions()
+    },
+    // โหลดเฉพาะรายการประวัติ — ห้าม prefill ซ้ำ จะทับค่าที่ผู้ใช้กรอกไว้
+    historyVersion() {
+      if (this.isShowModal && !this.draftMode) this.loadPrintLogList()
     },
     previewWatchSnapshot() {
       this.scheduleAutoPreview()
@@ -1180,6 +1336,7 @@ export default {
       this.autoPreviewTimer = setTimeout(() => {
         if (!this.draftMode && (!this.printData.invoiceNumber || !this.printData.invoiceNumber.trim())) return
         if (!this.printData.invoiceDate) return
+        if (this.hasA4VatError) return
         this.$emit('preview-print', this.buildPrintData())
       }, 250)
     },
@@ -1191,15 +1348,15 @@ export default {
         return
       }
       if (!this.invoiceData || !this.invoiceData.invoiceNumber) return
-      const res = await this.invoiceStore.fetchPrintLogList({ invoiceNumber: this.invoiceData.invoiceNumber })
-      if (res && res.data) {
-        this.printLogs = res.data
-      } else {
-        this.printLogs = []
-      }
+      await this.loadPrintLogList()
       this.prefillPrintedInvoiceNumber()
       this.prefillCustomRemark()
       this.prefillGemColumnMap()
+    },
+
+    async loadPrintLogList() {
+      const res = await this.invoiceStore.fetchPrintLogList({ invoiceNumber: this.invoiceData.invoiceNumber })
+      this.printLogs = res?.data || []
     },
 
     restoreSystemInvoiceNumber() {
@@ -1283,9 +1440,15 @@ export default {
         const parsed = JSON.parse(dataJson)
         const mode = parsed.unitPriceMode || parsed.priceMode
         if (!mode) return ''
-        if (mode === 'addVat') return this.$t('view.sale.invoiceDetail.priceModeAddVat')
-        if (mode === 'subVat') return this.$t('view.sale.invoiceDetail.priceModeSubVat')
-        return this.$t('view.sale.invoiceDetail.priceModeTag')
+        const modeKey = { addVat: 'priceModeAddVat', subVat: 'priceModeSubVat' }[mode] || 'priceModeTag'
+        const label = this.$t(`view.sale.invoiceDetail.${modeKey}`)
+        // printedTotal มีเฉพาะ log ใบ A4 ที่บันทึกตัวเลือก VAT ท้ายใบ
+        if (parsed.printedTotal === undefined) return label
+        const percent = Number(parsed.summaryVatPercent) || 0
+        const vat = parsed.showVat && percent > 0
+          ? this.$t('view.sale.invoiceDetail.a4LogVat', { percent })
+          : this.$t('view.sale.invoiceDetail.a4LogNoVat')
+        return `${label} · ${vat}`
       } catch {
         return ''
       }
@@ -1388,6 +1551,26 @@ export default {
       return formatDocumentMoney(val)
     },
 
+    // ไม่บันทึกลง storage — ตั้งใหม่ตามใบทุกครั้ง
+    resetA4PriceOptions() {
+      this.a4PriceOptions = defaultInvoicePriceOptions(this.a4Header)
+      this.a4VatTouched = false
+    },
+
+    onA4PriceModeChange(mode) {
+      this.a4PriceOptions.unitPriceMode = mode
+      if (this.isA4UnitVatLocked) this.a4PriceOptions.unitVatPercent = defaultInvoicePriceOptions(this.a4Header).unitVatPercent
+      // ใบที่ไม่มี VAT ในหัวใบ: VAT ท้ายใบเปิดเฉพาะเมื่อถอด VAT ของใบ vatIncluded (เว้นแต่ผู้ใช้กดเอง)
+      if (this.a4Header.vatPercent === 0 && !this.a4VatTouched) {
+        this.a4PriceOptions.showVat = this.a4Header.vatIncluded && mode === 'subVat'
+      }
+    },
+
+    onA4ShowVatToggle(val) {
+      this.a4VatTouched = true
+      this.a4PriceOptions.showVat = val
+    },
+
     onUseSubVat() {
       this.billElementFlags.unitPriceMode = 'subVat'
       this.onBillFlagChange()
@@ -1422,11 +1605,15 @@ export default {
       storage.setItem('bill-print-column-flags', JSON.stringify(toSave))
     },
 
-    closeModal() {
+    clearAutoPreviewTimer() {
       if (this.autoPreviewTimer) {
         clearTimeout(this.autoPreviewTimer)
         this.autoPreviewTimer = null
       }
+    },
+
+    closeModal() {
+      this.clearAutoPreviewTimer()
       this.$emit('close-modal')
     },
 
@@ -1462,12 +1649,13 @@ export default {
         customRemark: (this.customRemark || '').trim(),
         gemColumnMap: { ...this.gemColumnMap },
         ...this.billElementFlags,
+        ...(this.showA4PriceOptions ? { a4PriceOptions: { ...this.a4PriceOptions } } : {}),
         ...(this.draftMode ? { showInvoiceNo: true } : {})
       }
     },
 
     validatePrintData() {
-      if (this.taxVatError) return false
+      if (this.hasVatError) return false
 
       if (!this.draftMode && (!this.printData.invoiceNumber || !this.printData.invoiceNumber.trim())) {
         warning(this.$t('view.sale.invoiceDetail.validation.invoiceNumberRequired'), this.$t('common.label.incompleteData'))
@@ -1486,8 +1674,10 @@ export default {
       if (!this.validatePrintData()) return
 
       confirmIfBarcodePrinter(this.selectedPrinter, getBarcodePrinterName(), this.barcodePrinterConfirmTexts(), () => {
+        this.clearAutoPreviewTimer()
         this.$emit('confirm-print', this.buildPrintData())
-        this.closeModal()
+        // A4: parent ปิดเองหลังออกใบสำเร็จ — บันทึกประวัติล้มต้องเหลือข้อมูลที่กรอกไว้
+        if (this.draftMode || this.paperSize !== 'a4') this.closeModal()
       })
     },
 

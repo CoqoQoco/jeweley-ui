@@ -30,7 +30,8 @@
 
   Props:
     modelValue   — v-model value
-    type         — 'text' | 'number' | 'email' | 'tel' (default: 'text')
+    type         — 'text' | 'number' | 'email' | 'tel' | 'password' (default: 'text')
+                   'password' มีปุ่มรูปตาแสดง/ซ่อนในตัว (ส่ง autocomplete ผ่าน attrs ได้)
     placeholder  — placeholder text
     disabled     — disable input
     readonly     — readonly input
@@ -48,7 +49,39 @@
 -->
 <template>
   <div
-    v-if="icon"
+    v-if="type === 'password'"
+    class="input-password-group"
+    :class="{ 'input-icon-group': icon, 'is-disabled': disabled }"
+  >
+    <i v-if="icon" :class="['bi', icon, 'input-icon']"></i>
+    <input
+      v-bind="$attrs"
+      :type="isRevealed ? 'text' : 'password'"
+      class="form-control has-toggle"
+      :class="{ 'bg-input': bgInput, 'has-icon-left': icon }"
+      :value="modelValue"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      :readonly="readonly"
+      :required="required"
+      :maxlength="maxlength !== null ? maxlength : undefined"
+      @input="onInput"
+      @blur="$emit('blur', $event)"
+      @focus="$emit('focus', $event)"
+    />
+    <button
+      type="button"
+      class="password-toggle"
+      :disabled="disabled"
+      :aria-label="$t(isRevealed ? 'common.btn.hidePassword' : 'common.btn.showPassword')"
+      :aria-pressed="isRevealed ? 'true' : 'false'"
+      @click="isRevealed = !isRevealed"
+    >
+      <i :class="['bi', isRevealed ? 'bi-eye-slash' : 'bi-eye']" aria-hidden="true"></i>
+    </button>
+  </div>
+  <div
+    v-else-if="icon"
     class="input-icon-group"
     :class="{ 'is-disabled': disabled }"
   >
@@ -159,6 +192,10 @@ export default {
 
   emits: ['update:modelValue', 'blur', 'focus'],
 
+  data() {
+    return { isRevealed: false }
+  },
+
   methods: {
     onInput(event) {
       const val = event.target.value
@@ -195,6 +232,37 @@ input.form-control {
 
   &.is-disabled .input-icon {
     opacity: 0.5;
+  }
+}
+
+.input-password-group {
+  position: relative;
+  width: 100%;
+
+  input.form-control.has-toggle {
+    padding-right: calc(var(--sp-2xl) + var(--sp-xl));
+
+    &::-ms-reveal {
+      display: none;
+    }
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: var(--sp-xs);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: var(--sp-xs) var(--sp-sm);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--base-font-color);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
   }
 }
 </style>

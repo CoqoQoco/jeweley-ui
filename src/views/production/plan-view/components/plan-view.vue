@@ -30,7 +30,14 @@
           </span>
           <span>NEW</span>
         </button>
-        <button v-if="canEdit" class="btn btn-sm btn-main mr-2" @click="onShowFormHeaderUpdate">
+        <button
+          v-if="canEditHeader"
+          class="btn btn-sm btn-main mr-2"
+          data-testid="edit-plan-header"
+          :title="$t('common.btn.edit')"
+          :aria-label="$t('common.btn.edit')"
+          @click="onShowFormHeaderUpdate"
+        >
           <span>
             <i class="bi bi-brush"></i>
           </span>
@@ -162,10 +169,15 @@ const pdf = defineAsyncComponent(() =>
 
 import Gallery from '@/components/prime-vue/GalleryView.vue'
 
+import escape from 'lodash/escape'
 import moment from 'dayjs'
 import { formatDate, formatDateTime } from '@/services/utils/dayjs'
 import { FilePlanProduction } from '@/services/helper/pdf/FilePlanProduction.js'
-import { hasProductionEditAccess } from '@/services/permission/production-access.js'
+import {
+  hasProductionEditAccess,
+  hasCompletedPlanEditAccess
+} from '@/services/permission/production-access.js'
+import { PLAN_STATUS_COMPLETED, PLAN_STATUS_MELTED } from '../update-plan-helpers.js'
 import { usePlanUpdateApiStore } from '@/stores/modules/api/plan-update-store.js'
 import { confirmSubmit, warning } from '@/services/alert/sweetAlerts.js'
 import { getAzureBlobUrl, getAzureBlobAsBase64 } from '@/config/azure-storage-config.js'
@@ -203,6 +215,12 @@ export default {
   computed: {
     canEdit() {
       return hasProductionEditAccess()
+    },
+    canEditHeader() {
+      const status = this.modelValue.status
+      if (status === PLAN_STATUS_MELTED) return false
+      if (status === PLAN_STATUS_COMPLETED) return hasCompletedPlanEditAccess()
+      return this.canEdit
     },
     model() {
       return this.modelValue
@@ -319,22 +337,63 @@ export default {
         targetStatusCvd: true
       })
 
-      if (step1Result.errors && step1Result.errors.length === 0) {
-        await this.planUpdateStore.submitTransfer({
+      if (!step1Result.success) {
+        // มี errors = store แจ้งสาเหตุไปแล้ว ห้ามเปิดกล่องทับ
+        if (!step1Result.errors.length) {
+          warning('', this.$t('view.production.planTracking.transferResult.cvdFailed'))
+        }
+        return false
+      }
+
+      // ขั้น 1 ย้ายไปแล้ว ขั้น 2 ล้มต้องบอกว่าค้างที่ขั้นราคาและรีเฟรช
+      const step2Result = await this.planUpdateStore
+        .submitTransfer({
           formerStatus: 95,
           targetStatus: 100,
           transferBy: null,
           selectedItems: [selectedItem],
-          targetStatusCvd: true
+          targetStatusCvd: true,
+          showWarning: false
+        })
+        .catch((error) => {
+          // 401: กล่องของ axios-helper พาไป login ห้ามเปิดทับ
+          if (error?.response?.status === 401) throw error
+          // ไม่มีคำตอบจาก server (timeout/เน็ตหลุด) = อาจเข้าคลังแล้วก็ได้
+          if (!error?.response) return { success: false, unknown: true }
+          const message = error.response.data?.message
+          return { success: false, errors: message ? [{ message }] : [] }
         })
 
-        this.$emit('onCVDJob')
-      } else {
-        warning('', 'ไม่สามารถดำเนินการ CVD ได้ (โอนสินค้าไม่สำเร็จ)')
+      if (step2Result.unknown) {
+        this.warnCvdUnknown()
         return false
       }
 
-      return true
+      if (!step2Result.success) {
+        this.warnCvdNotInStock(step2Result.errors[0]?.message)
+      }
+
+      this.$emit('onCVDJob')
+      return step2Result.success
+    },
+
+    // รีเฟรชหลังปิดกล่อง: ถ้าเน็ตยังหลุด กล่อง error ของการรีเฟรชจะไม่ทับคำเตือนนี้
+    warnCvdUnknown() {
+      const key = 'view.production.planTracking.transferResult'
+      warning(this.$t(`${key}.cvdUnknownNote`), this.$t(`${key}.cvdUnknownTitle`), () =>
+        this.$emit('onCVDJob')
+      )
+    },
+
+    warnCvdNotInStock(reason) {
+      const key = 'view.production.planTracking.transferResult'
+      const lines = reason ? [this.$t(`${key}.cvdReason`, { reason: escape(reason) })] : []
+      lines.push(this.$t(`${key}.cvdStockFailedHint`))
+
+      warning(
+        lines.map((line) => `<div>${line}</div>`).join(''),
+        this.$t(`${key}.cvdStockFailedTitle`)
+      )
     }
   },
   activated() {
