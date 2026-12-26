@@ -98,6 +98,21 @@ export default {
     transferLimitTitle: 'จำนวนงานเกินกำหนด',
     transferTitle: 'เอกสารโอนสินค้า',
     transferProductSuccess: 'สำเร็จ',
+    transferResult: {
+      partialTitle: 'โอนสำเร็จ {success} ใบ ไม่สำเร็จ {failed} ใบ',
+      failedTitle: 'โอนไม่สำเร็จ',
+      partialNote: 'ใบที่สำเร็จโอนเรียบร้อยแล้ว ไม่ต้องโอนซ้ำ',
+      failedNote: 'ยังไม่มีใบงานไหนถูกโอน',
+      failedHeading: 'ใบงานที่โอนไม่สำเร็จ ({count} ใบ)',
+      exportFailedTitle: 'โอนแล้ว แต่ออกเอกสารไม่ได้',
+      exportFailedNote: 'ใบงานถูกโอนเรียบร้อยแล้ว ไม่ต้องโอนซ้ำ',
+      transferNumber: 'เลขที่ใบโอน: {number}',
+      cvdFailed: 'ไม่สามารถดำเนินการ CVD ได้ (โอนสินค้าไม่สำเร็จ)',
+      cvdStockFailedTitle: 'ย้ายถึงขั้นราคาแล้ว แต่ยังไม่เข้าคลัง',
+      cvdReason: 'สาเหตุ: {reason}',
+      cvdUnknownTitle: 'ยังไม่ทราบผลการโอนเข้าคลัง',
+      cvdUnknownNote: 'ให้ตรวจสอบสถานะใบงานก่อนโอนซ้ำ'
+    },
     more: 'เพิ่มเติม',
     editMode: 'โหมดเเก้ไข',
     viewMode: 'โหมดดูรายละเอียด'

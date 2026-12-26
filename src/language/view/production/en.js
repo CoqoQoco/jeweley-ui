@@ -98,6 +98,21 @@ export default {
     transferLimitTitle: 'Exceeded Transfer Limit',
     transferTitle: 'Transfer Document',
     transferProductSuccess: 'Success',
+    transferResult: {
+      partialTitle: 'Transferred: {success}, failed: {failed}',
+      failedTitle: 'Transfer failed',
+      partialNote: 'Successful jobs have been transferred. Do not transfer them again.',
+      failedNote: 'No job has been transferred.',
+      failedHeading: 'Jobs not transferred ({count})',
+      exportFailedTitle: 'Transferred, but the document could not be created',
+      exportFailedNote: 'The jobs have been transferred. Do not transfer them again.',
+      transferNumber: 'Transfer number: {number}',
+      cvdFailed: 'CVD could not be processed (product transfer failed)',
+      cvdStockFailedTitle: 'Moved to the pricing stage, but not yet in the warehouse',
+      cvdReason: 'Reason: {reason}',
+      cvdUnknownTitle: 'Warehouse transfer result unknown',
+      cvdUnknownNote: 'Check the job status before transferring again.'
+    },
     more: 'More',
     editMode: 'Edit Mode',
     viewMode: 'View Mode'

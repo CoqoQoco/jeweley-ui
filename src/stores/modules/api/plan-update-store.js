@@ -1,7 +1,8 @@
 // stores/modules/api/plan-search-store.js
 import { defineStore } from 'pinia'
 import api from '@/axios/axios-helper.js'
-import swAlert from '@/services/alert/sweetAlerts.js'
+import { i18n } from '@/plugins/i18n/config.js'
+import { showTransferWarning } from '@/services/utils/plan-transfer-result.js'
 
 import {
   formatISOString,
@@ -27,7 +28,8 @@ export const usePlanUpdateApiStore = defineStore('planUpdate', {
       selectedItems,
       workerName = null,
       workerCode = null,
-      targetStatusCvd = false
+      targetStatusCvd = false,
+      showWarning = true
     }) {
       const param = {
         formerStatus,
@@ -44,28 +46,23 @@ export const usePlanUpdateApiStore = defineStore('planUpdate', {
       }
 
       const res = await api.jewelry.post('Production/Plan/Transfer', param)
-      if (res) {
-        if (res.errors.length > 0) {
-          const msg = res.errors
-            .map((item) => `${item.wo}-${item.woNumber} : ${item.message}`)
-            .join('<br>')
-          swAlert.warning(msg, `พบข้อผิดพลาด`, () => {
-            return {
-              success: true,
-              errors: res.errors,
-              receiptNumber: res.receiptNumber,
-              transferNumber: res.transferNumber
-            }
-          })
-        } else {
-          return {
-            success: true,
-            errors: res.errors,
-            receiptNumber: res.receiptNumber,
-            transferNumber: res.transferNumber
-          }
-        }
+      const errors = res?.errors ?? []
+      const successCount = res ? Math.max(selectedItems.length - errors.length, 0) : 0
+      const result = {
+        success: successCount > 0,
+        successCount,
+        errors,
+        receiptNumber: res?.receiptNumber ?? null,
+        receipts: res?.receipts ?? [],
+        transferNumber: res?.transferNumber ?? null
       }
+
+      // รอผู้ใช้ปิดกล่องก่อนคืนผล ผู้เรียกจึงออกเอกสาร/ปิดหน้าต่างต่อได้โดยไม่ทับกล่อง
+      if (errors.length && showWarning) {
+        await showTransferWarning(errors, successCount, i18n.global.t)
+      }
+
+      return result
     },
 
     initRequest(form) {
@@ -175,10 +172,11 @@ export const usePlanUpdateApiStore = defineStore('planUpdate', {
           }
 
           // เรียกใช้งาน
-          ExcelHelper.exportToExcel(dataExcel, options)
+          return await ExcelHelper.exportToExcel(dataExcel, options)
 
           //CsvHelper.exportToCsv(dataExcel, `เอกสารรับสินค้า: ${form.receiptNumber}`)
         }
+        return false
       } catch (error) {
         console.error('Error fetching stock product export data:', error)
         throw error

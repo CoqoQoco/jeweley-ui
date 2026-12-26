@@ -23,6 +23,7 @@ export const usrStockProductReceiptApiStore = defineStore('stockProductReceipt',
           recieptEnd: form.recieptEnd ? formatISOString(form.recieptEnd) : null,
 
           running: form.receiptNumber,
+          ...(form.receiptNumbers && { runnings: form.receiptNumbers }),
         //   stockNumber: form.stockNumber,
 
         //   mold: form.mold,
@@ -56,6 +57,8 @@ export const usrStockProductReceiptApiStore = defineStore('stockProductReceipt',
       }
     },
     async fetchDataSearchExport({ sort, form, title }) {
+      if (form.receiptNumbers && !form.receiptNumbers.length) return false
+
       try {
         this.dataSearchExport = {}
         const param = {
@@ -67,7 +70,11 @@ export const usrStockProductReceiptApiStore = defineStore('stockProductReceipt',
 
         const res = await api.jewelry.post('StockProduct/PlanReceiptList', param)
         if (res) {
-          const dataExcel = res.data.map((item) => ({
+          // API รุ่นเก่าไม่รู้จัก runnings จะคืนใบรับทั้งระบบ จึงกรองให้เหลือเฉพาะเลขที่ขอ
+          const rows = form.receiptNumbers
+            ? res.data.filter((item) => form.receiptNumbers.includes(item.receiptNumber))
+            : res.data
+          const dataExcel = rows.map((item) => ({
             WO: item.wo,
             'WO No.': item.woNumber,
             เลขที่รับสินค้า: item.receiptNumber,
@@ -98,10 +105,11 @@ export const usrStockProductReceiptApiStore = defineStore('stockProductReceipt',
           }
 
           // เรียกใช้งาน
-          ExcelHelper.exportToExcel(dataExcel, options)
+          return await ExcelHelper.exportToExcel(dataExcel, options)
 
           //CsvHelper.exportToCsv(dataExcel, `เอกสารรับสินค้า: ${form.receiptNumber}`)
         }
+        return false
       } catch (error) {
         console.error('Error fetching stock product export data:', error)
         throw error

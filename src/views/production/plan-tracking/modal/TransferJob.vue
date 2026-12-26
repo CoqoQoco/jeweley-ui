@@ -128,6 +128,7 @@
 import { defineAsyncComponent } from 'vue'
 
 // External
+import escape from 'lodash/escape'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import { usePlanSearchApiStore } from '@/stores/modules/api/plan-search-store.js'
 import { usePlanUpdateApiStore } from '@/stores/modules/api/plan-update-store.js'
@@ -340,9 +341,8 @@ export default {
       let isValid = true
 
       if (this.selectedValue.length > this.allowItem) {
-        warning(this.$t('view.production.planTracking.countExceeded'), '', () => {
-          return false
-        })
+        warning(this.$t('view.production.planTracking.countExceeded'), '')
+        return false
       }
 
       if (!this.form.targetStatus) {
@@ -371,6 +371,17 @@ export default {
       return this.masterStatus.find((item) => item.id === statusId)?.nameTh || ''
     },
 
+    warnExportFailed(transferNumber) {
+      const key = 'view.production.planTracking.transferResult'
+      const lines = [`<div>${this.$t(`${key}.exportFailedNote`)}</div>`]
+      if (transferNumber) {
+        lines.push(
+          `<div>${this.$t(`${key}.transferNumber`, { number: escape(transferNumber) })}</div>`
+        )
+      }
+      warning(lines.join(''), this.$t(`${key}.exportFailedTitle`))
+    },
+
     async submit() {
       const res = await this.planUpdateStore.submitTransfer({
         formerStatus: this.stausTransferValue,
@@ -379,33 +390,45 @@ export default {
         selectedItems: this.selectedValue
       })
 
-      if (res && res.success) {
-        if (res.transferNumber && this.form.isExportTransfer) {
-          const form = {
-            transferNumber: res.transferNumber
-          }
-          const sort = [
-            {
-              field: 'wo',
-              dir: 'asc'
-            },
-            {
-              field: 'woNumber',
-              dir: 'asc'
-            }
-          ]
+      if (!res.success) return
 
-          await this.planUpdateStore.fetchDataTransferExport({
-            sort: sort,
-            form: form,
-            masterStatus: this.masterStatus
-          })
-        }
-
-        this.selectedValue = []
-        this.form = { ...interfaceForm }
-        this.$emit('closeModal', 'fetch')
+      // โอนแล้ว: ออกเอกสารล้มก็ยังต้องปิดและรีเฟรช กันผู้ใช้โอนซ้ำ
+      let exported = true
+      let sessionExpired = false
+      if (this.form.isExportTransfer) {
+        exported = await this.exportTransfer(res.transferNumber).catch((error) => {
+          sessionExpired = error?.response?.status === 401
+          return false
+        })
       }
+
+      this.selectedValue = []
+      this.form = { ...interfaceForm }
+      // 401: ห้ามยิง/เปิดอะไรทับกล่อง session หมดอายุของ axios-helper (กล่องที่ถูกแทนจะเด้งไป login เอง)
+      this.$emit('closeModal', sessionExpired ? undefined : 'fetch')
+
+      if (!exported && !sessionExpired) this.warnExportFailed(res.transferNumber)
+    },
+
+    async exportTransfer(transferNumber) {
+      if (!transferNumber) return false
+
+      const sort = [
+        {
+          field: 'wo',
+          dir: 'asc'
+        },
+        {
+          field: 'woNumber',
+          dir: 'asc'
+        }
+      ]
+
+      return await this.planUpdateStore.fetchDataTransferExport({
+        sort: sort,
+        form: { transferNumber },
+        masterStatus: this.masterStatus
+      })
     }
   }
 }
