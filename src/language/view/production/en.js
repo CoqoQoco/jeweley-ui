@@ -92,6 +92,7 @@ export default {
     confirmTransferProduct: 'Confirm product transfer?',
     selectTargetDept: 'Please select target department',
     countExceeded: 'Selected items exceed maximum',
+    countExceededDetail: 'Selected {selected} jobs. Up to {max} jobs can be transferred at a time.',
     cannotTransfer: 'Cannot transfer this status',
     transferLimit: 'Transfer limit per batch:',
     transferLimitUnit: 'items',
@@ -107,8 +108,12 @@ export default {
       exportFailedTitle: 'Transferred, but the document could not be created',
       exportFailedNote: 'The jobs have been transferred. Do not transfer them again.',
       transferNumber: 'Transfer number: {number}',
+      receiptNumber: 'Receipt number: {number}',
+      receiptRange: 'Receipt numbers: {first} to {last}',
+      exportFailedHint: 'See the transferred jobs in the "Plan Order Transfer Tracking" menu.',
       cvdFailed: 'CVD could not be processed (product transfer failed)',
-      cvdStockFailedTitle: 'Moved to the pricing stage, but not yet in the warehouse',
+      cvdStockFailedTitle: 'Moved to the cost card stage, but not yet in the warehouse',
+      cvdStockFailedHint: 'After fixing it, transfer the product from the "Plan Order Tracking" menu.',
       cvdReason: 'Reason: {reason}',
       cvdUnknownTitle: 'Warehouse transfer result unknown',
       cvdUnknownNote: 'Check the job status before transferring again.'
@@ -584,7 +589,7 @@ export default {
       meltedHeading: 'Melted plans ({count}): no gold rows were added to them',
       meltedHint: 'If you picked the wrong plan, edit this slip.',
       transferFailedHeading: 'Plans that could not move to the next step ({count})',
-      transferFailedHint: 'Check the steps of these plans on the production tracking page.'
+      transferFailedHint: 'Check the steps of these plans in the "Plan Order Tracking" menu.'
     },
     warnAllRowsRemoved: 'All {count} existing return body items will be deleted',
     warnZeroQtyRows: 'Row {rows} has no piece quantity (spare part) — confirm save?',

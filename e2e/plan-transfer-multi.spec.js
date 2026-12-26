@@ -153,7 +153,10 @@ test('โอนแล้วแต่ export ล้ม → ปิด รีเฟ
   await confirmTransfer(page, submit)
 
   await expect(page.locator('.swal2-title')).toHaveText('โอนแล้ว แต่ออกเอกสารไม่ได้')
-  await expect(page.locator('.swal2-html-container')).toContainText('เลขที่ใบโอน: PLT261226012')
+  const body = page.locator('.swal2-html-container')
+  await expect(body).toContainText('เลขที่ใบโอน: PLT261226012')
+  await expect(body).toContainText('เลขที่รับสินค้า: REP261226001 ถึง REP261226002')
+  await expect(body).toContainText('ดูรายการที่โอนได้ที่เมนู "ติดตามแผนโอนงาน"')
   await expectClosedAndRefetched(page, api, before)
   expect(downloads).toEqual([])
   api.assertNoLeak()
@@ -163,7 +166,10 @@ test('เลือกเกิน 100 ใบ → เตือน ไม่ขึ
   const { api, submit } = await openTransferModal(page, { count: 101, transfer: transferred([1]) })
   await submit.click()
 
-  await expect(page.locator('.swal2-html-container')).toHaveText('รายการเลือกเกินจำนวนสูงสุด')
+  await expect(page.locator('.swal2-title')).toHaveText('รายการเลือกเกินจำนวนสูงสุด')
+  await expect(page.locator('.swal2-html-container')).toHaveText(
+    'เลือกไว้ 101 ใบ โอนได้ครั้งละไม่เกิน 100 ใบ'
+  )
   await expect(page.locator('.swal2-cancel')).toBeHidden()
   await page.locator('.swal2-confirm').click()
   await expect(page.locator('.swal2-popup')).toHaveCount(0)

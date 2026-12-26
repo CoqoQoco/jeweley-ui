@@ -92,6 +92,7 @@ export default {
     confirmTransferProduct: 'ยืนยันโอนสินค้าสำเร็จ?',
     selectTargetDept: 'โปรดเลือกแผนกรับโอน',
     countExceeded: 'รายการเลือกเกินจำนวนสูงสุด',
+    countExceededDetail: 'เลือกไว้ {selected} ใบ โอนได้ครั้งละไม่เกิน {max} ใบ',
     cannotTransfer: 'ไม่สามารถโอนสถานงานนี้ได้',
     transferLimit: 'สามารถโอนงานได้ไม่เกินครั้งละ',
     transferLimitUnit: 'รายการ',
@@ -107,8 +108,12 @@ export default {
       exportFailedTitle: 'โอนแล้ว แต่ออกเอกสารไม่ได้',
       exportFailedNote: 'ใบงานถูกโอนเรียบร้อยแล้ว ไม่ต้องโอนซ้ำ',
       transferNumber: 'เลขที่ใบโอน: {number}',
+      receiptNumber: 'เลขที่รับสินค้า: {number}',
+      receiptRange: 'เลขที่รับสินค้า: {first} ถึง {last}',
+      exportFailedHint: 'ดูรายการที่โอนได้ที่เมนู "ติดตามแผนโอนงาน"',
       cvdFailed: 'ไม่สามารถดำเนินการ CVD ได้ (โอนสินค้าไม่สำเร็จ)',
-      cvdStockFailedTitle: 'ย้ายถึงขั้นราคาแล้ว แต่ยังไม่เข้าคลัง',
+      cvdStockFailedTitle: 'ย้ายถึงขั้นบัตรต้นทุนแล้ว แต่ยังไม่เข้าคลัง',
+      cvdStockFailedHint: 'แก้ไขแล้วให้กดโอนสินค้าที่เมนู "ติดตามแผนงานผลิต"',
       cvdReason: 'สาเหตุ: {reason}',
       cvdUnknownTitle: 'ยังไม่ทราบผลการโอนเข้าคลัง',
       cvdUnknownNote: 'ให้ตรวจสอบสถานะใบงานก่อนโอนซ้ำ'
@@ -584,7 +589,7 @@ export default {
       meltedHeading: 'ใบงานที่หลอมแล้ว ({count} ใบ) ไม่ได้เพิ่มรายการทองให้ใบงาน',
       meltedHint: 'ถ้าเลือกใบงานผิด ให้แก้ไขใบเบิกนี้',
       transferFailedHeading: 'ใบงานที่ย้ายไปขั้นตอนถัดไปไม่ได้ ({count} ใบ)',
-      transferFailedHint: 'ให้ตรวจสอบขั้นตอนของใบงานที่หน้าติดตามงานผลิต'
+      transferFailedHint: 'ให้ตรวจสอบขั้นตอนของใบงานที่เมนู "ติดตามแผนงานผลิต"'
     },
     warnAllRowsRemoved: 'รายการคืนตัวเรือนเดิม {count} รายการจะถูกลบทั้งหมด',
     warnZeroQtyRows: 'แถวที่ {rows} ไม่ระบุจำนวนชิ้น (อะไหล่) — ยืนยันบันทึก?',

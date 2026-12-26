@@ -370,8 +370,11 @@ export default {
 
     warnCvdNotInStock(reason) {
       const key = 'view.production.planTracking.transferResult'
+      const lines = reason ? [this.$t(`${key}.cvdReason`, { reason: escape(reason) })] : []
+      lines.push(this.$t(`${key}.cvdStockFailedHint`))
+
       warning(
-        reason ? this.$t(`${key}.cvdReason`, { reason: escape(reason) }) : '',
+        lines.map((line) => `<div>${line}</div>`).join(''),
         this.$t(`${key}.cvdStockFailedTitle`)
       )
     }

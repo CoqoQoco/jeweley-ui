@@ -118,7 +118,10 @@ describe.each([
   it('เกิน 100 ใบ → เตือนแล้วหยุด ไม่ยืนยัน ไม่ยิง API', () => {
     const ctx = make(ok(), { selectedValue: Array(101).fill({}) })
     ctx.onSubmit()
-    expect(warning).toHaveBeenCalledWith('countExceeded', '')
+    expect(warning).toHaveBeenCalledWith(
+      'countExceededDetail{"selected":101,"max":100}',
+      'countExceeded'
+    )
     expect(swAlert.confirmSubmit).not.toHaveBeenCalled()
     expect(ctx.planUpdateStore.submitTransfer).not.toHaveBeenCalled()
   })
@@ -146,6 +149,22 @@ describe('TransferProduct เอกสารใบรับ', () => {
     const { form, title } = (await run(result)).mock.calls[0][0]
     expect(form.receiptNumbers).toEqual(numbers)
     expect(title).toBe(`transferTitle_${name}`)
+  })
+
+  it.each([
+    ['หลายใบ บอกหัวกับท้าย', receipts('REP1', 'REP2', 'REP3'), 'receiptRange{"first":"REP1","last":"REP3"}'],
+    ['ใบเดียว', receipts('REP2'), 'receiptNumber{"number":"REP2"}']
+  ])('export ล้ม %s', async (_, list, line) => {
+    const ctx = context(TransferProduct, { selectedValue: [], form: { isExportReceipt: true } })
+    ctx.planUpdateStore.submitTransfer.mockResolvedValue(ok({ receipts: list }))
+    ctx.stockProductReceiptStore.fetchDataSearchExport.mockResolvedValue(false)
+    await ctx.submit()
+    expect(warning.mock.calls[0][0]).toContain(`<div>${line}</div><div>exportFailedHint</div>`)
+  })
+
+  it('export ล้มและไม่มีเลขใบรับ → ไม่แสดงบรรทัดเลขใบรับ', async () => {
+    await run(ok({ receiptNumber: null }))
+    expect(warning.mock.calls[0][0]).not.toContain('receipt')
   })
 
   it('ไม่มีเลข → ไม่เรียก export', async () => {
@@ -207,9 +226,17 @@ describe('plan-view processCVDJob', () => {
   })
 
   it.each([
-    ['errors', failed([{ message: '<b>ก' }]), 'cvdReason{"reason":"&lt;b&gt;ก"}'],
-    ['throw มีข้อความ', httpError(500, 'ข'), 'cvdReason{"reason":"ข"}'],
-    ['server ตอบ error ไม่มีข้อความ', httpError(500), '']
+    [
+      'errors',
+      failed([{ message: '<b>ก' }]),
+      '<div>cvdReason{"reason":"&lt;b&gt;ก"}</div><div>cvdStockFailedHint</div>'
+    ],
+    [
+      'throw มีข้อความ',
+      httpError(500, 'ข'),
+      '<div>cvdReason{"reason":"ข"}</div><div>cvdStockFailedHint</div>'
+    ],
+    ['server ตอบ error ไม่มีข้อความ', httpError(500), '<div>cvdStockFailedHint</div>']
   ])('ขั้น 2 ล้ม (%s) → แจ้งว่ายังไม่เข้าคลัง แล้วรีเฟรช', async (_, step2, body) => {
     const ctx = await run(ok(), step2)
     expect(ctx.result).toBe(false)

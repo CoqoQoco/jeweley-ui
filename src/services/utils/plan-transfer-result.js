@@ -28,3 +28,24 @@ export function showTransferWarning(errors, successCount, t) {
   const { title, html } = buildTransferWarning(errors, successCount, t)
   return new Promise((resolve) => warning(html, title, resolve))
 }
+
+// โอนแล้วแต่ออกเอกสารไม่ได้: บอกเลขที่ใช้ตามหารายการต่อ
+export function showExportFailedWarning({ transferNumber, receiptNumbers = [] }, t) {
+  const lines = [t(`${KEY}.exportFailedNote`)]
+  if (transferNumber) {
+    lines.push(t(`${KEY}.transferNumber`, { number: escape(transferNumber) }))
+  }
+  if (receiptNumbers.length) {
+    // API จองเลขใบรับเป็นช่วงต่อเนื่อง บอกแค่หัวกับท้าย
+    const first = escape(receiptNumbers[0])
+    const last = escape(receiptNumbers[receiptNumbers.length - 1])
+    lines.push(
+      first === last
+        ? t(`${KEY}.receiptNumber`, { number: first })
+        : t(`${KEY}.receiptRange`, { first, last })
+    )
+  }
+  lines.push(t(`${KEY}.exportFailedHint`))
+
+  warning(lines.map((line) => `<div>${line}</div>`).join(''), t(`${KEY}.exportFailedTitle`))
+}

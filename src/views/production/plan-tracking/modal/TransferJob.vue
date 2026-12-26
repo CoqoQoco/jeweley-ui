@@ -128,11 +128,11 @@
 import { defineAsyncComponent } from 'vue'
 
 // External
-import escape from 'lodash/escape'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
 import { usePlanSearchApiStore } from '@/stores/modules/api/plan-search-store.js'
 import { usePlanUpdateApiStore } from '@/stores/modules/api/plan-update-store.js'
 import { warning, confirmSubmit } from '@/services/alert/sweetAlerts.js'
+import { showExportFailedWarning } from '@/services/utils/plan-transfer-result.js'
 import { formatDate, formatDateTime } from '@/services/utils/dayjs.js'
 
 // Local
@@ -341,7 +341,13 @@ export default {
       let isValid = true
 
       if (this.selectedValue.length > this.allowItem) {
-        warning(this.$t('view.production.planTracking.countExceeded'), '')
+        warning(
+          this.$t('view.production.planTracking.countExceededDetail', {
+            selected: this.selectedValue.length,
+            max: this.allowItem
+          }),
+          this.$t('view.production.planTracking.countExceeded')
+        )
         return false
       }
 
@@ -371,17 +377,6 @@ export default {
       return this.masterStatus.find((item) => item.id === statusId)?.nameTh || ''
     },
 
-    warnExportFailed(transferNumber) {
-      const key = 'view.production.planTracking.transferResult'
-      const lines = [`<div>${this.$t(`${key}.exportFailedNote`)}</div>`]
-      if (transferNumber) {
-        lines.push(
-          `<div>${this.$t(`${key}.transferNumber`, { number: escape(transferNumber) })}</div>`
-        )
-      }
-      warning(lines.join(''), this.$t(`${key}.exportFailedTitle`))
-    },
-
     async submit() {
       const res = await this.planUpdateStore.submitTransfer({
         formerStatus: this.stausTransferValue,
@@ -407,7 +402,9 @@ export default {
       // 401: ห้ามยิง/เปิดอะไรทับกล่อง session หมดอายุของ axios-helper (กล่องที่ถูกแทนจะเด้งไป login เอง)
       this.$emit('closeModal', sessionExpired ? undefined : 'fetch')
 
-      if (!exported && !sessionExpired) this.warnExportFailed(res.transferNumber)
+      if (!exported && !sessionExpired) {
+        showExportFailedWarning({ transferNumber: res.transferNumber }, this.$t)
+      }
     },
 
     async exportTransfer(transferNumber) {

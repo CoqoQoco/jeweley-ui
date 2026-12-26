@@ -196,7 +196,7 @@ test('สร้างใบเบิก: ย้ายขั้นตอนไม
 
   await expect(page.locator('.swal2-html-container')).toContainText('• WO0001-1 : ไม่พบใบงาน E2E')
   await expect(page.locator('.swal2-html-container')).toContainText(
-    'ให้ตรวจสอบขั้นตอนของใบงานที่หน้าติดตามงานผลิต'
+    'ให้ตรวจสอบขั้นตอนของใบงานที่เมนู "ติดตามแผนงานผลิต"'
   )
   await expectWentToList(page, api)
 })
