@@ -174,4 +174,55 @@ test.describe('เตือนสีทอง/% ทองไม่ตรงก�
     await expect.poll(() => api.callsTo('ReceiptProduction/Confirm').length).toBe(1)
     api.assertNoLeak()
   })
+
+  test('บันทึกร่างติดกันและรับเข้าคลังส่ง receiptVersion ล่าสุด, โดนปฏิเสธข้อมูลยังอยู่', async ({
+    page
+  }) => {
+    let drafts = 0
+    const message = 'ข้อมูลใบรับสินค้ามีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่แล้วทำรายการอีกครั้ง'
+    const api = await openPlan(page, {
+      stocks: [planStock(1)],
+      extra: {
+        'ReceiptProduction/GetPlan': {
+          gold: 'White Gold',
+          goldSize: '18K',
+          qtyRunning: 0,
+          wo: 'WO1',
+          woNumber: 1,
+          receiptNumber: 'RC1',
+          receiptVersion: '0',
+          productName: 'Ring',
+          mold: 'M1',
+          breakDown: [],
+          gems: [],
+          stocks: [planStock(1)]
+        },
+        'ReceiptProduction/Darft': () => ({ status: 'success', receiptVersion: `v${++drafts}` }),
+        'ReceiptProduction/Confirm': { status: 400, body: { message } }
+      }
+    })
+    const draft = page.getByRole('button', { name: 'บันทึกร่าง' })
+    const popupOk = page.locator('.swal2-confirm')
+
+    await draft.click()
+    await popupOk.click()
+    await draft.click()
+    await popupOk.click()
+    expect(api.callsTo('ReceiptProduction/Darft').map((c) => c.body.receiptVersion)).toEqual([
+      '0',
+      'v1'
+    ])
+
+    await selectRows(page, 1)
+    await save(page)
+    await page.getByRole('button', { name: 'ยืนยัน', exact: true }).click()
+    await expect(page.locator('.swal2-popup')).toContainText(message)
+    await popupOk.click()
+
+    expect(api.callsTo('ReceiptProduction/Confirm')[0].body.receiptVersion).toBe('v2')
+    expect(api.callsTo('ReceiptProduction/GetPlan')).toHaveLength(1)
+    // ปุ่มบันทึกใช้ได้ต่อ = รายการที่เลือกไม่ถูกล้าง
+    await expect(page.getByRole('button', { name: 'บันทึกเข้าคลัง' })).toBeEnabled()
+    api.assertNoLeak()
+  })
 })

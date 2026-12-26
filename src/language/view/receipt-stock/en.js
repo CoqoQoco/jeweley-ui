@@ -220,6 +220,7 @@ export default {
   },
   product: {
     grProduction: {
+      savingInProgress: 'Saving is in progress. Please wait a moment.',
       salePrice: 'Sale Price',
       studEarring: 'Stud Earring',
       earringStemSize: 'Earring Stem Size',

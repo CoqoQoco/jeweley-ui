@@ -377,6 +377,18 @@ export default {
     },
 
     // ------ Apis ------
+    // ไม่รอสาย fetchPlan/BOM: ฟอร์มแก้ไขต้องมีตัวเลือกแม้สายนั้นช้าหรือล้ม
+    fetchMasters() {
+      return Promise.all([
+        this.masterStore.fetchProductType(),
+        this.masterStore.fetchCustomerType(),
+        this.masterStore.fetchGold(),
+        this.masterStore.fetchGoldSize(),
+        this.masterStore.fetchGem(),
+        this.masterStore.fetchGemShape(),
+        this.masterStore.fetchPlanStatus()
+      ])
+    },
     async fetchData(type) {
       switch (type) {
         case 'plan':
@@ -432,6 +444,8 @@ export default {
       const url = window.location.href
       this.id = url.split('/').slice(-1)[0]
 
+      this.fetchMasters()
+
       await this.fetchPlan()
       await this.fetchMat()
       await this.fetchBOM()
@@ -440,14 +454,6 @@ export default {
       if (this.data) {
         this.fetchDataGoldCostItem(`${this.data.wo}-${this.data.woNumber}`)
       }
-
-      await this.masterStore.fetchProductType()
-      await this.masterStore.fetchCustomerType()
-      await this.masterStore.fetchGold()
-      await this.masterStore.fetchGoldSize()
-      await this.masterStore.fetchGem()
-      await this.masterStore.fetchGemShape()
-      await this.masterStore.fetchPlanStatus()
     })
   }
 }

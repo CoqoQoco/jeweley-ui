@@ -220,6 +220,7 @@ export default {
   },
   product: {
     grProduction: {
+      savingInProgress: 'กำลังบันทึกอยู่ กรุณารอสักครู่',
       salePrice: 'ราคาขาย',
       studEarring: 'แป้นต่างหู',
       earringStemSize: 'ขนาดแป้นต่างหู',

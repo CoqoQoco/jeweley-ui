@@ -30,7 +30,14 @@
           </span>
           <span>NEW</span>
         </button>
-        <button v-if="canEdit" class="btn btn-sm btn-main mr-2" @click="onShowFormHeaderUpdate">
+        <button
+          v-if="canEditHeader"
+          class="btn btn-sm btn-main mr-2"
+          data-testid="edit-plan-header"
+          :title="$t('common.btn.edit')"
+          :aria-label="$t('common.btn.edit')"
+          @click="onShowFormHeaderUpdate"
+        >
           <span>
             <i class="bi bi-brush"></i>
           </span>
@@ -166,7 +173,11 @@ import escape from 'lodash/escape'
 import moment from 'dayjs'
 import { formatDate, formatDateTime } from '@/services/utils/dayjs'
 import { FilePlanProduction } from '@/services/helper/pdf/FilePlanProduction.js'
-import { hasProductionEditAccess } from '@/services/permission/production-access.js'
+import {
+  hasProductionEditAccess,
+  hasCompletedPlanEditAccess
+} from '@/services/permission/production-access.js'
+import { PLAN_STATUS_COMPLETED, PLAN_STATUS_MELTED } from '../update-plan-helpers.js'
 import { usePlanUpdateApiStore } from '@/stores/modules/api/plan-update-store.js'
 import { confirmSubmit, warning } from '@/services/alert/sweetAlerts.js'
 import { getAzureBlobUrl, getAzureBlobAsBase64 } from '@/config/azure-storage-config.js'
@@ -204,6 +215,12 @@ export default {
   computed: {
     canEdit() {
       return hasProductionEditAccess()
+    },
+    canEditHeader() {
+      const status = this.modelValue.status
+      if (status === PLAN_STATUS_MELTED) return false
+      if (status === PLAN_STATUS_COMPLETED) return hasCompletedPlanEditAccess()
+      return this.canEdit
     },
     model() {
       return this.modelValue

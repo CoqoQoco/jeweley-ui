@@ -12,6 +12,7 @@
     "invoice-money.spec.js",
     "invoice-payment-record.spec.js",
     "invoice-tax-vat.spec.js",
+    "plan-edit-completed.spec.js",
     "plan-gold-return-weight.spec.js",
     "plan-gold-tracking-edit.spec.js",
     "plan-transfer-multi.spec.js",

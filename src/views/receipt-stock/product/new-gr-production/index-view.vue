@@ -418,6 +418,7 @@ export default {
       skuFailed: {},
       skuGoldTimer: null,
       isSubmitChecking: false,
+      loadSeq: 0, // เลขรอบการโหลดใบ — submit ที่ค้างจากรอบก่อนต้องถูกยกเลิก
       goldCheckModal: { show: false, rows: [], pending: null },
 
       masterMaterialType: [
@@ -961,7 +962,10 @@ export default {
       // ปุ่มบันทึกเป็น type=submit และ emit ด้วย คลิกเดียวจึงเข้ามาสองครั้ง
       if (this.isSubmitChecking) return
 
-      var confirm = this.selectedItems.filter((item) => !item.isReceipt)
+      // หยิบแถวจาก form ปัจจุบัน ไม่ใช้ object ที่การเลือกจำไว้
+      var confirm = this.selectedItems
+        .map((item) => this.form.find((row) => row.stockReceiptNumber === item.stockReceiptNumber))
+        .filter((row) => row && !row.isReceipt)
       if (!this.validateForm(confirm)) {
         event.preventDefault()
         return false
@@ -994,8 +998,10 @@ export default {
       if (this.needsMetalSelect) formValue.productionType = this.selectedProductionType
 
       this.isSubmitChecking = true
+      const seq = this.loadSeq
       try {
         const rows = await this.goldMismatchRows(formValue.Stocks)
+        if (seq !== this.loadSeq) return
         if (rows.length) {
           this.goldCheckModal = { show: true, rows, pending: { items: confirm, formValue } }
           return
@@ -1003,15 +1009,16 @@ export default {
 
         await this.submitReceipt(confirm, formValue)
       } finally {
-        if (!this.goldCheckModal.show) this.isSubmitChecking = false
+        if (seq === this.loadSeq && !this.goldCheckModal.show) this.isSubmitChecking = false
       }
     },
 
     async submitReceipt(items, formValue) {
-      if (!(await this.checkPrices(items))) return
+      const seq = this.loadSeq
+      if (!(await this.checkPrices(items)) || seq !== this.loadSeq) return
 
       swAlert.confirmSubmit('', this.$t('view.receiptStock.product.grProduction.confirmSave'), async () => {
-        this.fetchConfirm(formValue)
+        if (seq === this.loadSeq) this.fetchConfirm(formValue)
       })
     },
 
@@ -1080,7 +1087,16 @@ export default {
       this.fetchData(true)
     },
 
+    cancelPendingSubmit() {
+      this.loadSeq++
+      this.goldCheckModal = { show: false, rows: [], pending: null }
+      this.finishPriceCheck(false)
+      this.isSubmitChecking = false
+    },
+
     async fetchData(skipLoading = false) {
+      this.cancelPendingSubmit()
+      this.selectedItems = []
       this.header = []
       this.gems = []
       this.form = []
@@ -1165,6 +1181,8 @@ export default {
     },
 
     async fetchDraft() {
+      // โหลดใบล้ม = form ว่าง ห้ามบันทึกร่างว่างทับของเดิม
+      if (!this.form.length) return
       this.isOnDraft = true
 
       try {
@@ -1203,13 +1221,18 @@ export default {
     },
 
     async fetchConfirm(formValue) {
+      if (this.receiptProductionStore.isConfirming(formValue.receiptNumber)) {
+        swAlert.warning(this.$t('view.receiptStock.product.grProduction.savingInProgress'))
+        return
+      }
       this.res = []
-      this.selectedItems = []
       const response = await this.receiptProductionStore.fetchConfirm({
         formValue: formValue
       })
 
+      // ล้างรายการที่เลือกเมื่อสำเร็จเท่านั้น โดนปฏิเสธต้องเหลือของที่กรอกไว้บนจอ
       if (response) {
+        this.selectedItems = []
         this.selectedProductionType = ''
         this.goldProductNumbers = {}
         this.res = [...response.stocks]
