@@ -270,6 +270,7 @@
 
       <!-- Payment Record Modal -->
       <PaymentRecordModal
+        ref="paymentForm"
         :isShowModal="showPaymentModal"
         :invoiceData="invoiceData"
         :paidAmount="paidAmount"
@@ -2082,12 +2083,18 @@ export default {
     },
     // ==================== Payment (usePaymentSubmit) ====================
     async reloadPaymentInvoice(invoiceNumber) {
+      const previous = this.invoiceData
       await this.loadInvoiceData(invoiceNumber)
-      return true
+      // โหลด SO ไม่สำเร็จ loadInvoiceData จะคง invoiceData เดิมไว้ ยอดในนั้นเก่าแล้ว
+      return this.invoiceData !== previous
     },
 
     setPaymentFormVisible(visible) {
       this.showPaymentModal = visible
+    },
+
+    isPaymentFormVisible() {
+      return this.showPaymentModal
     },
 
     paymentMessages() {

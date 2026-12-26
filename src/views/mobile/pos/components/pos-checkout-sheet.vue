@@ -90,7 +90,7 @@
               </div>
             </template>
 
-            <template v-else-if="selectedMethod === 'creditCard'">
+            <template v-else-if="selectedMethod === 'creditCard' || selectedMethod === 'alipay'">
               <div class="entry-field">
                 <label>{{ $t('view.mobile.pos.referenceNumberLabel') }}</label>
                 <InputTextGeneric

@@ -33,8 +33,8 @@
             {{ $t('view.sale.invoiceDetail.paymentProgressLine', { paid: formatAmount(deposit + paidAmount), total: paymentStatus ? formatAmount(grandTotalRounded) : '-' }) }}
           </div>
 
-          <div class="payment-method-line">
-            {{ paymentMethodLabel }}<template v-if="invoiceData.paymentDay > 0"> · {{ invoiceData.paymentDay }} {{ $t('view.sale.invoiceDetail.dayUnit') }}</template>
+          <div v-if="paymentMethodLine" class="payment-method-line">
+            {{ paymentMethodLine }}
           </div>
         </div>
 
@@ -50,15 +50,12 @@
 
           <div v-else class="history-list">
             <div v-for="(payment, idx) in payments" :key="payment.running || idx" class="history-row">
-              <imagePreview
+              <PreviewImage
                 v-if="payment.imagePath"
                 class="history-thumb"
                 :imageName="payment.imagePath"
-                path="Images/Payment"
-                type="PATH"
                 :width="40"
                 :height="40"
-                :emitImage="true"
               />
               <div class="history-info">
                 <div class="history-line">
@@ -115,11 +112,11 @@
 <script>
 import SectionCardGeneric from '@/components/generic/SectionCardGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
-import imagePreview from '@/components/prime-vue/ImagePreviewEmit.vue'
+import PreviewImage from '@/components/image/PreviewImage.vue'
 import dayjs from 'dayjs'
 import { formatDocCurrency } from '@/services/utils/decimal.js'
 import { getPaymentStatus, getOutstandingAmount } from '@/services/utils/payment-status.js'
-import { PAYMENT_METHOD_BY_CODE } from '@/constants/payment-methods.js'
+import { PAYMENT_METHOD_BY_CODE, joinReceivedMethods } from '@/constants/payment-methods.js'
 
 // key ของ PAYMENT_METHOD_BY_CODE ('credit') ไม่ตรงกับชื่อ sub-key ที่มีอยู่แล้วใน saleOrderList.paymentMethod
 // ('creditTerm') แม็ปที่นี่แทนการเปลี่ยนชื่อ sub-key เดิม
@@ -128,6 +125,7 @@ const PAYMENT_METHOD_I18N_KEY = {
   transfer: 'transfer',
   cheque: 'cheque',
   creditCard: 'creditCard',
+  alipay: 'alipay',
   credit: 'creditTerm',
   unpaid: 'unpaid'
 }
@@ -138,7 +136,7 @@ export default {
   components: {
     SectionCardGeneric,
     ButtonGeneric,
-    imagePreview
+    PreviewImage
   },
 
   props: {
@@ -198,6 +196,10 @@ export default {
       return this.outstandingAmount <= 0 ? 'is-clear' : 'is-due'
     },
 
+    receivedMethods() {
+      return joinReceivedMethods(this.payments, (key) => this.$t(`view.sale.invoiceDetail.paymentMethods.${key}`))
+    },
+
     // แปลจากรหัส payment เสมอ ห้ามพิมพ์ invoiceData.paymentName ดิบๆ (เป็น snapshot ที่ปนภาษา/ปนคำเก่าจริงบน prod)
     // ใบเก่าที่เก็บคำว่า 'Cash' จะกลับมาแสดงเป็นไทยถูกต้องทันทีโดยไม่ต้องแตะข้อมูล
     paymentMethodLabel() {
@@ -205,7 +207,20 @@ export default {
       const i18nKey = method ? PAYMENT_METHOD_I18N_KEY[method.key] : null
       return i18nKey
         ? this.$t(`view.sale.saleOrderList.paymentMethod.${i18nKey}`)
-        : this.invoiceData?.paymentName || '-'
+        : this.invoiceData?.paymentName || ''
+    },
+
+    paymentMethodLine() {
+      const parts = []
+      if (this.receivedMethods) {
+        parts.push(this.$t('view.sale.invoiceDetail.receivedWith', { methods: this.receivedMethods }))
+      } else if (this.paymentMethodLabel) {
+        parts.push(this.$t('view.sale.invoiceDetail.invoiceMethod', { method: this.paymentMethodLabel }))
+      }
+      if (this.invoiceData?.paymentDay > 0) {
+        parts.push(`${this.invoiceData.paymentDay} ${this.$t('view.sale.invoiceDetail.dayUnit')}`)
+      }
+      return parts.join(' · ')
     }
   },
 

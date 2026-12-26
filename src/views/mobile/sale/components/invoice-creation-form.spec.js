@@ -80,7 +80,7 @@ describe('InvoiceCreationForm — paymentName integrity (ป้องกัน�
   it('paymentMethodOptions สร้างจาก $t เสมอ ไม่ hardcode array ภาษาไทยตรงๆ', () => {
     const wrapper = createWrapper((key) => `X:${key}`)
 
-    expect(wrapper.vm.paymentMethodOptions).toHaveLength(5)
+    expect(wrapper.vm.paymentMethodOptions).toHaveLength(6)
     expect(wrapper.vm.paymentMethodOptions[0].name).toBe('X:view.mobile.sale.invoicePaymentMethodCash')
   })
 })

@@ -241,6 +241,11 @@ export const invoiceDetail = {
   previewDownloadA4Btn: 'Download A4 check copy',
   previewOffsetLabel: 'Offset X: {x} mm / Y: {y} mm',
   downloadBtn: 'Download / Print',
+  saveAndAddAnother: 'Save and add another method',
+  receivedSummaryTitle: '{count} payment(s) received',
+  recordedAndRemaining: 'Saved {method} {amount} {unit}. {remaining} {unit} remaining.',
+  invoiceMethod: 'Invoice payment method: {method}',
+  receivedWith: 'Received by: {methods}',
   recordPaymentTitle: 'Record Payment',
   paymentDate: 'Payment Date',
   amount: 'Amount',
@@ -250,13 +255,14 @@ export const invoiceDetail = {
   branch: 'Branch',
   referenceNumber: 'Reference / Transaction Number',
   paymentEvidence: 'Payment Evidence',
-  imageHint: '* Supports: JPG, PNG (images will be compressed automatically)',
+  imageHint: '* Supports: JPG, JPEG, PNG (images will be compressed automatically)',
   invoiceAmount: 'Invoice Amount',
   paymentMethods: {
     cash: 'Cash',
     transfer: 'Transfer',
     cheque: 'Cheque',
     creditCard: 'Credit Card',
+    alipay: 'Alipay',
     creditTerm: 'Credit Term'
   },
   soNumber: 'SO Number',
@@ -302,7 +308,9 @@ export const invoiceDetail = {
     paymentMethodRequired: 'Please select payment method',
     bankRequired: 'Please select a bank',
     branchRequired: 'Please enter bank branch',
-    compressError: 'Unable to compress image',
+    compressError: 'Unable to compress the image. Please choose another file.',
+    slipUnusableTitle: 'Receipt image cannot be used',
+    slipUnusableConfirm: 'The selected image cannot be used. Save without attaching a receipt?',
     overpayRemarkRequired: 'Amount exceeds the outstanding balance. Please enter a remark.',
     paymentOutcomeUnknown:
       'We do not know yet whether the payment was saved. Please stay on this page. You can press Save again; it will not be recorded twice.',
@@ -865,7 +873,7 @@ export const soDeposit = {
     methodRequired: 'Please select a payment method',
     bankRequired: 'Please select a bank',
     branchRequired: 'Please enter the bank branch',
-    compressError: 'Unable to compress the image',
+    compressError: 'Unable to compress the image. Please choose another file.',
     deleteReasonRequired: 'Please specify the reason for deleting this deposit'
   },
   confirm: {
@@ -918,6 +926,7 @@ export const saleOrderList = {
     transfer: 'Transfer',
     cheque: 'Cheque (not yet cleared)',
     creditCard: 'Credit Card',
+    alipay: 'Alipay',
     creditTerm: 'Not paid yet (Credit / on account)',
     unpaid: 'Unpaid (method not specified)'
   },

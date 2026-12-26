@@ -96,6 +96,7 @@ export const pos = {
   paymentMethodTransfer: 'โอนเงิน',
   paymentMethodCheque: 'เช็ค (ยังไม่ขึ้นเงิน)',
   paymentMethodCreditCard: 'บัตรเครดิต',
+  paymentMethodAlipay: 'อาลีเพย์',
   paymentMethodCredit: 'ยังไม่ได้รับเงิน (เครดิต)',
   cashQuickExact: 'พอดี',
   cashAmountLabel: 'จำนวนเงินที่รับ (เงินสด)',
@@ -665,6 +666,13 @@ export const sale = {
     'ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่ กรุณาอย่าออกจากหน้านี้ กดบันทึกอีกครั้งได้ ระบบจะไม่บันทึกซ้ำครับ',
 
   // payment-record-sheet
+  invoicePaymentSheetSaveAndAddBtn: 'บันทึกและเพิ่มอีกประเภท',
+  invoicePaymentSheetReceivedTitle: 'รับแล้ว {count} รายการ',
+  invoicePaymentSheetRecordedMsg: 'บันทึก {method} {amount} {unit} แล้ว เหลืออีก {remaining} {unit}',
+  invoicePaymentSheetSlipUnusableTitle: 'รูปสลิปใช้ไม่ได้',
+  invoicePaymentSheetSlipUnusableConfirmMsg: 'รูปที่เลือกใช้ไม่ได้ จะบันทึกโดยไม่แนบสลิปไหมครับ',
+  invoicePaymentSheetWarnCompressError: 'แนบรูปสลิปไม่สำเร็จ กรุณาถ่ายหรือเลือกรูปใหม่ครับ',
+  invoiceReceivedWithLabel: 'รับชำระด้วย:',
   invoicePaymentSheetTitle: 'บันทึกรับเงิน',
   invoicePaymentSheetOutstandingLabel: 'ยอดคงค้าง',
   invoicePaymentSheetDateLabel: 'วันที่รับเงิน',
@@ -688,6 +696,7 @@ export const sale = {
   invoicePaymentMethodTransfer: 'โอนเงิน',
   invoicePaymentMethodCheque: 'เช็ค (ยังไม่ขึ้นเงิน)',
   invoicePaymentMethodCreditCard: 'บัตรเครดิต',
+  invoicePaymentMethodAlipay: 'อาลีเพย์',
   invoicePaymentMethodCredit: 'ยังไม่ได้รับเงิน (เครดิต)',
   invoicePaymentMethodUnpaid: 'ค้างชำระ (ไม่ระบุวิธีชำระ)',
   invoicePaymentSheetWarnDateRequired: 'กรุณาเลือกวันที่รับเงินครับ',
@@ -813,6 +822,7 @@ export const receipt = {
   paymentMethodTransfer: 'โอนเงิน',
   paymentMethodCheque: 'เช็ค (ยังไม่ขึ้นเงิน)',
   paymentMethodCreditCard: 'บัตรเครดิต',
+  paymentMethodAlipay: 'อาลีเพย์',
   paymentMethodCredit: 'ยังไม่ได้รับเงิน (เครดิต)',
   paymentMethodUnpaid: 'ค้างชำระ (ไม่ระบุวิธีชำระ)',
   signatureTitle: 'ลายเซ็น',
@@ -913,7 +923,7 @@ export const posHelp = {
       list: [
         { desc: 'ยอดที่ต้องเก็บแสดงบนปุ่ม เช่น "รับเงิน 19,300 THB"' },
         {
-          desc: 'วิธีจ่าย: เงินสด (กด "พอดี" หรือใส่เงินที่รับมา ระบบคิดเงินทอน) / โอนเงิน (ต้องเลือกธนาคาร) / เช็ค (ต้องเลือกธนาคารและกรอกสาขา) / บัตรเครดิต / เครดิต (ใส่จำนวนวัน)'
+          desc: 'วิธีจ่าย: เงินสด (กด "พอดี" หรือใส่เงินที่รับมา ระบบคิดเงินทอน) / โอนเงิน (ต้องเลือกธนาคาร) / เช็ค (ต้องเลือกธนาคารและกรอกสาขา) / บัตรเครดิต / อาลีเพย์ (Alipay) / เครดิต (ใส่จำนวนวัน)'
         },
         { desc: 'จ่ายวิธีเดียว: เลือกวิธี ใส่ยอด แล้วกด "ยืนยันรับเงิน" ได้เลย (ไม่ต้องกด "เพิ่มรายการชำระ")' },
         { desc: 'แบ่งจ่ายหลายวิธี: กด "เพิ่มรายการชำระ" ทีละวิธี ระบบไล่ยอดคงเหลือให้เห็นตลอด' },

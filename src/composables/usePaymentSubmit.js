@@ -4,7 +4,9 @@
  * หน้าที่ใช้ต้องมี data `invoiceData`, `invoiceStore` และ method
  *   reloadPaymentInvoice(invoiceNumber) → true เมื่อโหลดใบใหม่สำเร็จ
  *   setPaymentFormVisible(visible)
+ *   isPaymentFormVisible()
  *   paymentMessages() → { recorded, previousRecorded, outcomeUnknown }
+ * และฟอร์มรับชำระต้องผูก ref="paymentForm" พร้อม method startNextPayment(recorded) → false เมื่อครบยอดแล้ว
  *
  * กติกา: key ถูกใช้ซ้ำจนกว่าจะรู้ผล และ "รู้ผลว่าบันทึกแล้ว" ดูจาก invoiceData.payments[].idempotencyKey
  */
@@ -48,12 +50,15 @@ export default {
 
   methods: {
     async openPaymentForm() {
-      if (this.paymentOutcomeUnknown && !this.savingPayment) {
+      // ระหว่างบันทึก ฟอร์มยังถือค่าที่ส่งไปแล้ว เปิดกลับมาอาจรับเงินซ้ำด้วย key ใหม่
+      if (this.savingPayment) return
+
+      if (this.paymentOutcomeUnknown) {
         this.savingPayment = true
         try {
           // server อาจบันทึกเสร็จหลังการโหลดครั้งก่อน
           await this.reloadForPayment(this.invoiceData.invoiceNumber)
-          if (this.finishIfRecorded({ previous: true })) return
+          if (await this.finishIfRecorded({ previous: true })) return
           this.warnOutcomeUnknown()
         } finally {
           this.savingPayment = false
@@ -67,13 +72,13 @@ export default {
       this.savingPayment = true
 
       try {
-        const { invoiceNumber } = paymentData
+        const { invoiceNumber, addAnother } = paymentData
         const wasUnknown = this.paymentOutcomeUnknown
 
         if (wasUnknown) {
           await this.reloadForPayment(invoiceNumber)
           // ข้อมูลที่เพิ่งกรอกไม่ได้ถูกส่ง ห้ามขึ้นข้อความสำเร็จเหมือนบันทึกรายการนี้
-          if (this.finishIfRecorded({ previous: true })) return
+          if (await this.finishIfRecorded({ previous: true, addAnother })) return
         }
 
         this.paymentKey = this.paymentKey || generateId()
@@ -89,8 +94,12 @@ export default {
 
         if (response) {
           this.clearPaymentAttempt()
-          this.setPaymentFormVisible(false)
-          await this.reloadForPayment(invoiceNumber)
+          if (!addAnother) this.setPaymentFormVisible(false)
+          const loaded = await this.reloadForPayment(invoiceNumber)
+          if (addAnother) {
+            if (loaded && (await this.showNextPayment(paymentData))) return
+            this.setPaymentFormVisible(false)
+          }
           success(this.paymentMessages().recorded)
           return
         }
@@ -98,7 +107,7 @@ export default {
         if (!failure || isPaymentOutcomeUnknown(failure)) {
           this.paymentOutcomeUnknown = true
           await this.reloadForPayment(invoiceNumber)
-          if (!this.finishIfRecorded()) this.warnOutcomeUnknown()
+          if (!(await this.finishIfRecorded({ addAnother }))) this.warnOutcomeUnknown()
           return
         }
 
@@ -106,7 +115,7 @@ export default {
 
         if (wasUnknown) {
           // 4xx หลังไม่รู้ผล: รายการก่อนหน้าอาจบันทึกไปแล้ว ต้องเห็นใบล่าสุดก่อนทิ้ง key
-          if (this.finishIfRecorded({ previous: true })) return
+          if (await this.finishIfRecorded({ previous: true, addAnother })) return
           if (!loaded) {
             this.warnOutcomeUnknown()
             return
@@ -129,6 +138,13 @@ export default {
       }
     },
 
+    // ผู้ใช้ปิดฟอร์มระหว่างรอ = ไม่เปิดกลับ
+    async showNextPayment(recorded) {
+      if (!this.isPaymentFormVisible()) return false
+      await this.$nextTick()
+      return !!this.$refs.paymentForm?.startNextPayment({ payment: recorded.payment, amount: recorded.amount })
+    },
+
     clearPaymentAttempt() {
       this.paymentKey = null
       this.paymentOutcomeUnknown = false
@@ -140,13 +156,16 @@ export default {
     },
 
     // previous = ตรวจพบตอนผู้ใช้กำลังจะทำรายการ ข้อมูลที่เพิ่งกรอกไม่ได้ถูกส่ง จึงต้องเตือนไม่ใช่แจ้งสำเร็จ
-    finishIfRecorded({ previous = false } = {}) {
+    async finishIfRecorded({ previous = false, addAnother = false } = {}) {
       const payments = this.invoiceData?.payments || []
-      if (!this.paymentKey || !payments.some((p) => p.idempotencyKey === this.paymentKey)) return false
+      const recorded = this.paymentKey && payments.find((p) => p.idempotencyKey === this.paymentKey)
+      if (!recorded) return false
 
       this.clearPaymentAttempt()
-      this.setPaymentFormVisible(false)
+      const continued = addAnother && (await this.showNextPayment(recorded))
+      if (!continued) this.setPaymentFormVisible(false)
       if (previous) warning(this.paymentMessages().previousRecorded)
+      // ต้องมี popup เสมอ เพื่อแทน popup error ของ axios-helper ที่ค้างอยู่
       else success(this.paymentMessages().recorded)
       return true
     }

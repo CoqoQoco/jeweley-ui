@@ -903,6 +903,7 @@ export default {
         { name: this.$t('view.sale.saleOrderList.paymentMethod.transfer'), value: 'transfer', id: 2 },
         { name: this.$t('view.sale.saleOrderList.paymentMethod.cheque'), value: 'cheque', id: 3 },
         { name: this.$t('view.sale.saleOrderList.paymentMethod.creditCard'), value: 'credit_card', id: 4 },
+        { name: this.$t('view.sale.saleOrderList.paymentMethod.alipay'), value: 'alipay', id: 6 },
         { name: this.$t('view.sale.saleOrderList.paymentMethod.creditTerm'), value: 'credit_term', id: 5 }
       ]
     },

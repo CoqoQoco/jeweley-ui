@@ -24,43 +24,52 @@ export function compressImage(file, options = {}) {
       img.src = event.target.result
 
       img.onload = () => {
-        const canvas = document.createElement('canvas')
-        const ctx = canvas.getContext('2d')
+        // throw ใน onload ไม่ reject promise เอง
+        try {
+          const canvas = document.createElement('canvas')
+          const ctx = canvas.getContext('2d')
 
-        // Calculate new dimensions
-        let width = img.width
-        let height = img.height
+          // Calculate new dimensions
+          let width = img.width
+          let height = img.height
 
-        if (width > height) {
-          if (width > maxWidth) {
-            height *= maxWidth / width
-            width = maxWidth
+          if (width > height) {
+            if (width > maxWidth) {
+              height *= maxWidth / width
+              width = maxWidth
+            }
+          } else {
+            if (height > maxHeight) {
+              width *= maxHeight / height
+              height = maxHeight
+            }
           }
-        } else {
-          if (height > maxHeight) {
-            width *= maxHeight / height
-            height = maxHeight
-          }
+
+          canvas.width = width
+          canvas.height = height
+
+          // Draw image on canvas
+          ctx.drawImage(img, 0, 0, width, height)
+
+          // Convert canvas to blob with compression
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error('compressImage: toBlob returned null'))
+                return
+              }
+              const compressedFile = new File([blob], file.name, {
+                type: 'image/jpeg',
+                lastModified: Date.now()
+              })
+              resolve(compressedFile)
+            },
+            'image/jpeg',
+            quality
+          )
+        } catch (err) {
+          reject(err)
         }
-
-        canvas.width = width
-        canvas.height = height
-
-        // Draw image on canvas
-        ctx.drawImage(img, 0, 0, width, height)
-
-        // Convert canvas to blob with compression
-        canvas.toBlob(
-          (blob) => {
-            const compressedFile = new File([blob], file.name, {
-              type: 'image/jpeg',
-              lastModified: Date.now()
-            })
-            resolve(compressedFile)
-          },
-          'image/jpeg',
-          quality
-        )
       }
 
       img.onerror = reject

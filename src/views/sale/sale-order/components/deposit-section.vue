@@ -35,15 +35,12 @@
               class="history-row"
               :class="{ 'is-deleted': deposit.isDelete }"
             >
-              <imagePreview
+              <PreviewImage
                 v-if="deposit.imagePath"
                 class="history-thumb"
                 :imageName="deposit.imagePath"
-                path="Images/Deposit"
-                type="PATH"
                 :width="40"
                 :height="40"
-                :emitImage="true"
               />
               <div class="history-info">
                 <div class="history-line">
@@ -138,7 +135,7 @@ import { DepositReceiptPdfBuilder } from '@/services/helper/pdf/sale-order/depos
 import SectionCardGeneric from '@/components/generic/SectionCardGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
-import imagePreview from '@/components/prime-vue/ImagePreviewEmit.vue'
+import PreviewImage from '@/components/image/PreviewImage.vue'
 import DepositRecordModal from '../modal/deposit-record-modal.vue'
 import DeleteDepositReasonModal from '../modal/delete-deposit-reason-modal.vue'
 
@@ -149,7 +146,7 @@ export default {
     SectionCardGeneric,
     ButtonGeneric,
     CheckboxGeneric,
-    imagePreview,
+    PreviewImage,
     DepositRecordModal,
     DeleteDepositReasonModal
   },

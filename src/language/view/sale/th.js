@@ -241,6 +241,11 @@ export const invoiceDetail = {
   previewDownloadA4Btn: 'ดาวน์โหลด A4 เพื่อตรวจ',
   previewOffsetLabel: 'ระยะเลื่อน X: {x} มม. / Y: {y} มม.',
   downloadBtn: 'ดาวน์โหลด / พิมพ์',
+  saveAndAddAnother: 'บันทึกและเพิ่มอีกประเภท',
+  receivedSummaryTitle: 'รับแล้ว {count} รายการ',
+  recordedAndRemaining: 'บันทึก {method} {amount} {unit} แล้ว เหลืออีก {remaining} {unit}',
+  invoiceMethod: 'วิธีชำระตามใบ: {method}',
+  receivedWith: 'รับชำระด้วย: {methods}',
   recordPaymentTitle: 'บันทึกการเก็บเงิน',
   paymentDate: 'วันที่จ่ายเงิน',
   amount: 'ยอดเงิน',
@@ -250,13 +255,14 @@ export const invoiceDetail = {
   branch: 'สาขา',
   referenceNumber: 'เลขที่อ้างอิง / หมายเลขธุรกรรม',
   paymentEvidence: 'หลักฐานการชำระเงิน',
-  imageHint: '* รองรับไฟล์: JPG, PNG (รูปภาพจะถูกบีบอัดอัตโนมัติ)',
+  imageHint: '* รองรับไฟล์: JPG, JPEG, PNG (รูปภาพจะถูกบีบอัดอัตโนมัติ)',
   invoiceAmount: 'ยอด Invoice',
   paymentMethods: {
     cash: 'เงินสด (Cash)',
     transfer: 'โอนเงิน (Transfer)',
     cheque: 'เช็ค (Cheque)',
     creditCard: 'บัตรเครดิต (Credit Card)',
+    alipay: 'อาลีเพย์ (Alipay)',
     creditTerm: 'เครดิต (Credit Term)'
   },
   soNumber: 'เลขที่ SO',
@@ -302,7 +308,9 @@ export const invoiceDetail = {
     paymentMethodRequired: 'กรุณาเลือกวิธีการชำระเงิน',
     bankRequired: 'กรุณาเลือกธนาคาร',
     branchRequired: 'กรุณากรอกสาขาธนาคาร',
-    compressError: 'ไม่สามารถบีบอัดรูปภาพได้',
+    compressError: 'ไม่สามารถบีบอัดรูปภาพได้ กรุณาเลือกไฟล์ใหม่',
+    slipUnusableTitle: 'รูปสลิปใช้ไม่ได้',
+    slipUnusableConfirm: 'รูปที่เลือกใช้ไม่ได้ จะบันทึกโดยไม่แนบสลิปไหมครับ',
     overpayRemarkRequired: 'รับเกินยอดคงค้าง กรุณากรอกหมายเหตุครับ',
     paymentOutcomeUnknown:
       'ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่ กรุณาอย่าออกจากหน้านี้ กดบันทึกอีกครั้งได้ ระบบจะไม่บันทึกซ้ำครับ',
@@ -865,7 +873,7 @@ export const soDeposit = {
     methodRequired: 'กรุณาเลือกวิธีการชำระเงิน',
     bankRequired: 'กรุณาเลือกธนาคาร',
     branchRequired: 'กรุณากรอกสาขาธนาคาร',
-    compressError: 'ไม่สามารถบีบอัดรูปภาพได้',
+    compressError: 'ไม่สามารถบีบอัดรูปภาพได้ กรุณาเลือกไฟล์ใหม่',
     deleteReasonRequired: 'กรุณาระบุเหตุผลการลบรายการมัดจำ'
   },
   confirm: {
@@ -917,6 +925,7 @@ export const saleOrderList = {
     transfer: 'โอนเงิน (Transfer)',
     cheque: 'เช็ค (ยังไม่ขึ้นเงิน)',
     creditCard: 'บัตรเครดิต (Credit Card)',
+    alipay: 'อาลีเพย์ (Alipay)',
     creditTerm: 'ยังไม่ได้รับเงิน (ขายเชื่อ/เครดิต)',
     unpaid: 'ค้างชำระ (ไม่ระบุวิธีชำระ)'
   },

@@ -36,6 +36,7 @@ export default {
     paymentMethodTransfer: 'Bank Transfer',
     paymentMethodCheque: 'Cheque (not yet cleared)',
     paymentMethodCreditCard: 'Credit Card',
+    paymentMethodAlipay: 'Alipay',
     paymentMethodCredit: 'Not paid yet (Credit / on account)',
     paymentUnspecified: 'Unpaid / Unspecified',
 

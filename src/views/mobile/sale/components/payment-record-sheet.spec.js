@@ -393,4 +393,84 @@ describe('PaymentRecordSheet', () => {
       expect(second.paymentDate.getTime()).toBe(first.paymentDate.getTime())
     })
   })
+
+  describe('สลิป / บันทึกและเพิ่มอีกประเภท', () => {
+    async function filled(props) {
+      const wrapper = createWrapper(props)
+      await flushPromises()
+      wrapper.vm.onPaymentMethodChange(1)
+      return wrapper
+    }
+
+    it('กำลังบีบรูป → ไม่ emit', async () => {
+      const wrapper = await filled()
+      wrapper.vm.$.proxy.compressingSlip = true
+
+      wrapper.vm.onSave()
+
+      expect(confirmSubmit).not.toHaveBeenCalled()
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+    })
+
+    it('รูปใช้ไม่ได้ + ยกเลิก → ไม่ emit · ยืนยัน → emit โดยไม่มีสลิป', async () => {
+      confirmSubmit.mockImplementationOnce(() => {})
+      const wrapper = await filled()
+      wrapper.vm.$.proxy.slipFailed = true
+
+      wrapper.vm.onSave()
+      expect(confirmSubmit.mock.calls[0][1]).toBe('view.mobile.sale.invoicePaymentSheetSlipUnusableTitle')
+      expect(wrapper.emitted('save-payment')).toBeFalsy()
+      expect(wrapper.vm.slipFailed).toBe(true)
+
+      wrapper.vm.onSave(true)
+      expect(wrapper.emitted('save-payment')).toHaveLength(1)
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({ receiptImage: null, addAnother: true })
+    })
+
+    it('รับเกิน: ถามเรื่องสลิปก่อน แล้วถามรับเกินต่อ emit ครั้งเดียว', async () => {
+      const wrapper = await filled({ grandTotal: 10000, receivedAmount: 200 })
+      wrapper.vm.$.proxy.paymentData.amount = '10800'
+      wrapper.vm.$.proxy.paymentData.remark = 'ปัดขึ้น'
+      wrapper.vm.$.proxy.slipFailed = true
+
+      wrapper.vm.onSave()
+
+      expect(confirmSubmit.mock.calls.map((call) => call[1])).toEqual([
+        'view.mobile.sale.invoicePaymentSheetSlipUnusableTitle',
+        'view.mobile.sale.invoicePaymentSheetConfirmOverpayTitle'
+      ])
+      expect(wrapper.emitted('save-payment')).toHaveLength(1)
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({ allowOverpay: true, receiptImage: null })
+    })
+
+    it('onSave(true) ส่ง addAnother พร้อม Alipay ไม่ต้องเลือกธนาคาร', async () => {
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.onPaymentMethodChange(6)
+
+      wrapper.vm.onSave(true)
+
+      expect(wrapper.emitted('save-payment')[0][0]).toMatchObject({
+        payment: 6,
+        paymentName: 'อาลีเพย์ (Alipay)',
+        addAnother: true,
+        bankCode: null
+      })
+    })
+
+    it('startNextPayment: ล้างฟอร์ม เติมยอดคงเหลือใหม่ · ครบยอดคืน false', async () => {
+      const wrapper = createWrapper()
+      await flushPromises()
+      wrapper.vm.onPaymentMethodChange(1)
+
+      await wrapper.setProps({ outstandingAmount: 600, payments: [{ payment: 1, amount: 400 }] })
+      expect(wrapper.vm.startNextPayment({ payment: 1, amount: 400 })).toBe(true)
+
+      expect(wrapper.vm.paymentData).toMatchObject({ amount: '600.00', payment: null })
+      expect(wrapper.vm.receivedRows).toHaveLength(1)
+
+      await wrapper.setProps({ outstandingAmount: 0 })
+      expect(wrapper.vm.startNextPayment({ payment: 1, amount: 600 })).toBe(false)
+    })
+  })
 })

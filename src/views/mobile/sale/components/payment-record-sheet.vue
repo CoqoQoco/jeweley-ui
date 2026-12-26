@@ -13,6 +13,15 @@
         </div>
 
         <div class="payment-record-body">
+          <PaymentReceivedSummary
+            v-if="receivedRows.length"
+            ref="receivedSummary"
+            class="received-summary"
+            :title="$t('view.mobile.sale.invoicePaymentSheetReceivedTitle', { count: receivedRows.length })"
+            :message="recordedMessage"
+            :rows="receivedRows"
+          />
+
           <div class="outstanding-card">
             <span class="outstanding-label">{{ $t('view.mobile.sale.invoicePaymentSheetOutstandingLabel') }}</span>
             <span class="outstanding-value">{{ formatCurrency(outstandingAmount) }} {{ currencyUnit }}</span>
@@ -127,8 +136,17 @@
             icon="bi-check-circle"
             :label="$t('common.btn.save')"
             :block="true"
-            :loading="saving"
-            @click="onSave"
+            :loading="saving || compressingSlip"
+            @click="onSave(false)"
+          />
+          <ButtonGeneric
+            variant="outline"
+            icon="bi-plus-circle"
+            class="btn-save-add"
+            :label="$t('view.mobile.sale.invoicePaymentSheetSaveAndAddBtn')"
+            :block="true"
+            :disabled="saving || compressingSlip"
+            @click="onSave(true)"
           />
           <ButtonGeneric variant="outline" :label="$t('common.btn.cancel')" :block="true" @click="onClose" />
         </div>
@@ -141,10 +159,15 @@
 import { useMasterBankStore } from '@/stores/modules/api/master/master-bank-store.js'
 import { warning } from '@/services/alert/sweetAlerts.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
-import { compressImage } from '@/services/utils/image-compress.js'
+import useSlipImage from '@/composables/useSlipImage.js'
 import { roundHalfUp } from '@/services/utils/money.js'
 import { evaluateOverpay } from '@/services/utils/payment-overpay.js'
-import { PAYMENT_METHODS, MOBILE_SALE_PAYMENT_LABEL_KEYS, getPaymentApiName } from '@/constants/payment-methods.js'
+import {
+  PAYMENT_METHODS,
+  MOBILE_SALE_PAYMENT_LABEL_KEYS,
+  getPaymentApiName,
+  getReceivedMethodName
+} from '@/constants/payment-methods.js'
 
 import FormFieldGeneric from '@/components/generic/FormFieldGeneric.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
@@ -152,6 +175,7 @@ import TextareaGeneric from '@/components/generic/TextareaGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import DropdownGeneric from '@/components/prime-vue/DropdownGeneric.vue'
 import CalendarGeneric from '@/components/prime-vue/CalendarGeneric.vue'
+import PaymentReceivedSummary from '@/views/sale/invoice-detail/components/payment-received-summary.vue'
 
 function emptyPaymentData(defaultAmount) {
   const amount = Number(defaultAmount) || 0
@@ -169,7 +193,10 @@ function emptyPaymentData(defaultAmount) {
 export default {
   name: 'PaymentRecordSheet',
 
+  mixins: [useSlipImage],
+
   components: {
+    PaymentReceivedSummary,
     FormFieldGeneric,
     InputTextGeneric,
     TextareaGeneric,
@@ -200,6 +227,11 @@ export default {
       type: Number,
       default: null
     },
+    // รายการรับเงินที่บันทึกแล้วของใบ
+    payments: {
+      type: Array,
+      default: () => []
+    },
     // มัดจำ + รับแล้ว
     receivedAmount: {
       type: Number,
@@ -227,13 +259,30 @@ export default {
     return {
       bankList: [],
       paymentData: emptyPaymentData(this.outstandingAmount),
-      compressedImage: null,
       imagePreview: null,
-      showRemarkError: false
+      showRemarkError: false,
+      lastRecorded: null
     }
   },
 
   computed: {
+    receivedRows() {
+      return this.payments.map((p) => ({
+        method: this.receivedMethodName(p) || '-',
+        amount: this.formatCurrency(p.amount)
+      }))
+    },
+
+    recordedMessage() {
+      if (!this.lastRecorded) return ''
+      return this.$t('view.mobile.sale.invoicePaymentSheetRecordedMsg', {
+        method: this.receivedMethodName(this.lastRecorded),
+        amount: this.formatCurrency(this.lastRecorded.amount),
+        remaining: this.formatCurrency(this.outstandingAmount),
+        unit: this.currencyUnit
+      })
+    },
+
     // รหัส 5 (เครดิต) recordableAsReceipt=false — ตัดออกจากหน้าบันทึกรับเงิน (ไม่ใช่การรับเงินจริง)
     // เช็ค (รหัส 3) recordableAsReceipt=true ต้องคงไว้ เพราะรับเช็คถือเป็นการรับชำระจริงที่ต้องบันทึก
     paymentMethodOptions() {
@@ -270,9 +319,7 @@ export default {
     // เปิด sheet รอบใหม่ (false → true) = เริ่มบันทึกรับเงินใหม่ ต้องรีเซ็ตฟอร์มเก่าทิ้ง
     visible(newVal) {
       if (newVal && !this.keepForm) {
-        this.paymentData = emptyPaymentData(this.outstandingAmount)
-        this.clearImage()
-        this.showRemarkError = false
+        this.resetForm()
       }
     },
 
@@ -291,6 +338,26 @@ export default {
   },
 
   methods: {
+    resetForm() {
+      this.paymentData = emptyPaymentData(this.outstandingAmount)
+      this.clearImage()
+      this.showRemarkError = false
+      this.lastRecorded = null
+    },
+
+    // เรียกหลังบันทึกด้วยปุ่ม "บันทึกและเพิ่มอีกประเภท" — คืน false เมื่อครบยอดแล้ว
+    startNextPayment(recorded) {
+      if (roundHalfUp(this.outstandingAmount, 2) <= 0) return false
+      this.resetForm()
+      this.lastRecorded = recorded
+      this.$nextTick(() => this.$refs.receivedSummary?.$el?.scrollIntoView?.({ block: 'nearest' }))
+      return true
+    },
+
+    receivedMethodName(payment) {
+      return getReceivedMethodName(payment, (key) => this.$t(`view.mobile.sale.${MOBILE_SALE_PAYMENT_LABEL_KEYS[key]}`))
+    },
+
     // สลับวิธีชำระต้องล้าง bankCode/bankBranch ที่ไม่เกี่ยวข้องกับวิธีใหม่ทิ้ง
     // ไม่งั้นค่าธนาคาร/สาขาของวิธีเก่าจะค้างและถูกส่งไปกับ FormData ของวิธีใหม่แบบเงียบๆ
     // (เช่น เลือกโอน+ธนาคารแล้วเปลี่ยนเป็นเงินสด → bankCode ยังติดไปกับ payload เงินสด)
@@ -313,11 +380,13 @@ export default {
       event.target.value = ''
       if (!file) return
 
-      this.compressedImage = await compressImage(file)
-      if (this.imagePreview) {
-        URL.revokeObjectURL(this.imagePreview)
+      this.clearImage()
+      const status = await this.compressSlip(file)
+      if (status === 'ok') {
+        this.imagePreview = URL.createObjectURL(this.compressedImage)
+      } else if (status === 'failed') {
+        warning(this.$t('view.mobile.sale.invoicePaymentSheetWarnCompressError'))
       }
-      this.imagePreview = URL.createObjectURL(this.compressedImage)
     },
 
     clearImage() {
@@ -325,7 +394,7 @@ export default {
         URL.revokeObjectURL(this.imagePreview)
       }
       this.imagePreview = null
-      this.compressedImage = null
+      this.clearSlip()
     },
 
     validate() {
@@ -352,8 +421,17 @@ export default {
       return null
     },
 
-    onSave() {
-      if (this.saving) return
+    onSave(addAnother = false) {
+      if (this.saving || this.compressingSlip) return
+
+      if (this.slipFailed) {
+        this.confirmWithoutSlip(
+          this.$t('view.mobile.sale.invoicePaymentSheetSlipUnusableConfirmMsg'),
+          this.$t('view.mobile.sale.invoicePaymentSheetSlipUnusableTitle'),
+          () => this.onSave(addAnother)
+        )
+        return
+      }
 
       const errorMsg = this.validate()
       if (errorMsg) {
@@ -370,7 +448,7 @@ export default {
       })
 
       if (!overpay.isOver) {
-        this.emitSave(amount, false)
+        this.emitSave(amount, false, addAnother)
         return
       }
 
@@ -397,7 +475,7 @@ export default {
           unit: this.currencyUnit
         }),
         this.$t('view.mobile.sale.invoicePaymentSheetConfirmOverpayTitle'),
-        () => this.emitSave(amount, enforced)
+        () => this.emitSave(amount, enforced, addAnother)
       )
     },
 
@@ -409,7 +487,7 @@ export default {
       })
     },
 
-    emitSave(amount, allowOverpay) {
+    emitSave(amount, allowOverpay, addAnother) {
       this.$emit('save-payment', {
         invoiceNumber: this.invoiceNumber,
         paymentDate: new Date(this.paymentData.paymentDate),
@@ -423,7 +501,8 @@ export default {
         bankBranch: this.paymentData.bankBranch || null,
         referenceNumber: this.paymentData.referenceNumber || null,
         remark: this.paymentData.remark || null,
-        receiptImage: this.compressedImage
+        receiptImage: this.compressedImage,
+        addAnother
       })
     },
 
@@ -512,6 +591,12 @@ export default {
   display: flex;
   flex-direction: column;
   gap: var(--sp-md);
+}
+
+// legend คร่อมขอบบน ต้องเว้นที่ในพื้นที่เลื่อน
+.received-summary {
+  flex-shrink: 0;
+  margin-top: var(--sp-md);
 }
 
 .outstanding-card {

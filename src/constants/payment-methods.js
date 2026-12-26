@@ -1,5 +1,5 @@
 // payment code ตาม contract ของ POST /Pos/Checkout และ Invoice/Payment/Create
-// 0=ค้างชำระ(ไม่ระบุ, backend เขียนเอง) 1=เงินสด 2=โอน 3=เช็ค 4=บัตรเครดิต 5=เครดิต(กำหนดวัน/ยังไม่ได้รับเงิน)
+// 0=ค้างชำระ(ไม่ระบุ, backend เขียนเอง) 1=เงินสด 2=โอน 3=เช็ค 4=บัตรเครดิต 5=เครดิต(กำหนดวัน/ยังไม่ได้รับเงิน) 6=อาลีเพย์
 //
 // นโยบายสำคัญ (ห้ามฝ่าฝืน — เหมือน src/services/utils/payment-status.js บรรทัดแรกๆ):
 // - payment (int, ฟิลด์ "code" ด้านล่าง) = ความจริง ใช้จัดกลุ่ม/ตัดสินใจทางธุรกิจเสมอ
@@ -62,6 +62,17 @@ export const PAYMENT_METHODS = [
     recordableAsReceipt: true
   },
   {
+    code: 6,
+    key: 'alipay',
+    icon: 'bi-alipay',
+    apiName: 'อาลีเพย์ (Alipay)',
+    labelKey: 'paymentMethodAlipay',
+    receiptLabel: 'Alipay',
+    settlesImmediately: true,
+    selectable: true,
+    recordableAsReceipt: true
+  },
+  {
     code: 5,
     key: 'credit',
     icon: 'bi-calendar-week',
@@ -92,7 +103,7 @@ const UNPAID_METHOD = {
   recordableAsReceipt: false
 }
 
-// map รวมทุกรหัส 0-5 คีย์ด้วยตัวเลข — ใช้ตอน "แปลรหัส → apiName/receiptLabel/flag" ที่ต้องครอบคลุมรหัส 0 ด้วย
+// map รวมทุกรหัส 0-6 คีย์ด้วยตัวเลข — ใช้ตอน "แปลรหัส → apiName/receiptLabel/flag" ที่ต้องครอบคลุมรหัส 0 ด้วย
 // (PAYMENT_METHODS ด้านบนไม่มีรหัส 0 เพราะเป็น list ตัวเลือกที่กดได้)
 export const PAYMENT_METHOD_BY_CODE = [UNPAID_METHOD, ...PAYMENT_METHODS].reduce((map, method) => {
   map[method.code] = method
@@ -106,6 +117,7 @@ export const MOBILE_SALE_PAYMENT_LABEL_KEYS = {
   transfer: 'invoicePaymentMethodTransfer',
   cheque: 'invoicePaymentMethodCheque',
   creditCard: 'invoicePaymentMethodCreditCard',
+  alipay: 'invoicePaymentMethodAlipay',
   credit: 'invoicePaymentMethodCredit',
   unpaid: 'invoicePaymentMethodUnpaid'
 }
@@ -117,4 +129,15 @@ export function getPaymentApiName(code) {
 
 export function getPaymentLabelKey(code) {
   return PAYMENT_METHOD_BY_CODE[code]?.labelKey ?? null
+}
+
+// ชื่อวิธีของรายการรับเงินจริง แปลจากรหัส payment · รหัสที่ไม่รู้จักใช้ข้อความที่เก็บไว้กับรายการ
+export function getReceivedMethodName(payment, translateKey) {
+  const method = PAYMENT_METHOD_BY_CODE[payment?.payment]
+  return method?.recordableAsReceipt ? translateKey(method.key) : payment?.paymentMethod || ''
+}
+
+export function joinReceivedMethods(payments, translateKey) {
+  const names = (payments || []).map((p) => getReceivedMethodName(p, translateKey)).filter(Boolean)
+  return [...new Set(names)].join(', ')
 }

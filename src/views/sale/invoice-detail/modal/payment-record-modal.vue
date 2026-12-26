@@ -11,6 +11,15 @@
             </div>
 
             <div>
+              <PaymentReceivedSummary
+                v-if="receivedRows.length"
+                ref="receivedSummary"
+                class="mb-3"
+                :title="$t('view.sale.invoiceDetail.receivedSummaryTitle', { count: receivedRows.length })"
+                :message="recordedMessage"
+                :rows="receivedRows"
+              />
+
               <!-- Payment Information -->
               <div class="filter-container mb-2">
                 <div class="title-text-lg mb-2">
@@ -59,6 +68,7 @@
                       <i class="bi bi-credit-card mr-1"></i>{{ $t('view.sale.invoiceDetail.paymentMethod') }}
                     </label>
                     <DropdownGeneric
+                      ref="methodSelect"
                       v-model="paymentData.paymentMethod"
                       :options="paymentMethods"
                       optionLabel="name"
@@ -139,6 +149,7 @@
                 <div class="p-3">
                   <UploadImage
                     hight="400px"
+                    accept=".jpg, .jpeg, .png"
                     :reset="resetUpload"
                     @onImportFile="onUploadImage"
                   />
@@ -174,12 +185,21 @@
               <div class="btn-submit-container mb-2">
                 <div class="d-flex justify-content-end">
                   <ButtonGeneric
+                    variant="outline"
+                    icon="bi-plus-circle"
+                    class="mr-2 btn-save-add"
+                    :label="$t('view.sale.invoiceDetail.saveAndAddAnother')"
+                    :disabled="saving || compressingSlip"
+                    @click="onSavePayment(true)"
+                  />
+
+                  <ButtonGeneric
                     variant="main"
                     icon="bi-check-circle"
                     class="mr-2"
                     :label="$t('common.btn.save')"
-                    :loading="saving"
-                    @click="onSavePayment"
+                    :loading="saving || compressingSlip"
+                    @click="onSavePayment(false)"
                   />
 
                   <ButtonGeneric
@@ -211,11 +231,12 @@ import TextareaGeneric from '@/components/generic/TextareaGeneric.vue'
 import { warning } from '@/services/alert/sweetAlerts.js'
 import { confirmThenSubmit } from '@/composables/useConfirmSubmit.js'
 import { useMasterBankStore } from '@/stores/modules/api/master/master-bank-store.js'
-import { compressImage } from '@/services/utils/image-compress.js'
-import { PAYMENT_METHODS, getPaymentApiName } from '@/constants/payment-methods.js'
+import useSlipImage from '@/composables/useSlipImage.js'
+import { PAYMENT_METHODS, getPaymentApiName, getReceivedMethodName } from '@/constants/payment-methods.js'
 import { roundHalfUp } from '@/services/utils/money.js'
 import { evaluateOverpay } from '@/services/utils/payment-overpay.js'
 import dayjs from 'dayjs'
+import PaymentReceivedSummary from '../components/payment-received-summary.vue'
 
 // value string ที่ v-model ของฟอร์มนี้ใช้ ('credit_card' มี underscore ต่างจาก key ของ constants)
 const VALUE_BY_KEY = { cash: 'cash', transfer: 'transfer', cheque: 'cheque', creditCard: 'credit_card' }
@@ -225,7 +246,10 @@ const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.v
 export default {
   name: 'PaymentRecordModal',
 
+  mixins: [useSlipImage],
+
   components: {
+    PaymentReceivedSummary,
     modal,
     CalendarGeneric,
     DropdownGeneric,
@@ -280,8 +304,7 @@ export default {
         bankCode: null,
         bankBranch: '',
         referenceNumber: '',
-        remark: '',
-        receiptImage: null
+        remark: ''
       },
       // รหัส 5 (เครดิต) recordableAsReceipt=false — ตัดออกจากหน้าบันทึกรับเงิน (ไม่ใช่การรับเงินจริง)
       // เช็ค (รหัส 3) recordableAsReceipt=true ต้องคงไว้ เพราะรับเช็คถือเป็นการรับชำระจริงที่ต้องบันทึก
@@ -291,8 +314,8 @@ export default {
         key: m.key
       })),
       resetUpload: false,
-      compressedImage: null,
-      showRemarkError: false
+      showRemarkError: false,
+      lastRecorded: null
     }
   },
 
@@ -326,6 +349,23 @@ export default {
       return this.showRemarkError && this.remarkRequired
         ? this.$t('view.sale.invoiceDetail.validation.overpayRemarkRequired')
         : ''
+    },
+
+    receivedRows() {
+      return (this.invoiceData.payments || []).map((p) => ({
+        method: this.receivedMethodName(p) || '-',
+        amount: this.formatNumber(p.amount)
+      }))
+    },
+
+    recordedMessage() {
+      if (!this.lastRecorded) return ''
+      return this.$t('view.sale.invoiceDetail.recordedAndRemaining', {
+        method: this.receivedMethodName(this.lastRecorded),
+        amount: this.formatNumber(this.lastRecorded.amount),
+        remaining: this.formatNumber(this.remainingAmount),
+        unit: this.invoiceData.currencyUnit || 'THB'
+      })
     },
 
     paymentMethods() {
@@ -374,13 +414,31 @@ export default {
         bankCode: null,
         bankBranch: '',
         referenceNumber: '',
-        remark: '',
-        receiptImage: null
+        remark: ''
       }
       this.selectedBank = null
-      this.compressedImage = null
-      this.resetUpload = false
+      this.clearSlip()
+      // UploadImage ล้างตัวเองเมื่อค่า reset เปลี่ยนเท่านั้น
+      this.resetUpload = !this.resetUpload
       this.showRemarkError = false
+      this.lastRecorded = null
+    },
+
+    // เรียกหลังบันทึกด้วยปุ่ม "บันทึกและเพิ่มอีกประเภท" — คืน false เมื่อครบยอดแล้ว
+    startNextPayment(recorded) {
+      if (this.remainingAmount <= 0) return false
+      this.initializePaymentData()
+      this.lastRecorded = recorded
+      this.$nextTick(() => {
+        this.$refs.receivedSummary?.$el?.scrollIntoView?.({ block: 'nearest' })
+        // preventScroll: บรรทัดยืนยันด้านบนต้องยังอยู่ในจอ
+        this.$refs.methodSelect?.$el?.querySelector?.('[role="combobox"]')?.focus({ preventScroll: true })
+      })
+      return true
+    },
+
+    receivedMethodName(payment) {
+      return getReceivedMethodName(payment, (key) => this.$t(`view.sale.invoiceDetail.paymentMethods.${key}`))
     },
 
     formatDate(date) {
@@ -399,11 +457,8 @@ export default {
     async onUploadImage(file) {
       if (!file) return
 
-      try {
-        const compressedFile = await compressImage(file)
-        this.compressedImage = compressedFile
-        this.paymentData.receiptImage = file.name
-      } catch (err) {
+      if ((await this.compressSlip(file)) === 'failed') {
+        this.resetUpload = !this.resetUpload
         warning(this.$t('view.sale.invoiceDetail.validation.compressError'))
       }
     },
@@ -422,8 +477,17 @@ export default {
       this.$emit('close-modal')
     },
 
-    async onSavePayment() {
-      if (this.saving) return
+    async onSavePayment(addAnother = false) {
+      if (this.saving || this.compressingSlip) return
+
+      if (this.slipFailed) {
+        this.confirmWithoutSlip(
+          this.$t('view.sale.invoiceDetail.validation.slipUnusableConfirm'),
+          this.$t('view.sale.invoiceDetail.validation.slipUnusableTitle'),
+          () => this.onSavePayment(addAnother)
+        )
+        return
+      }
 
       if (!this.paymentData.paymentDate) {
         warning(this.$t('view.sale.invoiceDetail.validation.paymentDateRequired'), this.$t('common.label.incompleteData'))
@@ -461,7 +525,7 @@ export default {
       })
 
       if (!overpay.isOver) {
-        this.emitSavePayment(amount, false)
+        this.emitSavePayment(amount, false, addAnother)
         return
       }
 
@@ -491,7 +555,7 @@ export default {
           unit
         }),
         this.$t('view.sale.invoiceDetail.confirmOverpayTitle'),
-        () => this.emitSavePayment(amount, enforced)
+        () => this.emitSavePayment(amount, enforced, addAnother)
       )
     },
 
@@ -503,7 +567,7 @@ export default {
       })
     },
 
-    emitSavePayment(amount, allowOverpay) {
+    emitSavePayment(amount, allowOverpay, addAnother) {
       const normalizedDate = new Date(this.paymentData.paymentDate)
       normalizedDate.setHours(0, 0, 0, 0)
 
@@ -520,7 +584,8 @@ export default {
         bankBranch: this.paymentData.bankBranch || null,
         referenceNumber: this.paymentData.referenceNumber || null,
         remark: this.paymentData.remark || null,
-        receiptImage: this.compressedImage
+        receiptImage: this.compressedImage,
+        addAnother
       }
 
       this.$emit('save-payment', paymentDataToEmit)

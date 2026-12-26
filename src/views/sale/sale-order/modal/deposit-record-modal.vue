@@ -136,6 +136,7 @@
             <div class="p-3">
               <UploadImage
                 hight="400px"
+                accept=".jpg, .jpeg, .png"
                 :reset="resetUpload"
                 @onImportFile="onUploadImage"
               />
@@ -147,14 +148,21 @@
 
           <div class="btn-submit-container mb-2">
             <div class="d-flex justify-content-end">
-              <button class="btn btn-main mr-2" type="button" :disabled="isSubmitting" @click="onSubmit">
-                <i class="bi bi-check-circle mr-1"></i>
-                {{ $t('common.btn.save') }}
-              </button>
-              <button class="btn btn-outline-main" type="button" @click="closeModal">
-                <i class="bi bi-x-circle mr-1"></i>
-                {{ $t('common.btn.cancel') }}
-              </button>
+              <ButtonGeneric
+                variant="main"
+                icon="bi-check-circle"
+                class="mr-2"
+                :label="$t('common.btn.save')"
+                :loading="compressingSlip"
+                :disabled="isSubmitting"
+                @click="onSubmit"
+              />
+              <ButtonGeneric
+                variant="outline"
+                icon="bi-x-circle"
+                :label="$t('common.btn.cancel')"
+                @click="closeModal"
+              />
             </div>
           </div>
         </div>
@@ -174,7 +182,7 @@ import TextareaGeneric from '@/components/generic/TextareaGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import { warning } from '@/services/alert/sweetAlerts.js'
 import { useMasterBankStore } from '@/stores/modules/api/master/master-bank-store.js'
-import { compressImage } from '@/services/utils/image-compress.js'
+import useSlipImage from '@/composables/useSlipImage.js'
 import { PAYMENT_METHODS, getPaymentApiName } from '@/constants/payment-methods.js'
 import { roundHalfUp } from '@/services/utils/money.js'
 
@@ -182,6 +190,8 @@ const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.v
 
 export default {
   name: 'DepositRecordModal',
+
+  mixins: [useSlipImage],
 
   components: {
     modal,
@@ -228,8 +238,7 @@ export default {
         bankCode: null,
         bankBranch: '',
         referenceNumber: '',
-        remark: '',
-        receiptImage: null
+        remark: ''
       },
       // เก็บมัดจำต้องเป็นการรับเงินจริงแล้วเท่านั้น (recordableAsReceipt) — ตัดรหัสเครดิต (ยังไม่ได้รับเงิน) ออก เหมือน payment-record-modal.vue
       paymentMethodsData: PAYMENT_METHODS.filter((m) => m.recordableAsReceipt).map((m) => ({
@@ -238,7 +247,6 @@ export default {
         key: m.key
       })),
       resetUpload: false,
-      compressedImage: null,
       isSubmitting: false
     }
   },
@@ -287,12 +295,12 @@ export default {
         bankCode: null,
         bankBranch: '',
         referenceNumber: '',
-        remark: '',
-        receiptImage: null
+        remark: ''
       }
       this.selectedBank = null
-      this.compressedImage = null
-      this.resetUpload = false
+      this.clearSlip()
+      // UploadImage ล้างตัวเองเมื่อค่า reset เปลี่ยนเท่านั้น
+      this.resetUpload = !this.resetUpload
       this.isSubmitting = false
     },
 
@@ -313,11 +321,8 @@ export default {
     async onUploadImage(file) {
       if (!file) return
 
-      try {
-        const compressedFile = await compressImage(file)
-        this.compressedImage = compressedFile
-        this.depositData.receiptImage = file.name
-      } catch (err) {
+      if ((await this.compressSlip(file)) === 'failed') {
+        this.resetUpload = !this.resetUpload
         warning(this.$t('view.sale.soDeposit.validation.compressError'))
       }
     },
@@ -338,7 +343,16 @@ export default {
 
     onSubmit() {
       // U4: กันกดบันทึกซ้ำระหว่างรอ API
-      if (this.isSubmitting) return
+      if (this.isSubmitting || this.compressingSlip) return
+
+      if (this.slipFailed) {
+        this.confirmWithoutSlip(
+          this.$t('view.sale.invoiceDetail.validation.slipUnusableConfirm'),
+          this.$t('view.sale.invoiceDetail.validation.slipUnusableTitle'),
+          () => this.onSubmit()
+        )
+        return
+      }
 
       if (!this.depositData.depositDate) {
         warning(this.$t('view.sale.soDeposit.validation.dateRequired'))
