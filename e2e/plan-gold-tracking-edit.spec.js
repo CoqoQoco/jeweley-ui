@@ -105,19 +105,23 @@ const WARNING_CASES = [
   {
     name: 'ใบงานหลอม',
     response: { message: 'success', meltedPlans: [MELTED], transferFailedPlans: [] },
-    texts: ['ใบงานที่หลอมแล้ว (1 ใบ)', 'WO99-1']
+    texts: ['ใบงานที่หลอมแล้ว (1 ใบ)', '• WO99-1', 'ถ้าเลือกใบงานผิด ให้แก้ไขใบเบิกนี้']
   },
   {
     name: 'ย้ายขั้นตอนไม่ได้',
     response: { message: 'success', meltedPlans: [], transferFailedPlans: [FAILED] },
-    texts: ['ย้ายไปขั้นตอนถัดไปไม่ได้ (1 ใบ)', 'WO88-2 : ไม่พบใบงาน E2E']
+    texts: [
+      'ย้ายไปขั้นตอนถัดไปไม่ได้ (1 ใบ)',
+      '• WO88-2 : ไม่พบใบงาน E2E',
+      'ให้ตรวจสอบขั้นตอนของใบงานที่หน้าติดตามงานผลิต'
+    ]
   }
 ]
 
 for (const { name, response, texts } of WARNING_CASES) {
   test(`แก้ใบเบิก: ${name} → เตือนว่าบันทึกแล้ว กล่องเดียว`, async ({ page }) => {
     const api = await saveEdit(page, response)
-    await expect(page.locator('.swal2-title')).toContainText('บันทึกใบเบิกแล้ว')
+    await expect(page.locator('.swal2-title')).toHaveText('บันทึกแล้ว มีใบงานต้องตรวจสอบ')
     for (const text of texts) await expect(page.locator('.swal2-html-container')).toContainText(text)
     await expectClosedAndRefetched(page, api)
   })

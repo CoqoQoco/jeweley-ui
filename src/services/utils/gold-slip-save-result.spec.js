@@ -50,10 +50,20 @@ describe('gold-slip-save-result', () => {
       t
     )
     expect(html).toContain('meltedHeading(2)')
-    expect(html).toContain('WO1-1, WO2-2')
+    expect(html).toContain('<div>• WO1-1, WO2-2</div><div>meltedHint</div>')
     expect(html).toContain('transferFailedHeading(3)')
-    expect(html).toContain('WO3-3, WO4-4 : สาเหตุ ก')
-    expect(html).toContain('<div>WO5-5</div>')
+    expect(html).toContain('<div>• WO3-3, WO4-4 : สาเหตุ ก</div>')
+    expect(html).toContain('<div>• WO5-5</div><div>transferFailedHint</div>')
+  })
+
+  it('แสดงเฉพาะกลุ่มที่มีรายการ พร้อมบรรทัดแนะนำของกลุ่มนั้น', () => {
+    const meltedOnly = buildGoldSlipWarning({ meltedPlans: [plan('WO1', 1)] }, t)
+    expect(meltedOnly).toContain('meltedHint')
+    expect(meltedOnly).not.toContain('transferFailed')
+
+    const failedOnly = buildGoldSlipWarning({ transferFailedPlans: [plan('WO1', 1)] }, t)
+    expect(failedOnly).toContain('transferFailedHint')
+    expect(failedOnly).not.toContain('melted')
   })
 
   it('escape ข้อความจาก API', () => {

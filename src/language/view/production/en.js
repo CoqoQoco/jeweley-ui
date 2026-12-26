@@ -564,10 +564,12 @@ export default {
     errorGoldSizeRequired: 'Please select gold %',
     errorMissingWoRows: 'Row {rows} has not selected WO',
     saveWarning: {
-      title: 'Gold slip saved, but some plans need checking',
+      title: 'Saved. Some plans need checking',
       savedNote: 'The slip is saved. Do not save it again.',
       meltedHeading: 'Melted plans ({count}): no gold rows were added to them',
-      transferFailedHeading: 'Plans that could not move to the next step ({count})'
+      meltedHint: 'If you picked the wrong plan, edit this slip.',
+      transferFailedHeading: 'Plans that could not move to the next step ({count})',
+      transferFailedHint: 'Check the steps of these plans on the production tracking page.'
     },
     warnWoLoadFailed: 'Could not load these existing production plans: {wo} - please re-select the WO on those rows before saving',
     warnZeroQtyRows: 'Row {rows} has no piece quantity (spare part) — confirm save?',

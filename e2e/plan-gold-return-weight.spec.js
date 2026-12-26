@@ -177,10 +177,13 @@ test('สร้างใบเบิก: ใบงานหลอมจำนว
     transferFailedPlans: []
   })
 
-  await expect(page.locator('.swal2-title')).toContainText('บันทึกใบเบิกแล้ว')
+  await expect(page.locator('.swal2-title')).toHaveText('บันทึกแล้ว มีใบงานต้องตรวจสอบ')
   await expect(page.locator('.swal2-title')).toBeInViewport()
   await expect(page.locator('.swal2-html-container')).toContainText('ใบเบิกบันทึกเรียบร้อยแล้ว ไม่ต้องบันทึกซ้ำ')
   await expect(page.locator('.swal2-html-container')).toContainText('WO0060-1')
+  await expect(page.locator('.swal2-html-container')).toContainText(
+    'ถ้าเลือกใบงานผิด ให้แก้ไขใบเบิกนี้'
+  )
   await expectWentToList(page, api)
 })
 
@@ -191,7 +194,10 @@ test('สร้างใบเบิก: ย้ายขั้นตอนไม
     transferFailedPlans: [{ ...planAt(1), message: 'ไม่พบใบงาน E2E' }]
   })
 
-  await expect(page.locator('.swal2-html-container')).toContainText('WO0001-1 : ไม่พบใบงาน E2E')
+  await expect(page.locator('.swal2-html-container')).toContainText('• WO0001-1 : ไม่พบใบงาน E2E')
+  await expect(page.locator('.swal2-html-container')).toContainText(
+    'ให้ตรวจสอบขั้นตอนของใบงานที่หน้าติดตามงานผลิต'
+  )
   await expectWentToList(page, api)
 })
 

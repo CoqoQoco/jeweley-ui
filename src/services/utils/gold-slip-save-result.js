@@ -14,12 +14,19 @@ export function buildGoldSlipWarning(res, t) {
 
   const parts = [`<div>${t(`${KEY}.savedNote`)}</div>`]
 
-  if (melted.length) {
+  // แต่ละกลุ่ม: หัวข้อ + รายการ + บรรทัดแนะนำว่าต้องทำอะไรต่อ
+  const addGroup = (heading, lines, hint) =>
     parts.push(
-      `<div class="mt-3"><strong>${t(`${KEY}.meltedHeading`, {
-        count: melted.length
-      })}</strong></div>`,
-      `<div>${melted.map(planLabel).join(', ')}</div>`
+      `<div class="mt-3"><strong>${heading}</strong></div>`,
+      ...lines.map((line) => `<div>• ${line}</div>`),
+      `<div>${hint}</div>`
+    )
+
+  if (melted.length) {
+    addGroup(
+      t(`${KEY}.meltedHeading`, { count: melted.length }),
+      [melted.map(planLabel).join(', ')],
+      t(`${KEY}.meltedHint`)
     )
   }
 
@@ -30,13 +37,12 @@ export function buildGoldSlipWarning(res, t) {
       const reason = plan.message ?? ''
       byReason.set(reason, [...(byReason.get(reason) ?? []), planLabel(plan)])
     })
-    parts.push(
-      `<div class="mt-3"><strong>${t(`${KEY}.transferFailedHeading`, {
-        count: failed.length
-      })}</strong></div>`,
-      ...[...byReason].map(
-        ([reason, plans]) => `<div>${plans.join(', ')}${reason ? ` : ${escape(reason)}` : ''}</div>`
-      )
+    addGroup(
+      t(`${KEY}.transferFailedHeading`, { count: failed.length }),
+      [...byReason].map(
+        ([reason, plans]) => `${plans.join(', ')}${reason ? ` : ${escape(reason)}` : ''}`
+      ),
+      t(`${KEY}.transferFailedHint`)
     )
   }
 
