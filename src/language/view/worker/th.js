@@ -109,6 +109,10 @@ export default {
     filterGoldTypeLabel: 'ประเภททอง',
     filterGoldTypePlaceholder: 'ทั้งหมด',
     hideZeroLabel: 'ซ่อนรายการ ฿0',
-    selectCountLabel: 'เลือก {selected} / แสดง {displayed} / ทั้งหมด {total}'
+    selectCountLabel: 'เลือก {selected} / แสดง {displayed} / ทั้งหมด {total}',
+    warnNoReturnPrice: 'กรุณาใส่ราคา/กรัมของ {sizes}',
+    warnNegativeReturn: 'น้ำหนักและราคา/กรัมของ {sizes} ต้องไม่ติดลบ',
+    noteDefaultNoJob: 'ราคาตั้งต้น (ไม่มีงาน {size} ในช่วงนี้)',
+    noteDefaultNoPrice: 'ราคาตั้งต้น (งาน {size} ไม่มีราคา)'
   }
 }

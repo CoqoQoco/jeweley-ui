@@ -97,14 +97,10 @@
         <div class="section-card mb-3">
           <pageTitle :title="$t('view.worker.goldLossSlipModal.returnTitle')" :isShowBtnClose="false" />
 
-          <div v-if="goldReturnItems.length === 0" class="text-muted text-center py-2" style="font-size:0.9rem">
-            {{ $t('common.label.noData') }}
-          </div>
-
-          <div v-else>
+          <div>
             <!-- eslint-disable-next-line vue/no-restricted-syntax -->
-            <!-- editable form table — rows contain inline inputs (InputTextGeneric + AutoCompleteGeneric) -->
-            <table class="return-table w-100">
+            <!-- editable form table — rows contain inline inputs (InputTextGeneric) -->
+            <table ref="returnTable" class="return-table w-100">
               <thead>
                 <tr>
                   <th>{{ $t('view.worker.goldLossSlipModal.colGoldSize') }}</th>
@@ -115,35 +111,53 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, idx) in goldReturnItems" :key="idx">
+                <tr v-for="row in goldReturnItems" :key="row.goldSize">
                   <td>
-                    <span class="title-text">{{ row.goldSize }}</span>
+                    <div class="return-line">
+                      <span class="title-text">{{ row.goldSize }}</span>
+                    </div>
                   </td>
                   <td>
                     <InputTextGeneric
                       type="number"
                       step="0.01"
                       :min="0"
-                      v-model.number="row.weight"
+                      :aria-label="`${$t('common.field.weight')} ${row.goldSize}`"
+                      :aria-invalid="isReturnInvalid(row, 'weight')"
+                      :class="{ 'cell-invalid': isReturnInvalid(row, 'weight') }"
+                      :modelValue="row.weight"
+                      @update:modelValue="onReturnChange(row, 'weight', $event)"
                     />
                   </td>
                   <td>
-                    <AutoCompleteGeneric
-                      :modelValue="getPriceDisplayValue(row)"
-                      :useStaticList="true"
-                      :staticOptions="getPriceOptions(row.goldSize)"
-                      optionLabel="label"
-                      :forceSelection="false"
+                    <InputTextGeneric
+                      type="number"
+                      step="0.01"
+                      :min="0"
+                      :aria-label="`${$t('view.worker.workerDailyWages.colGoldLossPrice')} ${row.goldSize}`"
                       :placeholder="$t('view.worker.workerDailyWages.colGoldLossPrice')"
-                      customClass="price-ac"
-                      @update:modelValue="onPriceChange(idx, $event)"
+                      :aria-invalid="isReturnInvalid(row, 'pricePerGram')"
+                      :class="{ 'cell-invalid': isReturnInvalid(row, 'pricePerGram') }"
+                      :modelValue="row.pricePerGram"
+                      @update:modelValue="onReturnChange(row, 'pricePerGram', $event)"
                     />
+                    <span v-if="row.priceNote" class="system-filled-note">
+                      <i class="bi bi-magic" aria-hidden="true"></i>
+                      {{ $t(`view.worker.goldLossSlipModal.${priceNoteKeys[row.priceNote]}`, { size: row.goldSize }) }}
+                    </span>
                   </td>
                   <td class="text-right">
-                    <span>{{ fmt2(getRowAmount(row)) }}</span>
+                    <div class="return-line justify-content-end">
+                      <span>{{ fmt2(getRowAmount(row)) }}</span>
+                    </div>
                   </td>
                   <td class="text-center">
-                    <CheckboxGeneric v-model="row.countInCalc" />
+                    <div class="return-line justify-content-center">
+                      <CheckboxGeneric
+                        :modelValue="row.countInCalc"
+                        @update:modelValue="onReturnChange(row, 'countInCalc', $event)"
+                      />
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -209,7 +223,7 @@
           <div class="summary-row">
             <span class="summary-label fw-bold">{{ $t('view.worker.goldLossSlipModal.netPay') }}</span>
             <span class="summary-value" :class="netPayAmount < 0 ? 'loss-negative' : netPayAmount > 0 ? 'loss-positive' : ''">
-              {{ fmtSign(netPayAmount) }}
+              {{ fmtSignMoney(netPayAmount) }}
             </span>
           </div>
           <hr class="my-2" />
@@ -270,24 +284,35 @@
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'dayjs'
 import { purityKey, splitNetWeightByMetal } from '@/services/utils/gold-loss/net-weight-by-metal.js'
+import {
+  activeReturnRows,
+  buildReturnRows,
+  invalidReturnFields,
+  negativeSizes,
+  returnAmount,
+  sortByReturnOrder,
+  toNumber,
+  unpricedSizes
+} from '@/services/utils/gold-loss/return-rows.js'
 import api from '@/axios/axios-helper.js'
 import { formatISOString } from '@/services/utils/dayjs'
 import { warning, success } from '@/services/alert/sweetAlerts.js'
 import BaseDataTable from '@/components/prime-vue/DataTableWithPaging.vue'
-import AutoCompleteGeneric from '@/components/prime-vue/AutoCompleteGeneric.vue'
 import MultiSelectGeneric from '@/components/prime-vue/MultiSelectGeneric.vue'
 import CheckboxGeneric from '@/components/prime-vue/CheckboxGeneric.vue'
 import ButtonGeneric from '@/components/generic/ButtonGeneric.vue'
 import InputTextGeneric from '@/components/generic/InputTextGeneric.vue'
 import TextareaGeneric from '@/components/generic/TextareaGeneric.vue'
+import modal from '@/components/modal/modal-view.vue'
 
-const modal = defineAsyncComponent(() => import('@/components/modal/modal-view.vue'))
+const PRICE_NOTE_KEYS = { noJob: 'noteDefaultNoJob', noPrice: 'noteDefaultNoPrice' }
+
 const pageTitle = defineAsyncComponent(() => import('@/components/custom/page-title.vue'))
 
 export default {
   name: 'GoldLossSlipModal',
 
-  components: { modal, BaseDataTable, AutoCompleteGeneric, MultiSelectGeneric, CheckboxGeneric, ButtonGeneric, pageTitle, InputTextGeneric, TextareaGeneric },
+  components: { modal, BaseDataTable, MultiSelectGeneric, CheckboxGeneric, ButtonGeneric, pageTitle, InputTextGeneric, TextareaGeneric },
 
   props: {
     isShow: {
@@ -305,6 +330,11 @@ export default {
     items: {
       type: Array,
       default: () => []
+    },
+    // งาน gold loss ทั้งช่วงวันที่ (ไม่กรอง) — ใช้อ้างราคารับคืนเท่านั้น ห้ามนำมาเลือกลงใบ
+    rangeItems: {
+      type: Array,
+      default: () => []
     }
   },
 
@@ -312,7 +342,10 @@ export default {
 
   data() {
     return {
-      goldReturnItems: [],
+      returnEdits: {},
+      returnRangeKey: '',
+      returnInvalid: [],
+      priceNoteKeys: PRICE_NOTE_KEYS,
       remark: '',
       filterGoldTypes: [],
       hideZero: true,
@@ -403,10 +436,22 @@ export default {
       return this.selectedItems.reduce((sum, i) => sum + (i.weightLossActual || 0), 0)
     },
 
+    goldReturnItems() {
+      return buildReturnRows(this.availableItems, this.returnEdits, this.rangeItems)
+    },
+
+    activeReturnItems() {
+      return activeReturnRows(this.goldReturnItems, this.selectedItems)
+    },
+
+    currentInvalidKeys() {
+      return new Set(invalidReturnFields(this.goldReturnItems).map((f) => `${f.goldSize}|${f.field}`))
+    },
+
     totalReturnWeight() {
-      return this.goldReturnItems
+      return this.activeReturnItems
         .filter((r) => r.countInCalc !== false)
-        .reduce((sum, r) => sum + (r.weight || 0), 0)
+        .reduce((sum, r) => sum + toNumber(r.weight), 0)
     },
 
     netWeightByMetal() {
@@ -418,9 +463,9 @@ export default {
     },
 
     totalGoldReturnAmount() {
-      return this.goldReturnItems
+      return this.activeReturnItems
         .filter((r) => r.countInCalc !== false)
-        .reduce((sum, r) => sum + this.getRowAmount(r), 0)
+        .reduce((sum, r) => sum + returnAmount(r), 0)
     },
 
     netPayAmount() {
@@ -439,16 +484,16 @@ export default {
         map[key].totalMoneyLoss += this.moneyOf(item)
       }
 
-      for (const row of this.goldReturnItems.filter((r) => r.countInCalc !== false)) {
+      for (const row of this.activeReturnItems.filter((r) => r.countInCalc !== false)) {
         const key = purityKey(row.gold, row.goldSize)
         if (!map[key]) {
           map[key] = { goldType: key, totalWeightLoss: 0, totalMoneyLoss: 0, returnWeight: 0, returnAmount: 0 }
         }
-        map[key].returnWeight += row.weight || 0
-        map[key].returnAmount += this.getRowAmount(row)
+        map[key].returnWeight += toNumber(row.weight)
+        map[key].returnAmount += returnAmount(row)
       }
 
-      return Object.values(map).map((entry) => ({
+      return sortByReturnOrder(Object.values(map)).map((entry) => ({
         ...entry,
         netWeight: entry.totalWeightLoss + entry.returnWeight,
         netAmount: entry.totalMoneyLoss + entry.returnAmount
@@ -457,14 +502,17 @@ export default {
   },
 
   watch: {
-    isShow(val) {
-      if (val) {
-        this.remark = ''
-        this.filterGoldTypes = []
-        this.hideZero = true
-        this.initSelectionMap()
-        if (this.goldReturnItems.length === 0) {
-          this.initReturnRowsFromItems()
+    // immediate: เตรียมรายการให้พร้อมแม้ component ถูก mount ตอน isShow เป็น true อยู่แล้ว
+    isShow: {
+      immediate: true,
+      handler(val) {
+        if (val) {
+          this.remark = ''
+          this.filterGoldTypes = []
+          this.hideZero = true
+          this.initSelectionMap()
+          this.resetReturnEditsOnRangeChange()
+          this.returnInvalid = []
         }
       }
     },
@@ -508,6 +556,11 @@ export default {
       return Number(val).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
     },
 
+    fmtSignMoney(val) {
+      const sign = val > 0 ? '+' : val < 0 ? '-' : ''
+      return `${sign}${this.fmt2(Math.abs(val))}`
+    },
+
     moneyOf(item) {
       return Number(item.totalWages || 0)
     },
@@ -546,57 +599,60 @@ export default {
       this.selectionMap = map
     },
 
-    getPriceOptions(goldSize) {
-      const prices = this.availableItems
-        .filter((i) => i.goldSize === goldSize)
-        .map((i) => i.goldLossPrice ?? i.wages)
-        .filter((p) => p != null)
-      const distinct = [...new Set(prices)]
-      return distinct.map((p) => ({ label: this.fmt2(p), value: p }))
-    },
-
-    getPriceDisplayValue(row) {
-      if (row.pricePerGram == null || row.pricePerGram === 0) return null
-      return { label: this.fmt2(row.pricePerGram), value: row.pricePerGram }
-    },
-
-    onPriceChange(idx, val) {
-      const row = this.goldReturnItems[idx]
-      if (val == null) {
-        row.pricePerGram = 0
-      } else if (typeof val === 'object' && val !== null) {
-        row.pricePerGram = Number(val.value) || 0
-      } else {
-        const parsed = parseFloat(String(val).replace(/,/g, ''))
-        row.pricePerGram = isNaN(parsed) ? 0 : parsed
-      }
-    },
-
     getRowAmount(row) {
-      return (row.weight || 0) * (row.pricePerGram || 0)
+      return returnAmount(row)
     },
 
-    initReturnRowsFromItems() {
-      const groups = new Map()
-      for (const it of this.availableItems) {
-        if (!it.goldSize) continue
-        const key = it.goldSize
-        if (!groups.has(key)) {
-          groups.set(key, { goldSize: it.goldSize, price: it.goldLossPrice ?? it.wages ?? 0 })
-        }
+    onReturnChange(row, field, value) {
+      if (row[field] === value) return
+      this.returnInvalid = this.returnInvalid.filter((k) => k !== `${row.goldSize}|${field}`)
+      this.returnEdits = {
+        ...this.returnEdits,
+        [row.goldSize]: { ...this.returnEdits[row.goldSize], [field]: value }
       }
-      this.goldReturnItems = Array.from(groups.values()).map((meta) => ({
-        goldSize: meta.goldSize,
-        weight: 0,
-        pricePerGram: meta.price,
-        amount: 0,
-        countInCalc: true
-      }))
+    },
+
+    isReturnInvalid(row, field) {
+      const key = `${row.goldSize}|${field}`
+      return this.returnInvalid.includes(key) && this.currentInvalidKeys.has(key)
+    },
+
+    async warnInvalidReturn() {
+      const negative = negativeSizes(this.goldReturnItems)
+      const unpriced = unpricedSizes(this.goldReturnItems).filter((size) => !negative.includes(size))
+      const messages = [
+        ['warnNegativeReturn', negative],
+        ['warnNoReturnPrice', unpriced]
+      ]
+        .filter(([, sizes]) => sizes.length > 0)
+        .map(([key, sizes]) => this.$t(`view.worker.goldLossSlipModal.${key}`, { sizes: sizes.join(', ') }))
+
+      this.returnInvalid = [...this.currentInvalidKeys]
+      await this.$nextTick()
+
+      // focus ก่อนเปิด popup: sweetalert คืน focus ให้ element ที่ focus อยู่ตอนเปิด (หลัง callback ทำงานแล้ว)
+      const input = this.$refs.returnTable.querySelector('input.cell-invalid')
+      input?.focus()
+      warning(messages.join('<br>'), undefined, () => input?.scrollIntoView({ block: 'center' }))
+    },
+
+    resetReturnEditsOnRangeChange() {
+      const key = [this.dateRange.requestDateStart, this.dateRange.requestDateEnd]
+        .map((d) => dayjs(d).format('YYYY-MM-DD'))
+        .join('|')
+      if (key === this.returnRangeKey) return
+      this.returnEdits = {}
+      this.returnRangeKey = key
     },
 
     async onSave() {
       if (this.selectedItems.length === 0) {
         warning(this.$t('common.label.noData'), this.$t('common.field.quantity'))
+        return
+      }
+
+      if (this.currentInvalidKeys.size > 0) {
+        await this.warnInvalidReturn()
         return
       }
 
@@ -606,11 +662,11 @@ export default {
         requestDateStart: formatISOString(this.dateRange.requestDateStart),
         requestDateEnd: formatISOString(this.dateRange.requestDateEnd),
         remark: this.remark,
-        goldReturnItems: this.goldReturnItems.map((r) => ({
+        goldReturnItems: this.activeReturnItems.map((r) => ({
           goldSize: r.goldSize,
-          weight: r.weight || 0,
-          pricePerGram: r.pricePerGram || 0,
-          amount: this.getRowAmount(r),
+          weight: toNumber(r.weight),
+          pricePerGram: toNumber(r.pricePerGram),
+          amount: returnAmount(r),
           countInCalc: r.countInCalc
         })),
         items: this.selectedItems.map((i) => ({
@@ -637,6 +693,7 @@ export default {
 
       const res = await api.jewelry.post('Worker/CreateGoldLossSlip', payload)
       if (res) {
+        this.returnEdits = {}
         success(this.$t('common.btn.save') + ' — ' + (res.documentNo || ''))
         this.$emit('saved', { slip: res })
       }
@@ -783,6 +840,8 @@ export default {
 }
 
 .return-table {
+  --return-line: calc(var(--sp-2xl) + var(--sp-xl));
+
   border-collapse: collapse;
   font-size: var(--fs-base);
 
@@ -790,6 +849,23 @@ export default {
     padding: 6px 8px;
     border-bottom: 1px solid #f0f0f0;
     vertical-align: middle;
+  }
+
+  // ทุกช่องชิดบนและสูงเท่าช่องกรอก — ป้ายใต้ช่องราคาจะไม่ดันแนวของแถว
+  td {
+    vertical-align: top;
+  }
+
+  input.form-control {
+    height: var(--return-line);
+    // main.scss ใส่ margin-top !important ให้ input ทุกตัว ทำให้ช่องกรอกต่ำกว่าช่องข้อความในแถว
+    margin-top: 0 !important;
+  }
+
+  .return-line {
+    display: flex;
+    align-items: center;
+    height: var(--return-line);
   }
 
   th {
@@ -808,15 +884,13 @@ export default {
   }
 }
 
-:deep(.price-ac) {
-  width: 100%;
-
-  .p-autocomplete-input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    font-size: var(--fs-base);
-  }
+// ป้าย "ระบบเติมให้" ตาม design-system #18
+.system-filled-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  margin-top: var(--sp-xs);
+  font-size: var(--fs-base);
+  color: var(--base-sub-color);
 }
 </style>

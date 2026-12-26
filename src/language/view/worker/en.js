@@ -109,6 +109,10 @@ export default {
     filterGoldTypeLabel: 'Gold Type',
     filterGoldTypePlaceholder: 'All',
     hideZeroLabel: 'Hide ฿0 rows',
-    selectCountLabel: 'Selected {selected} / Shown {displayed} / Total {total}'
+    selectCountLabel: 'Selected {selected} / Shown {displayed} / Total {total}',
+    warnNoReturnPrice: 'Please enter the price per gram for {sizes}',
+    warnNegativeReturn: 'Weight and price per gram for {sizes} must not be negative',
+    noteDefaultNoJob: 'Default price (no {size} job in this period)',
+    noteDefaultNoPrice: 'Default price ({size} job has no price)'
   }
 }
